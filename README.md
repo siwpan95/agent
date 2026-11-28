@@ -50,6 +50,15 @@ govrule receipt  verify --receipt <file> --trust trust/keys
 签名者仓内的 `evidence/identity/public.json` 只用于自证；验证者应持有本目录的副本。
 约定见 `trust/README.md`。
 
+## 知识库
+
+```bash
+python -m agent kb --query "轮换 吊销" --budget 900
+```
+
+委派 `govrule kb search`：命中带 id/摘要/路径，agent 可回读原文再下结论。
+索引由 `govrule kb build` 从 `docs/INDEX.md` 与手册派生，不另存事实。
+
 ## 例行复验
 
 ```bash

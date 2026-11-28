@@ -28,6 +28,10 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
     au.add_argument("--ca-review-days", type=int, default=0)
+    kb = sub.add_parser("kb", help="查知识库（委派 govrule kb search）")
+    kb.add_argument("--query", required=True)
+    kb.add_argument("--budget", type=int, default=4000)
+    kb.add_argument("--json", action="store_true")
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
     st.add_argument("--json", action="store_true")
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
@@ -46,6 +50,11 @@ def main(argv: list[str] | None = None) -> int:
                           (["--ca-review-days", str(args.ca_review_days)]
                            if args.ca_review_days else []) +
                           (["--legacy"] if getattr(args, "legacy", False) else []))
+
+    if args.cmd == "kb":
+        from .kb import main as kb_main
+        return kb_main(["--query", args.query, "--budget", str(args.budget)]
+                       + (["--json"] if args.json else []))
 
     if args.cmd == "status":
         from .chain import render, snapshot
