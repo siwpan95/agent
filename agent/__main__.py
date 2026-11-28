@@ -24,6 +24,7 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--trust", default="trust/keys")
     au.add_argument("--json", action="store_true")
     au.add_argument("--limit", type=int, default=20)
+    au.add_argument("--legacy", action="store_true")
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
     au.add_argument("--ca-review-days", type=int, default=0)
@@ -43,7 +44,8 @@ def main(argv: list[str] | None = None) -> int:
                           (["--freshness-days", str(args.freshness_days)]
                            if args.freshness_days else []) +
                           (["--ca-review-days", str(args.ca_review_days)]
-                           if args.ca_review_days else []))
+                           if args.ca_review_days else []) +
+                          (["--legacy"] if getattr(args, "legacy", False) else []))
 
     if args.cmd == "status":
         from .chain import render, snapshot

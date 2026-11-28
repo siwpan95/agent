@@ -29,5 +29,6 @@
   "purpose_source": "inferred-legacy",
   "purpose_grace_until": "2027-03-31",
   "purpose_enforced_in": "1.24.0",
-  "purpose_replacement": "record-signing（新钥请用 identity init --init-purpose）"
+  "purpose_replacement": "record-signing（新钥请用 identity init --init-purpose）",
+  "purpose_deprecated_at": "2026-11-28"
 }

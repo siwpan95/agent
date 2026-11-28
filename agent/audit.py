@@ -80,6 +80,23 @@ def ca_review(repo: Path, warn_days: int) -> dict:
             "soon": soon, "fine": ok, "missing": missing}
 
 
+def legacy_keys(govrule_repo: Path, trust_dir: Path) -> dict:
+    """委派 govrule 盘点 legacy 钥：数量、到期后使用、剩余天数。"""
+    py = _py(govrule_repo)
+    runs = govrule_repo / "evidence" / "runs"
+    receipts = govrule_repo / "evidence" / "receipts"
+    cmd = [py, "-m", "govrule", "identity", "audit-legacy",
+           "--trust", str(trust_dir),
+           "--records-dir", str(runs), "--records-dir", str(receipts)]
+    p = subprocess.run(cmd, cwd=str(govrule_repo), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=120)
+    try:
+        data = json.loads(p.stdout)
+    except Exception:                                   # noqa: BLE001
+        return {"ok": False, "reason": (p.stderr or p.stdout or "无输出")[:200]}
+    return {"ok": p.returncode == 0, "exit": p.returncode, **data}
+
+
 def freshness(repo: Path, max_age_days: int) -> tuple[bool, str]:
     """最近一次**成功** audit 是否在窗口内。停摆要单独报，不能混进失败。"""
     p = _log_path(repo)
@@ -143,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trust", default="trust/keys")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--legacy", action="store_true", help="同时盘点 legacy 钥")
     ap.add_argument("--record", action="store_true", help="把本次结果追加到 trust/audit-log.jsonl")
     ap.add_argument("--ca-review-days", type=int, default=0,
                     help="检查 CA 锚复审期：N 天内到期即提示，已过期记失败")
@@ -175,6 +193,15 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     res = run(root.parent / "govrule", trust, args.limit)
+    if args.legacy:
+        lk = legacy_keys(root.parent / "govrule", trust)
+        print(f"LEGACY  {lk.get('legacy', '?')} 把（到期后仍在用 "
+              f"{lk.get('still_used_after_deadline', '?')}）")
+        for k in lk.get("keys", []):
+            print(f"  {k['fingerprint']} 用 {k['records']}/{k['records_scanned']} 条，"
+                  f"剩 {k['days_left']} 天，到期后 {k['records_after_effective']}")
+        if not lk.get("ok", False):
+            return lk.get("exit", 1)
     if args.record:
         print(f"log: {record(root, res)}")
     if args.json:
