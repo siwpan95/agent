@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--limit", type=int, default=20)
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
+    au.add_argument("--ca-review-days", type=int, default=0)
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
     st.add_argument("--json", action="store_true")
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
@@ -40,7 +41,9 @@ def main(argv: list[str] | None = None) -> int:
                           ["--limit", str(args.limit)] +
                           (["--record"] if args.record else []) +
                           (["--freshness-days", str(args.freshness_days)]
-                           if args.freshness_days else []))
+                           if args.freshness_days else []) +
+                          (["--ca-review-days", str(args.ca_review_days)]
+                           if args.ca_review_days else []))
 
     if args.cmd == "status":
         from .chain import render, snapshot

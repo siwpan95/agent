@@ -55,6 +55,7 @@ govrule receipt  verify --receipt <file> --trust trust/keys
 ```bash
 python -m agent audit --record              # 用 trust/keys 核对 run/receipt 签名，结果入 log
 python -m agent audit --freshness-days 7    # 最近一次成功 audit 超过 7 天 → exit 1（停摆）
+python -m agent audit --ca-review-days 30   # CA 锚 30 天内到期提示；已过期 → exit 1
 ```
 
 `status` 看链条通不通（永远 exit 0）；`audit` 看签名成不成立（失败 exit 1）。

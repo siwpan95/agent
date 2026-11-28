@@ -45,6 +45,37 @@ def record(repo: Path, res: dict) -> Path:
     return p
 
 
+def ca_review(repo: Path, warn_days: int) -> dict:
+    """CA 锚复审到期检查：分「已过期」「即将到期」「正常」三档。
+
+    只读索引，不联网、不续期。复审过期 = 信任升级的依据失效，
+    所以它算失败；即将到期只提示，不阻断。
+    """
+    idx_path = repo / "trust" / "ca" / "index.json"
+    if not idx_path.is_file():
+        return {"ok": False, "reason": f"缺 {idx_path}"}
+    try:
+        entries = json.loads(idx_path.read_text(encoding="utf-8")).get("entries", [])
+    except Exception as exc:                            # noqa: BLE001
+        return {"ok": False, "reason": f"索引不可读：{exc}"}
+    today = _dt.date.today()
+    overdue, soon, ok = [], [], []
+    for e in entries:
+        due = (e.get("review_due") or "").strip()
+        if not due:
+            overdue.append({**e, "days": None})
+            continue
+        try:
+            d = _dt.date.fromisoformat(due)
+        except Exception:                               # noqa: BLE001
+            overdue.append({**e, "days": None})
+            continue
+        days = (d - today).days
+        row = {"file": e.get("file"), "review_due": due, "days": days}
+        (overdue if days < 0 else soon if days <= warn_days else ok).append(row)
+    return {"ok": not overdue, "overdue": overdue, "soon": soon, "fine": ok}
+
+
 def freshness(repo: Path, max_age_days: int) -> tuple[bool, str]:
     """最近一次**成功** audit 是否在窗口内。停摆要单独报，不能混进失败。"""
     p = _log_path(repo)
@@ -109,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--record", action="store_true", help="把本次结果追加到 trust/audit-log.jsonl")
+    ap.add_argument("--ca-review-days", type=int, default=0,
+                    help="检查 CA 锚复审期：N 天内到期即提示，已过期记失败")
     ap.add_argument("--freshness-days", type=int, default=0,
                     help="检查停摆：最近一次成功 audit 超过 N 天即失败")
     args = ap.parse_args(argv)
@@ -118,6 +151,17 @@ def main(argv: list[str] | None = None) -> int:
     if not trust.exists():
         print(f"信任根不存在：{trust}", file=sys.stderr)
         return 2
+    if args.ca_review_days:
+        ca = ca_review(root, args.ca_review_days)
+        if not ca["ok"]:
+            print(f"CA-REVIEW FAIL {ca['reason']}")
+            for r in ca.get("overdue", []):
+                print(f"  OVERDUE {r['file']} review_due={r['review_due']} days={r['days']}")
+            return 1
+        for r in ca.get("soon", []):
+            print(f"CA-REVIEW DUE {r['file']} 还有 {r['days']} 天（{r['review_due']}）")
+        print(f"CA-REVIEW OK {len(ca['fine'])} 份锚未临期")
+
     if args.freshness_days:
         ok, reason = freshness(root, args.freshness_days)
         print(("OK   " if ok else "STALE ") + reason)
