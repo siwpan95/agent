@@ -29,7 +29,20 @@
 
 `agent wiring` 额外输出 Mermaid 图；`--json` 给机器读。
 
-## 二、已完成（按仓）
+## 二、接线自检（2026-11-29 升级）
+
+`agent wiring` 现在分层断言：L0 存在 / L1 import+符号、CLI+子命令 / L2 config 必需键 / version 比快照版本。
+三态：`ok` / `gap`（运行条件不具备，不算通过）/ `fail`。
+
+实测 9 条边：8 ok / 1 gap / 0 fail。新增一条**此前完全没声明**的边：
+
+| 边 | 发现 |
+|---|---|
+| govrule → allin-governance（snapshot） | 快照 2.5.0，上游已 2.5.9；已用 `init --force` 升级并转绿 |
+
+gap 一条：`govrule → agent` 的发布后验证 workflow 需要 GitHub 远端，govrule 只有 Gitee ⇒ 静态存在、运行不可达。
+
+## 三、已完成（按仓）
 
 **agent**
 - `kb`：跨四仓索引（govrule INDEX + 其余遍历），`search/list/stats`；
@@ -51,7 +64,7 @@
 - 月账草稿（本机 `DESKTOP-8RSV60V`）已生成并登记 `REC-ML-01`，`docs_index` blocking=0；
 - **未提交**：`pre-commit` 全量门禁仍失败（见下）。
 
-## 三、卡点（按优先级）
+## 四、卡点（按优先级）
 
 1. **allin 提交被 pre-commit 拦住**，失败项 4 组：
    - `allin_governance._facts.build_licenses --check`
@@ -63,13 +76,13 @@
 3. **三机日报不在一处**：本机只能扫 `C:/Users/psw/WorkBuddy`；另两台的月账要各机自跑 `ledger draft`。
 4. **`TextCNN`（governance `ml`）未接大脑**：语料与路由尚未接入 `agent kb/brief`。
 
-## 四、下一步顺序（按用户定的链路）
+## 五、下一步顺序（按用户定的链路）
 
 1. **agent 发起需求**（agent→allin/govrule）：把「月账补齐」「判据解释权」写成需求条目，落到 allin 记录；
 2. **allin 生产**（allin→governance/govrule）：allin 定判据与格式，governance 实现能力、govrule 出判据 DSL；
 3. **governance 更新**（governance→govrule）：公共核升版后，govrule 按版本消费，不复制实现。
 
-## 五、明确不做
+## 六、明确不做
 
 - 不跨机合并月账（铁律 6）；
 - 不让 agent 解释判据（只装配与调度）；
