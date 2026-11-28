@@ -20,10 +20,12 @@ from pathlib import Path
 SCHEMA = "agent/kb/v1"
 #: 源仓 → 是否走目录遍历（True 表示该仓没有逐篇 INDEX）
 SOURCES = {
-    "govrule": False,
-    "allin": True,
-    "allin-governance": True,
-    "agent": True,
+    "govrule": {"mode": "index"},
+    # allin 的 docs/md、docs/records 是中文目录的 ASCII 别名，docs/历史 是冻结历史
+    "allin": {"mode": "walk", "dirs": ["docs/规范", "docs/事实源", "docs/记录"]},
+    "allin-governance": {"mode": "walk",
+                         "dirs": ["README.md", "P0-report.md", "CHANGELOG.md", "PUBLISHING.md"]},
+    "agent": {"mode": "walk", "dirs": ["README.md", "trust"]},
 }
 
 
@@ -36,7 +38,8 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
     out_dir.mkdir(parents=True, exist_ok=True)
     merged: list[dict] = []
     per_repo: dict[str, int] = {}
-    for repo, walk in SOURCES.items():
+    as_of: dict[str, str] = {}
+    for repo, cfg in SOURCES.items():
         root = repos_root / repo
         if not root.is_dir():
             per_repo[repo] = -1
@@ -44,8 +47,17 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
         single = out_dir / f"kb-{repo}.json"
         cmd = [_py(govrule_repo), "-m", "govrule", "kb", "build",
                "--root", str(root), "--index", str(single)]
-        if walk:
+        if cfg.get("mode") == "walk":
             cmd.append("--walk")
+            dirs = cfg.get("dirs") or []
+            if dirs:
+                cmd += ["--walk-dirs", ",".join(dirs)]
+        try:
+            as_of[repo] = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                                         cwd=str(root), capture_output=True, text=True,
+                                         timeout=10).stdout.strip()
+        except Exception:                               # noqa: BLE001
+            as_of[repo] = ""
         p = subprocess.run(cmd, cwd=str(govrule_repo), capture_output=True, text=True,
                            encoding="utf-8", errors="replace", timeout=300)
         if p.returncode != 0 or not single.is_file():
@@ -65,6 +77,7 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
         per_repo[repo] = len(seen)
 
     payload = {"schema": SCHEMA, "count": len(merged), "by_repo": per_repo,
+               "as_of": as_of,
                "records": merged,
                "_note": "派生索引，勿手改；原文在各仓 docs/"}
     out = out_dir / "kb.json"

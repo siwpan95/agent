@@ -1,0 +1,9 @@
+# 总入口契约：本仓是头，不实现能力，只装配与调度
+schema: agent-entry-contract/v1
+repo: agent
+role: 总入口（需求发起、装配、门禁编排；知识库是大脑）
+entrypoint: python -m agent status
+verification: python -m agent wiring
+controlled_by: 用户
+owns: 需求与装配/知识库索引/接线自检/交接
+forbids: 判据解释/机器事实/能力实现

@@ -1,12 +1,13 @@
 {
   "schema": "govrule/kb/v1",
-  "generated_at": "2026-11-28T20:58:11+00:00",
+  "generated_at": "2026-11-28T21:02:37+00:00",
   "count": 4,
   "records": [
     {
-      "id": "allin-governance:CHANGELOG",
+      "id": "allin-governance:CHANGELOG.md",
       "title": "变更记录",
       "path": "CHANGELOG.md",
+      "digest": "cfbfb1f0f08591e5",
       "date": "2026-11-28",
       "summary": "用户更正：`revision` 是版本生效区间的标识，不是一个「批次」对象；",
       "kind": "decision",
@@ -16,9 +17,10 @@
       "tags": []
     },
     {
-      "id": "allin-governance:P0-report",
+      "id": "allin-governance:P0-report.md",
       "title": "P0 报告 · 公共核提仓 dry-run",
       "path": "P0-report.md",
+      "digest": "3876624b3aaf88f1",
       "date": "2026-11-25",
       "summary": "> 生成于 2026-11-25，`@SIWPAN`。本报告是只读盘点的产物，未改动 allin 仓任何文件。",
       "kind": "decision",
@@ -28,9 +30,10 @@
       "tags": []
     },
     {
-      "id": "allin-governance:PUBLISHING",
+      "id": "allin-governance:PUBLISHING.md",
       "title": "发布流程（PUBLISHING）",
       "path": "PUBLISHING.md",
+      "digest": "096fbe9cd0b6aa6d",
       "date": "2026-11-26",
       "summary": "> 建仓、推送、发版三件事的统一入口与本仓自己的发版纪律。",
       "kind": "decision",
@@ -40,9 +43,10 @@
       "tags": []
     },
     {
-      "id": "allin-governance:README",
+      "id": "allin-governance:README.md",
       "title": "allin-governance",
       "path": "README.md",
+      "digest": "bc9754916b7d7af6",
       "date": "2026-11-28",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",

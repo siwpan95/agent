@@ -1,7 +1,7 @@
 {
   "schema": "govrule/kb/v1",
-  "generated_at": "2026-11-28T20:58:10+00:00",
-  "count": 76,
+  "generated_at": "2026-11-28T21:02:37+00:00",
+  "count": 77,
   "records": [
     {
       "id": "REC-001",
@@ -861,6 +861,18 @@
       "path": "docs/记录/2026-11-29-面向agent的知识库调研.md",
       "date": "2026-11-29",
       "summary": "KB 三层：JSON 检索/markdown 阅读/原文 canonical；BM25+IDF 够用；status+supersedes+review_by 判当前有效",
+      "kind": "research",
+      "status": "active",
+      "superseded_by": "",
+      "review_by": "",
+      "tags": []
+    },
+    {
+      "id": "REC-073",
+      "title": "总入口、判据解释权与四仓职责边界",
+      "path": "docs/记录/2026-11-29-总入口与判据解释权调研.md",
+      "date": "2026-11-29",
+      "summary": "解释权归 PDP（govrule）、总入口只装配；索引各仓自建、agent 只 harvest；四仓事实/判据/解释/执行矩阵与冲突标记",
       "kind": "research",
       "status": "active",
       "superseded_by": "",

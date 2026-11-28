@@ -28,6 +28,11 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
     au.add_argument("--ca-review-days", type=int, default=0)
+    wr = sub.add_parser("wiring", help="四仓接线静态自检（契约/证据/目标）")
+    wr.add_argument("--json", action="store_true")
+    br = sub.add_parser("brief", help="一段式上下文：知识 + 链条 + 契约（只读）")
+    br.add_argument("--topic", required=True)
+    br.add_argument("--budget", type=int, default=1200)
     kb = sub.add_parser("kb", help="agent 大脑：跨仓知识库 build/search/stats")
     kb.add_argument("action", nargs="?", default="search",
                     choices=["build", "search", "stats"])
@@ -52,6 +57,14 @@ def main(argv: list[str] | None = None) -> int:
                           (["--ca-review-days", str(args.ca_review_days)]
                            if args.ca_review_days else []) +
                           (["--legacy"] if getattr(args, "legacy", False) else []))
+
+    if args.cmd == "wiring":
+        from .wiring import main as wiring_main
+        return wiring_main(["--json"] if args.json else [])
+
+    if args.cmd == "brief":
+        from .brief import main as brief_main
+        return brief_main(["--topic", args.topic, "--budget", str(args.budget)])
 
     if args.cmd == "kb":
         from .kb import main as kb_main

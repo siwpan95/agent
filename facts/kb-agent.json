@@ -1,14 +1,28 @@
 {
   "schema": "govrule/kb/v1",
-  "generated_at": "2026-11-28T20:58:11+00:00",
-  "count": 1,
+  "generated_at": "2026-11-28T21:02:37+00:00",
+  "count": 2,
   "records": [
     {
-      "id": "agent:README",
+      "id": "agent:README.md",
       "title": "agent —— 总控 / 总入口",
       "path": "README.md",
+      "digest": "5b5d5d6702981d68",
       "date": "2026-11-29",
       "summary": "> 定位：agent 是这套体系的控制面与唯一入口。它不持有各机事实，不写被治理仓的数据，",
+      "kind": "decision",
+      "status": "active",
+      "superseded_by": "",
+      "review_by": "",
+      "tags": []
+    },
+    {
+      "id": "agent:trust/README.md",
+      "title": "信任根登记表（验证者侧）",
+      "path": "trust/README.md",
+      "digest": "b581387684468d3d",
+      "date": "2026-11-28",
+      "summary": "这里放公钥（一个指纹一个文件），供任何验证方核对签名：",
       "kind": "decision",
       "status": "active",
       "superseded_by": "",
