@@ -34,8 +34,16 @@ def _py(repo: Path) -> str:
     return str(exe) if exe.is_file() else sys.executable
 
 
-def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
-    out_dir.mkdir(parents=True, exist_ok=True)
+def build(govrule_repo: Path, repos_root: Path, out_dir: Path, *,
+          write: bool = True) -> dict:
+    """建索引。``write=False`` 时只在临时目录里算，不碰盘上产物（供 `check` 用）。
+
+    为什么要这个开关：`check` 若调 `build()` 的写盘形态，会先把盘上文件覆盖成
+    新内容再跟它自己比 —— 永远「一致」，是典型的自证假绿（2026-11-29 实测踩到）。
+    """
+    import tempfile
+    work = Path(out_dir) if write else Path(tempfile.mkdtemp(prefix="kb-check-"))
+    work.mkdir(parents=True, exist_ok=True)
     merged: list[dict] = []
     per_repo: dict[str, int] = {}
     as_of: dict[str, str] = {}
@@ -44,7 +52,7 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
         if not root.is_dir():
             per_repo[repo] = -1
             continue
-        single = out_dir / f"kb-{repo}.json"
+        single = work / f"kb-{repo}.json"
         cmd = [_py(govrule_repo), "-m", "govrule", "kb", "build",
                "--root", str(root), "--index", str(single)]
         if cfg.get("mode") == "walk":
@@ -83,6 +91,8 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
                "schema": SCHEMA, "count": len(merged), "by_repo": per_repo,
                "as_of": as_of,
                "records": merged}
+    if not write:
+        return payload
     out = out_dir / "kb.json"
     tmp = out.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + chr(10),
@@ -100,11 +110,48 @@ def search(govrule_repo: Path, index: Path, q: str, budget: int = 4000) -> tuple
     return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
 
 
+#: 比对时剔除的易变字段：`as_of` 是「各仓当时的 HEAD」，不是索引内容。
+_VOLATILE = ("as_of",)
+
+
+def check(govrule_repo: Path, repos_root: Path, out_dir: Path) -> tuple[bool, str]:
+    """重算一遍并与盘上的 kb.json 比内容（R4：生成物新鲜度）。
+
+    「重新生成 + diff」是生成物的标准判据：陈旧的索引比没有索引更危险——
+    它看起来是最新的，而 `brief` / `search` 会照着它回答。
+    """
+    fresh = build(govrule_repo, repos_root, out_dir, write=False)
+    path = Path(out_dir) / "kb.json"
+    if not path.is_file():
+        return False, f"{path} 不存在（先跑 agent kb build）"
+    disk = json.loads(path.read_text(encoding="utf-8"))
+    a = {k: v for k, v in fresh.items() if k not in _VOLATILE}
+    b = {k: v for k, v in disk.items() if k not in _VOLATILE}
+    if a == b:
+        return True, f"kb 与重算一致（{fresh['count']} 条）"
+    diffs = []
+    if a.get("count") != b.get("count"):
+        diffs.append(f"count {b.get('count')} -> {a.get('count')}")
+    if a.get("by_repo") != b.get("by_repo"):
+        diffs.append(f"by_repo 变化：{b.get('by_repo')} -> {a.get('by_repo')}")
+    ai = {r["id"]: r for r in a.get("records", [])}
+    bi = {r["id"]: r for r in b.get("records", [])}
+    added, removed = sorted(set(ai) - set(bi)), sorted(set(bi) - set(ai))
+    changed = sorted(i for i in set(ai) & set(bi) if ai[i] != bi[i])
+    if added:
+        diffs.append(f"新增 {len(added)}：{added[0]}")
+    if removed:
+        diffs.append(f"消失 {len(removed)}：{removed[0]}")
+    if changed:
+        diffs.append(f"变更 {len(changed)}：{changed[0]}")
+    return False, "kb 已过期：" + "；".join(diffs or ["见内容差异"])
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(prog="kb", description="agent 大脑：跨仓知识库")
     ap.add_argument("action", nargs="?", default="search",
-                    choices=["build", "search", "stats"])
+                    choices=["build", "check", "search", "stats"])
     ap.add_argument("--query", default="")
     ap.add_argument("--budget", type=int, default=4000)
     ap.add_argument("--json", action="store_true")
@@ -115,6 +162,11 @@ def main(argv: list[str] | None = None) -> int:
     govrule = repos_root / "govrule"
     facts = root / "facts"
 
+    if args.action == "check":
+        ok, detail = check(govrule, repos_root, facts)
+        print(("kb-check: clean" if ok else "kb-check: STALE") + f"（{detail}）",
+              file=sys.stdout if ok else sys.stderr)
+        return 0 if ok else 1
     if args.action == "build":
         data = build(govrule, repos_root, facts)
         if args.json:

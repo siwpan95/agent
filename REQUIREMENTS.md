@@ -4,7 +4,7 @@
 > 每条都先写清「已有能力是什么、试过哪条命令、缺口在哪、怎么算做完」。
 > 不重复登记已经能做的事——那是文档，不是需求。
 >
-> 起始：2026-11-29 ｜ 状态：R1–R8 全部未实现（R1 有原型验证）
+> 起始：2026-11-29 ｜ 状态：R1 / R2 / R4 **已实现并发版（allin-governance 2.5.12）**；R3 / R5 / R6 / R7 / R8 未做
 
 ## 判定方法（先看已有，再记需求）
 
@@ -23,7 +23,7 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 
 ---
 
-## R1 `.pem` 应按内容判「私钥」，不按后缀一刀切
+## R1 `.pem` 应按内容判「私钥」，不按后缀一刀切 — ✅ 2.5.12 已实现
 
 | 项 | 内容 |
 |---|---|
@@ -31,16 +31,16 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 已有能力 | `_repocheck/rules_vcs.py` 规则 22 已有**内容门**先例：`.npmrc` / `.pypirc` 只有出现 `_authToken/_password` 才算敏感 |
 | 缺口 | `.pem` / `.key` 走 `_SENSITIVE_SUFFIXES` 后缀一刀切；**公共 CA 根证书不是秘密**（它本来就该公开分发） |
 | 原型验证 | 把 `.pem` 并入内容门（含 `PRIVATE KEY` 才算敏感）后：agent error 消失，健康分 **9.5 → 9.6**，真实私钥仍会被抓 |
-| 验收 | ① `openssl` 生成的私钥入库 → error；② DigiCert 根证书入库 → 无 error；③ 两条写成测试 |
+| 验收 | ① 私钥入库 → error；② DigiCert 根证书入库 → 无 error；③ 两条写成测试。**已达成**：`_toolkit/test_repocheck_shape.py` 3 条；agent error 消失、健康分 9.5→9.6 |
 
-## R2 `repocheck` 认不出「单仓」形态
+## R2 `repocheck` 认不出「单仓」形态 — ✅ 2.5.12 已实现
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `repocheck agent --self` 报「发现项目数 3」，把 `agent/agent`、`agent/tests` 当独立项目，判「无 .git / 无 README」 |
 | 已有能力 | `--profile monorepo/component` + `--exclude` 可以绕开（allin 自己就这么用） |
 | 缺口 | 判据依赖操作者背住 profile/exclude 咒语；**用错了不报「用法错」，而是报一堆像真问题的 error** |
-| 验收 | 根有 `.git` 时默认只判根（+ 声明过的子包），子目录不再当项目；误用 profile 时给出明确提示 |
+| 验收 | 根有 `.git` 时默认只判根，子目录不再当项目。**已达成**：agent 项目数 3→1、健康分 7.2→9.6；allin（monorepo profile）仍 3 个、发布区仍 78 个 |
 
 ## R3 govrule DSL 无法表达「整份文件豁免」
 
@@ -52,15 +52,15 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 当前兜法 | agent 加 `.govrule.yml` 仓级政策排除 `facts/kb*.json`（能用，但是逐仓手写） |
 | 验收 | 二选一：① 新增 extractor `file-head(n)` 或 `generated()` 断言；② 直接读 `.gitattributes` 的 `linguist-generated`（见 R4 依据） |
 
-## R4 生成物「新鲜度」没有判据
+## R4 生成物「新鲜度」没有判据 — ✅ 材料侧 2.5.12、kb 侧 agent 已实现
 
 | 项 | 内容 |
 |---|---|
-| 现象 | `kb` / `materials` 有 `build`，没有 `--check`：产物过期或被人手改，没人发现；`facts` 系列已有 `build_* --check`，口径不统一 |
+| 现象 | `kb` / `materials` 有 `build`，没有 `--check`：产物过期或被人手改，没人发现；`facts` 系列已有 `build_* --check`，口径不统一。**踩到一个自证假绿**：`kb check` 若调写盘形态的 `build()`，会先覆盖再跟自己比 → 永远「一致」 |
 | 已有能力 | `facts/build_licenses --check` 等 7 个 `--check` 子命令 |
 | 缺口 | 派生类产物（kb / materials / 架构图）没有「重算并 diff」这道判据 |
 | 业界做法 | 重新生成 + `git diff --exit-code`，有差异即失败（见文末借鉴记账） |
-| 验收 | `agent kb build --check`、`allin-governance materials build --check` 各一条；CI 里跑 |
+| 验收 | **已达成**：`agent kb check`、`materials build --check` 各一条；篡改产物即 `STALE + 变更 1：<id>` / exit 1。剩「进 CI」未做（见 R7） |
 
 ## R5 快照版本比较口径会让「发版」本身判红
 

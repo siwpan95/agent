@@ -33,9 +33,9 @@ def main(argv: list[str] | None = None) -> int:
     br = sub.add_parser("brief", help="一段式上下文：知识 + 链条 + 契约（只读）")
     br.add_argument("--topic", required=True)
     br.add_argument("--budget", type=int, default=1200)
-    kb = sub.add_parser("kb", help="agent 大脑：跨仓知识库 build/search/stats")
+    kb = sub.add_parser("kb", help="agent 大脑：跨仓知识库 build/check/search/stats")
     kb.add_argument("action", nargs="?", default="search",
-                    choices=["build", "search", "stats"])
+                    choices=["build", "check", "search", "stats"])
     kb.add_argument("--query", default="")
     kb.add_argument("--budget", type=int, default=4000)
     kb.add_argument("--json", action="store_true")
