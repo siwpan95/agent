@@ -1,0 +1,21 @@
+schema: agent-manifest/v1
+id: agent
+version: 1.0.0
+owner: siwpan
+role: control-plane / total-entry
+owns:
+  - session orchestration
+  - entry routing
+  - demand dispatch
+forbids:
+  - machine-scoped facts
+  - registry data
+  - rule DSL judgments
+consumes:
+  - repo: allin
+    contract: agent.contract.yml
+  - repo: allin-governance
+    contract: agent.contract.yml
+  - repo: govrule
+    contract: agent.contract.yml
+entrypoint: python -m agent entry
