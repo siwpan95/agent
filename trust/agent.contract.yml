@@ -1,0 +1,9 @@
+# 信任根目录也是契约的一部分：谁被信任必须可 diff
+schema: agent-entry-contract/v1
+repo: agent-trust
+role: 公钥登记表（验证者侧信任根）
+entrypoint: govrule identity verify --trust trust/keys
+verification: ls trust/keys/*.json
+controlled_by: agent
+owns: 公钥指纹登记/轮换记录
+forbids: 会话总控/判据 DSL/运行时事实状态

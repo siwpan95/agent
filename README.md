@@ -38,6 +38,18 @@ agent/assembly.py  装配：三仓 + 契约 → 一张可校验的表（fail-lou
 agent/__main__.py  CLI：entry / verify / doctor
 ```
 
+## 信任根
+
+`trust/keys/` 放**公钥登记表**（一个指纹一个文件），验证方用它核对 run/receipt 签名：
+
+```bash
+govrule identity verify --record <file> --trust trust/keys
+govrule receipt  verify --receipt <file> --trust trust/keys
+```
+
+签名者仓内的 `evidence/identity/public.json` 只用于自证；验证者应持有本目录的副本。
+约定见 `trust/README.md`。
+
 ## 契约
 
 - `manifest.yml`：本仓的身份、职责边界、消费的三个仓；
