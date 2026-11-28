@@ -28,8 +28,10 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
     au.add_argument("--ca-review-days", type=int, default=0)
-    kb = sub.add_parser("kb", help="查知识库（委派 govrule kb search）")
-    kb.add_argument("--query", required=True)
+    kb = sub.add_parser("kb", help="agent 大脑：跨仓知识库 build/search/stats")
+    kb.add_argument("action", nargs="?", default="search",
+                    choices=["build", "search", "stats"])
+    kb.add_argument("--query", default="")
     kb.add_argument("--budget", type=int, default=4000)
     kb.add_argument("--json", action="store_true")
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
@@ -53,7 +55,8 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "kb":
         from .kb import main as kb_main
-        return kb_main(["--query", args.query, "--budget", str(args.budget)]
+        return kb_main([args.action, "--budget", str(args.budget)]
+                       + (["--query", args.query] if args.query else [])
                        + (["--json"] if args.json else []))
 
     if args.cmd == "status":

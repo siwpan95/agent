@@ -1,14 +1,30 @@
-"""总入口的知识检索：委派 govrule kb，把结果直接作为上下文返回。
+"""agent 的大脑：跨四仓聚合知识库。
 
-入口不实现检索（谁对格式负责谁提供命令），只负责「把问题变成一次 kb search」。
+分工（REC-074 的核心）：
+- **各仓自建**：govrule 用 INDEX，其它仓走 `--walk`（allin 的 INDEX 是分类表，不是逐篇条目）；
+- **总入口只汇总**：agent 不解释文档内容，只合并 + 打 `repo` 标签 + 提供检索；
+- **事实不复制**：索引是派生文件，原文仍在各仓；冲突靠 `repo` 字段与路径判定。
+
+为什么不在 govrule 里做：知识库服务的是「总入口决策」，跨仓范围比判据层大；
+govrule 只提供单仓索引能力，agent 负责装配——这是「入口只编排」的延伸。
 """
 
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
 from pathlib import Path
+
+SCHEMA = "agent/kb/v1"
+#: 源仓 → 是否走目录遍历（True 表示该仓没有逐篇 INDEX）
+SOURCES = {
+    "govrule": False,
+    "allin": True,
+    "allin-governance": True,
+    "agent": True,
+}
 
 
 def _py(repo: Path) -> str:
@@ -16,10 +32,53 @@ def _py(repo: Path) -> str:
     return str(exe) if exe.is_file() else sys.executable
 
 
-def query(govrule_repo: Path, q: str, budget: int = 4000) -> tuple[int, str]:
+def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    merged: list[dict] = []
+    per_repo: dict[str, int] = {}
+    for repo, walk in SOURCES.items():
+        root = repos_root / repo
+        if not root.is_dir():
+            per_repo[repo] = -1
+            continue
+        single = out_dir / f"kb-{repo}.json"
+        cmd = [_py(govrule_repo), "-m", "govrule", "kb", "build",
+               "--root", str(root), "--index", str(single)]
+        if walk:
+            cmd.append("--walk")
+        p = subprocess.run(cmd, cwd=str(govrule_repo), capture_output=True, text=True,
+                           encoding="utf-8", errors="replace", timeout=300)
+        if p.returncode != 0 or not single.is_file():
+            per_repo[repo] = -1
+            continue
+        data = json.loads(single.read_text(encoding="utf-8"))
+        rows = data.get("records", [])
+        seen: set[str] = set()
+        for r in rows:
+            # id 必须唯一：同名文件在不同目录下会撞（实测月账出现两次）
+            r["repo"] = repo
+            r["id"] = f"{repo}:{r['path']}"
+            if r["id"] in seen:
+                continue
+            seen.add(r["id"])
+            merged.append(r)
+        per_repo[repo] = len(seen)
+
+    payload = {"schema": SCHEMA, "count": len(merged), "by_repo": per_repo,
+               "records": merged,
+               "_note": "派生索引，勿手改；原文在各仓 docs/"}
+    out = out_dir / "kb.json"
+    tmp = out.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + chr(10),
+                   encoding="utf-8")
+    os.replace(tmp, out)
+    return payload
+
+
+def search(govrule_repo: Path, index: Path, q: str, budget: int = 4000) -> tuple[int, str]:
     p = subprocess.run([_py(govrule_repo), "-m", "govrule", "kb", "search",
-                        "--root", str(govrule_repo), "--query", q,
-                        "--budget", str(budget)],
+                        "--root", str(govrule_repo), "--index", str(index),
+                        "--query", q, "--budget", str(budget)],
                        cwd=str(govrule_repo), capture_output=True, text=True,
                        encoding="utf-8", errors="replace", timeout=120)
     return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
@@ -27,12 +86,44 @@ def query(govrule_repo: Path, q: str, budget: int = 4000) -> tuple[int, str]:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(prog="kb", description="查知识库（委派 govrule kb search）")
-    ap.add_argument("--query", required=True)
+    ap = argparse.ArgumentParser(prog="kb", description="agent 大脑：跨仓知识库")
+    ap.add_argument("action", nargs="?", default="search",
+                    choices=["build", "search", "stats"])
+    ap.add_argument("--query", default="")
     ap.add_argument("--budget", type=int, default=4000)
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
     root = Path(__file__).resolve().parent.parent
-    rc, out = query(root.parent / "govrule", args.query, args.budget)
+    repos_root = root.parent
+    govrule = repos_root / "govrule"
+    facts = root / "facts"
+
+    if args.action == "build":
+        data = build(govrule, repos_root, facts)
+        if args.json:
+            print(json.dumps(data["by_repo"], ensure_ascii=False, indent=2))
+        else:
+            print("kb -> " + str(facts / "kb.json") + f"（{data['count']} 条）")
+            for repo, n in data["by_repo"].items():
+                print(f"  {repo:<18} {n if n >= 0 else 'N/A'}")
+        return 0
+    if args.action == "stats":
+        idx = facts / "kb.json"
+        if not idx.is_file():
+            print("先跑 agent kb build", file=sys.stderr)
+            return 2
+        data = json.loads(idx.read_text(encoding="utf-8"))
+        print(json.dumps({"count": data["count"], "by_repo": data["by_repo"]},
+                         ensure_ascii=False, indent=2))
+        return 0
+
+    if not args.query:
+        print("需要 --query（或先跑 agent kb build）", file=sys.stderr)
+        return 2
+    idx = facts / "kb.json"
+    if not idx.is_file():
+        build(govrule, repos_root, facts)
+    rc, out = search(govrule, idx, args.query, args.budget)
     print(out)
     return rc
