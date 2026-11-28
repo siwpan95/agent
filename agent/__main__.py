@@ -23,6 +23,9 @@ def main(argv: list[str] | None = None) -> int:
     au = sub.add_parser("audit", help="用验证者信任根核对 run/receipt 签名（失败即 exit 1）")
     au.add_argument("--trust", default="trust/keys")
     au.add_argument("--json", action="store_true")
+    au.add_argument("--limit", type=int, default=20)
+    au.add_argument("--record", action="store_true")
+    au.add_argument("--freshness-days", type=int, default=0)
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
     st.add_argument("--json", action="store_true")
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
@@ -33,7 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "audit":
         from .audit import main as audit_main
         return audit_main((["--trust", args.trust] if args.trust else []) +
-                          (["--json"] if args.json else []))
+                          (["--json"] if args.json else []) +
+                          ["--limit", str(args.limit)] +
+                          (["--record"] if args.record else []) +
+                          (["--freshness-days", str(args.freshness_days)]
+                           if args.freshness_days else []))
 
     if args.cmd == "status":
         from .chain import render, snapshot

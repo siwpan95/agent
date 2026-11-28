@@ -50,6 +50,16 @@ govrule receipt  verify --receipt <file> --trust trust/keys
 签名者仓内的 `evidence/identity/public.json` 只用于自证；验证者应持有本目录的副本。
 约定见 `trust/README.md`。
 
+## 例行复验
+
+```bash
+python -m agent audit --record              # 用 trust/keys 核对 run/receipt 签名，结果入 log
+python -m agent audit --freshness-days 7    # 最近一次成功 audit 超过 7 天 → exit 1（停摆）
+```
+
+`status` 看链条通不通（永远 exit 0）；`audit` 看签名成不成立（失败 exit 1）。
+未签名的历史记录单列 `UNSIGNED`——不可验证不等于被篡改，但也不假装通过。
+
 ## 契约
 
 - `manifest.yml`：本仓的身份、职责边界、消费的三个仓；

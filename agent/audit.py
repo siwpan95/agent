@@ -14,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import datetime as _dt
 import json
 
 
@@ -27,6 +28,48 @@ def _say(repo: Path, *args: str) -> tuple[int, str]:
                        capture_output=True, text=True, encoding="utf-8", errors="replace",
                        timeout=180)
     return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
+
+
+def _log_path(repo: Path) -> Path:
+    return repo / "trust" / "audit-log.jsonl"
+
+
+def record(repo: Path, res: dict) -> Path:
+    p = _log_path(repo)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    entry = {"at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
+             "checked": res["checked"], "failed": len(res["failed"]),
+             "unsigned": len(res["unsigned"]), "ok": not res["failed"]}
+    with p.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(entry, ensure_ascii=False) + chr(10))
+    return p
+
+
+def freshness(repo: Path, max_age_days: int) -> tuple[bool, str]:
+    """最近一次**成功** audit 是否在窗口内。停摆要单独报，不能混进失败。"""
+    p = _log_path(repo)
+    if not p.is_file():
+        return False, "从未记录过 audit——无法判断是否停摆"
+    last_ok = None
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            e = json.loads(line)
+        except Exception:                               # noqa: BLE001
+            continue
+        if e.get("ok"):
+            last_ok = e.get("at")
+    if not last_ok:
+        return False, "没有一次成功的 audit 记录"
+    try:
+        t = _dt.datetime.fromisoformat(last_ok)
+    except Exception:                                   # noqa: BLE001
+        return False, f"最后成功时间不可解析：{last_ok}"
+    age = (_dt.datetime.now(_dt.timezone.utc) - t).total_seconds() / 86400
+    if age > max_age_days:
+        return False, f"最近一次成功 audit 已 {age:.0f} 天（> {max_age_days}）——停摆"
+    return True, f"最近成功 {age:.1f} 天前"
 
 
 def run(govrule_repo: Path, trust_dir: Path, limit: int = 20) -> dict:
@@ -65,6 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--trust", default="trust/keys")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--limit", type=int, default=20)
+    ap.add_argument("--record", action="store_true", help="把本次结果追加到 trust/audit-log.jsonl")
+    ap.add_argument("--freshness-days", type=int, default=0,
+                    help="检查停摆：最近一次成功 audit 超过 N 天即失败")
     args = ap.parse_args(argv)
 
     root = Path(__file__).resolve().parent.parent
@@ -72,7 +118,15 @@ def main(argv: list[str] | None = None) -> int:
     if not trust.exists():
         print(f"信任根不存在：{trust}", file=sys.stderr)
         return 2
+    if args.freshness_days:
+        ok, reason = freshness(root, args.freshness_days)
+        print(("OK   " if ok else "STALE ") + reason)
+        if not ok:
+            return 1
+
     res = run(root.parent / "govrule", trust, args.limit)
+    if args.record:
+        print(f"log: {record(root, res)}")
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
