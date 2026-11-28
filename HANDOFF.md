@@ -12,14 +12,22 @@
 | `allin-governance` | 公共核：能力层（体检/扫描/门禁规则/月账草稿） | `python -m allin_governance --help` | 新增 `ledger draft`（单机） |
 | `govrule` | 桥接层：判据 DSL/审批/交付/时间戳 | `python -m govrule run ...` | 1.31.1，已撤回跨机合并 |
 
-接线（`agent wiring` 实测 pass）：
+接线（`agent wiring` 实测 pass，10 条边 / 5 类）：
 
-```
-agent → govrule           审计 / 知识库（调 CLI）
-agent → allin-governance  venv 体检（调 CLI）
-allin → allin-governance  文档契约（import docs_contract）/ 仓体体检（_repocheck）
-govrule → agent           发布后验证 checkout 信任根（pin commit）
-```
+| 从 | 到 | 类型 | 用途 |
+|---|---|---|---|
+| agent | govrule | call | 审计：`identity`/`receipt` 子命令 |
+| agent | govrule | call | 知识库：`kb` 子命令 |
+| agent | allin-governance | call | `venv check` |
+| agent | allin | read | 知识库遍历 allin docs |
+| allin | allin-governance | import | `docs_contract`（文档判据） |
+| allin | allin-governance | import | `_repocheck`（仓体体检） |
+| allin | govrule | doc | 指南指向 govrule 的设计决策/规则/对齐文档 |
+| govrule | allin | config | 读 `.govrule.yml` 仓级政策 |
+| govrule | allin-governance | doc | 需求→审批交付分工（仅 CHANGELOG 记录） |
+| govrule | agent | config | 发布后验证 checkout 信任根（pin） |
+
+`agent wiring` 额外输出 Mermaid 图；`--json` 给机器读。
 
 ## 二、已完成（按仓）
 

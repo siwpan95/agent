@@ -14,18 +14,27 @@ from pathlib import Path
 
 #: (from, to, 说明, 证据文件, 需要在目标仓存在的东西)
 EDGES = [
-    ("agent", "govrule", "审计：调 identity/receipt 子命令", "agent/agent/audit.py",
-     "govrule/govrule/identity.py"),
-    ("agent", "govrule", "知识库：调 kb 子命令", "agent/agent/kb.py", "govrule/govrule/kb.py"),
-    ("agent", "allin-governance", "venv 体检：调 venv check", "agent/agent/__main__.py",
-     "allin-governance/src/allin_governance/_toolkit/venv_doctor.py"),
-    ("allin", "allin-governance", "文档契约判据：import docs_contract",
+    # (from, to, kind, 说明, 证据, 目标)
+    ("agent", "govrule", "call", "审计：调 identity/receipt 子命令",
+     "agent/agent/audit.py", "govrule/govrule/identity.py"),
+    ("agent", "govrule", "call", "知识库：调 kb 子命令",
+     "agent/agent/kb.py", "govrule/govrule/kb.py"),
+    ("agent", "allin-governance", "call", "venv 体检：调 venv check",
+     "agent/agent/__main__.py", "allin-governance/src/allin_governance/_toolkit/venv_doctor.py"),
+    ("agent", "allin", "read", "知识库：遍历 allin docs 建索引",
+     "agent/agent/kb.py", "allin/docs"),
+    ("allin", "allin-governance", "import", "文档契约判据：import docs_contract",
      "allin/tools/gate/docs_index.py",
      "allin-governance/src/allin_governance/_gatesuite/runtime/docs_contract.py"),
-    ("allin", "allin-governance", "仓体体检：import _repocheck",
-     "allin/tools/repo_hygiene.py",
-     "allin-governance/src/allin_governance/_repocheck"),
-    ("govrule", "agent", "发布后验证：checkout 信任根（pin commit）",
+    ("allin", "allin-governance", "import", "仓体体检：import _repocheck",
+     "allin/tools/repo_hygiene.py", "allin-governance/src/allin_governance/_repocheck"),
+    ("allin", "govrule", "doc", "指南指向 govrule 的设计决策/规则/对齐文档",
+     "allin/docs/新人开发上手指南.md", "govrule/docs/三仓对齐.md"),
+    ("govrule", "allin", "config", "读目标仓的仓级政策 .govrule.yml",
+     "govrule/govrule/evaluator.py", "allin/.govrule.yml"),
+    ("govrule", "allin-governance", "doc", "需求→审批交付的分工（CHANGELOG 记）",
+     "allin-governance/CHANGELOG.md", "govrule/README.md"),
+    ("govrule", "agent", "config", "发布后验证 checkout 信任根（pin commit）",
      "govrule/.github/workflows/release-verify.yml", "agent/trust/keys"),
 ]
 
@@ -61,17 +70,25 @@ def check(repos_root: Path) -> dict:
         rows.append({"repo": name, "present": root.is_dir(), "head": _head(root), **c})
 
     edges = []
-    for src, dst, why, evidence, need in EDGES:
+    for src, dst, kind, why, evidence, need in EDGES:
         ev = repos_root / evidence
         target = repos_root / need
         edges.append({
-            "from": src, "to": dst, "why": why,
+            "from": src, "to": dst, "kind": kind, "why": why,
             "evidence": evidence,
             "evidence_ok": ev.is_file(),
             "target_ok": target.exists(),
             "ok": ev.is_file() and target.exists(),
         })
-    return {"repos": rows, "edges": edges,
+    kinds: dict[str, int] = {}
+    for e in edges:
+        kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
+    graph = ["graph LR"]
+    for e in edges:
+        style = {"call": "-->", "import": "==>", "read": "-.->", "config": "--o",
+                 "doc": "-.->"}.get(e["kind"], "-->")
+        graph.append(f"  {e['from']} {style}|{e['kind']}| {e['to']}")
+    return {"repos": rows, "edges": edges, "kinds": kinds, "mermaid": chr(10).join(graph),
             "ok": all(r["present"] and r["ok"] for r in rows) and all(e["ok"] for e in edges)}
 
 
@@ -84,11 +101,13 @@ def render(data: dict) -> str:
         contract = "yes" if r["ok"] else "**缺**"
         lines.append(f"| {r['repo']} | {mark} | `{r['head']}` | {contract} | "
                      f"{(r.get('role') or '')[:40]} |")
-    lines += ["", "| 从 | 到 | 用途 | 证据 | 目标 |", "|---|---|---|---|---|"]
+    lines += ["", "| 从 | 到 | 类型 | 用途 | 证据 | 目标 |", "|---|---|---|---|---|---|"]
     for e in data["edges"]:
-        lines.append(f"| {e['from']} | {e['to']} | {e['why']} | "
+        lines.append(f"| {e['from']} | {e['to']} | {e['kind']} | {e['why']} | "
                      f"{'ok' if e['evidence_ok'] else '**缺**'} `{e['evidence']}` | "
                      f"{'ok' if e['target_ok'] else '**缺**'} |")
+    if data.get("mermaid"):
+        lines += ["", "```mermaid", data["mermaid"], "```"]
     lines += ["", f"== wiring: {'pass' if data['ok'] else 'fail'}"]
     return "\n".join(lines)
 
