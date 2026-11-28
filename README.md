@@ -27,6 +27,17 @@ python -m agent verify                       # 核对三仓的 agent.contract.ym
 `agent` **不重新实现**任何被治理仓的能力；它只读取各仓的 `agent.contract.yml` 并校验，
 然后给出「该走哪个仓、哪个命令」的确定答案。
 
+## 布局（参考 superengine）
+
+只做四件事：**契约、桥接、装配、门禁**，不含任何算法。
+
+```
+agent/contracts/   契约版本（不跟随任何一仓发版）
+agent/bridges/     唯一定的读各仓契约的地方
+agent/assembly.py  装配：三仓 + 契约 → 一张可校验的表（fail-loud）
+agent/__main__.py  CLI：entry / verify / doctor
+```
+
 ## 契约
 
 - `manifest.yml`：本仓的身份、职责边界、消费的三个仓；
