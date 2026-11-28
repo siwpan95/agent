@@ -59,21 +59,25 @@ def ca_review(repo: Path, warn_days: int) -> dict:
     except Exception as exc:                            # noqa: BLE001
         return {"ok": False, "reason": f"索引不可读：{exc}"}
     today = _dt.date.today()
-    overdue, soon, ok = [], [], []
+    overdue, soon, ok, missing = [], [], [], []
     for e in entries:
         due = (e.get("review_due") or "").strip()
         if not due:
-            overdue.append({**e, "days": None})
+            missing.append({"file": e.get("file"), "reason": "缺 review_due"})
             continue
         try:
             d = _dt.date.fromisoformat(due)
         except Exception:                               # noqa: BLE001
-            overdue.append({**e, "days": None})
+            missing.append({"file": e.get("file"), "reason": f"review_due 不可解析：{due}"})
             continue
         days = (d - today).days
         row = {"file": e.get("file"), "review_due": due, "days": days}
+        # 当天算 DUE（还没过），严格小于今天才是 OVERDUE
         (overdue if days < 0 else soon if days <= warn_days else ok).append(row)
-    return {"ok": not overdue, "overdue": overdue, "soon": soon, "fine": ok}
+    soon.sort(key=lambda r: r["days"])
+    # 缺日期必须失败：无到期日的台账会退化成永久信任
+    return {"ok": not overdue and not missing, "overdue": overdue,
+            "soon": soon, "fine": ok, "missing": missing}
 
 
 def freshness(repo: Path, max_age_days: int) -> tuple[bool, str]:
@@ -154,9 +158,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.ca_review_days:
         ca = ca_review(root, args.ca_review_days)
         if not ca["ok"]:
-            print(f"CA-REVIEW FAIL {ca['reason']}")
+            print(f"CA-REVIEW FAIL {ca.get('reason', '')}".rstrip())
             for r in ca.get("overdue", []):
                 print(f"  OVERDUE {r['file']} review_due={r['review_due']} days={r['days']}")
+            for r in ca.get("missing", []):
+                print(f"  MISSING {r['file']} {r['reason']}")
             return 1
         for r in ca.get("soon", []):
             print(f"CA-REVIEW DUE {r['file']} 还有 {r['days']} 天（{r['review_due']}）")
