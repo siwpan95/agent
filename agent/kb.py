@@ -76,10 +76,13 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path) -> dict:
             merged.append(r)
         per_repo[repo] = len(seen)
 
-    payload = {"schema": SCHEMA, "count": len(merged), "by_repo": per_repo,
+    # `_note` 必须**排第一**：g01 的生成物判据只看前 2048 字符里有没有 "do not edit"，
+    # 写在末尾等于没写（实测：放末尾时 8 条盘符误报照旧）。
+    payload = {"_note": "DO NOT EDIT — 派生索引（原文在各仓 docs/）。"
+                        "标记沿用 g01 生成物判据：前 2048 字符含 do not edit 即豁免",
+               "schema": SCHEMA, "count": len(merged), "by_repo": per_repo,
                "as_of": as_of,
-               "records": merged,
-               "_note": "派生索引，勿手改；原文在各仓 docs/"}
+               "records": merged}
     out = out_dir / "kb.json"
     tmp = out.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + chr(10),

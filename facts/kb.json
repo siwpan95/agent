@@ -1,17 +1,18 @@
 {
+  "_note": "DO NOT EDIT — 派生索引（原文在各仓 docs/）。标记沿用 g01 生成物判据：前 2048 字符含 do not edit 即豁免",
   "schema": "agent/kb/v1",
-  "count": 213,
+  "count": 216,
   "by_repo": {
-    "govrule": 77,
-    "allin": 130,
+    "govrule": 79,
+    "allin": 131,
     "allin-governance": 4,
     "agent": 2
   },
   "as_of": {
-    "govrule": "0e05ff1",
-    "allin": "021ed57",
-    "allin-governance": "fa7fdd6",
-    "agent": "3b55120"
+    "govrule": "a5d703d",
+    "allin": "a8bba9b",
+    "allin-governance": "eae4afd",
+    "agent": "f18bdf9"
   },
   "records": [
     {
@@ -956,6 +957,32 @@
       "path": "docs/记录/2026-11-29-总入口与判据解释权调研.md",
       "date": "2026-11-29",
       "summary": "解释权归 PDP（govrule）、总入口只装配；索引各仓自建、agent 只 harvest；四仓事实/判据/解释/执行矩阵与冲突标记",
+      "kind": "research",
+      "status": "active",
+      "superseded_by": "",
+      "review_by": "",
+      "tags": [],
+      "repo": "govrule"
+    },
+    {
+      "id": "govrule:docs/记录/2026-11-月账草稿-WorkBuddy.md",
+      "title": "月账草稿 · 2026-11",
+      "path": "docs/记录/2026-11-月账草稿-WorkBuddy.md",
+      "date": "2026-11-29",
+      "summary": "从 192 个会话的日报聚合：28 天/76 条/8 仓库；草稿不代替判断",
+      "kind": "decision",
+      "status": "active",
+      "superseded_by": "",
+      "review_by": "",
+      "tags": [],
+      "repo": "govrule"
+    },
+    {
+      "id": "govrule:docs/记录/2026-11-29-多机日志合并调研.md",
+      "title": "多机日志合并：做法核实",
+      "path": "docs/记录/2026-11-29-多机日志合并调研.md",
+      "date": "2026-11-29",
+      "summary": "日期归属按本机本地日历日（时间戳一律带偏移）；同日多机并列不合并、重复=同 host 同事件；hostname 作分组键、machine-id 管改名对账；每源必带 tz/clock_source/collected_at；各机月账独立、跨机只做索引与差集",
       "kind": "research",
       "status": "active",
       "superseded_by": "",
@@ -2650,6 +2677,20 @@
       "repo": "allin"
     },
     {
+      "id": "allin:docs/记录/月账草稿/2026-11-29-月账草稿-DESKTOP-8RSV60V.md",
+      "title": "月账草稿 · 2026-11",
+      "path": "docs/记录/月账草稿/2026-11-29-月账草稿-DESKTOP-8RSV60V.md",
+      "digest": "fc613712bdfe44aa",
+      "date": "2026-11-29",
+      "summary": "period: 2026-11",
+      "kind": "decision",
+      "status": "active",
+      "superseded_by": "",
+      "review_by": "",
+      "tags": [],
+      "repo": "allin"
+    },
+    {
       "id": "allin:docs/记录/测试/ET会话记录样例_portalProxy_2026-11-08.md",
       "title": "ET 会话记录样例 · 门户代理 portalProxy（BFF）",
       "path": "docs/记录/测试/ET会话记录样例_portalProxy_2026-11-08.md",
@@ -2835,9 +2876,9 @@
       "id": "allin-governance:CHANGELOG.md",
       "title": "变更记录",
       "path": "CHANGELOG.md",
-      "digest": "cfbfb1f0f08591e5",
-      "date": "2026-11-28",
-      "summary": "用户更正：`revision` 是版本生效区间的标识，不是一个「批次」对象；",
+      "digest": "4d67f144472eb5a1",
+      "date": "2026-11-29",
+      "summary": "`allin` 用 `docs/facts -> docs/事实源` 这类符号链接做 ASCII 入口。`docs.rglob(\"*.md\")`",
       "kind": "decision",
       "status": "active",
       "superseded_by": "",
@@ -2877,8 +2918,8 @@
       "id": "allin-governance:README.md",
       "title": "allin-governance",
       "path": "README.md",
-      "digest": "bc9754916b7d7af6",
-      "date": "2026-11-28",
+      "digest": "5ca11b082e2b7125",
+      "date": "2026-11-29",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",
       "status": "active",
@@ -2915,6 +2956,5 @@
       "tags": [],
       "repo": "agent"
     }
-  ],
-  "_note": "派生索引，勿手改；原文在各仓 docs/"
+  ]
 }
