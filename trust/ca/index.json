@@ -1,0 +1,28 @@
+{
+  "schema": "govrule/trust/ca-index/v1",
+  "generated_at": "2026-11-28",
+  "entries": [
+    {
+      "sha256": "ce7d6b44f5d510391be98c8d76b18709400a30cd87659bfebe1c6f97ff5181ee",
+      "file": "digicert-root-g4.pem",
+      "subject": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4",
+      "issuer": "C=US, O=DigiCert Inc, OU=www.digicert.com, CN=DigiCert Trusted Root G4",
+      "self_signed": true,
+      "source": "TSA 响应链（token -cert 抽取），cacerts.digicert.com 直连超时",
+      "fetched_at": "2026-11-28",
+      "review_due": "2027-05-27",
+      "status": "active"
+    },
+    {
+      "sha256": "1457ae2f7e0ca61b86379cc2ac70eb3037480639aa8a82a228348ae15bcffb64",
+      "file": "digicert-tsa-chain-2026-11.pem",
+      "subject": "C=US, O=DigiCert, Inc., CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1",
+      "issuer": "C=US, O=DigiCert, Inc., CN=DigiCert Trusted G4 TimeStamping RSA4096 SHA256 2025 CA1",
+      "self_signed": false,
+      "source": "TSA 响应链（token -cert 抽取），cacerts.digicert.com 直连超时",
+      "fetched_at": "2026-11-28",
+      "review_due": "2027-05-27",
+      "status": "active"
+    }
+  ]
+}

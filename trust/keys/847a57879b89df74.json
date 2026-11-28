@@ -10,8 +10,10 @@
       "attested_time": "Nov 28 14:47:51 2026 GMT",
       "chain_verified": true,
       "attime": 1795877271,
-      "promoted_at": "2026-11-28T14:53:00+00:00",
-      "cafile_sha256": "ce7d6b44f5d510391be98c8d76b18709400a30cd87659bfebe1c6f97ff5181ee"
+      "promoted_at": "2026-11-28T14:57:59+00:00",
+      "cafile_sha256": "ce7d6b44f5d510391be98c8d76b18709400a30cd87659bfebe1c6f97ff5181ee",
+      "anchor_review_due": "2027-05-27",
+      "schema": "govrule/trust/tsa-record/v1"
     }
   }
 }
