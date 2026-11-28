@@ -51,9 +51,36 @@ def main(argv: list[str] | None = None) -> int:
     entry.add_argument("--repo", choices=MANAGED, help="要进入的仓")
     entry.add_argument("--list", action="store_true", help="列出被治理仓与入口")
     sub.add_parser("verify", help="核对三个仓的 agent.contract.yml")
+    doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
+    doc.add_argument("--repo", choices=MANAGED, help="只查一个仓")
+    doc.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
     contracts = {name: REPOS / name / CONTRACT for name in MANAGED}
+
+    if args.cmd == "doctor":
+        import subprocess
+        targets = [args.repo] if args.repo else list(MANAGED)
+        rc_all = 0
+        for name in targets:
+            root = REPOS / name
+            # 委派：能力在 governance，总入口只做选路与汇总（不自己实现体检）
+            # 用被治理仓自己的解释器：能力装在它的 .venv 里，总入口不该替它选 Python
+            py = root / ".venv" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+            exe = str(py) if py.is_file() else sys.executable
+            proc = subprocess.run(
+                [exe, "-m", "allin_governance", "venv", "check",
+                 "--root", str(root)] + (["--json"] if args.json else []),
+                capture_output=True, text=True, encoding="utf-8", errors="replace")
+            out = (proc.stdout or "") + (proc.stderr or "")
+            if "No module named allin_governance" in out or "invalid choice: 'venv'" in out:
+                print(f"== {name}: 无可用能力（缺 .venv 或公共核 < 2.5.3）——总入口不代它安装")
+                rc_all = rc_all or 3
+                continue
+            print(f"== {name} (exit {proc.returncode})")
+            print(out.rstrip())
+            rc_all = rc_all or proc.returncode
+        return rc_all
     if args.cmd == "entry" and args.list:
         for name, path in contracts.items():
             state = "OK" if path.is_file() else "MISSING"
