@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "status":
         from .chain import render, snapshot
-        state = snapshot(REPOS, REPOS / "govrule")
+        state = snapshot(REPOS / "govrule")
         print(json.dumps(state, ensure_ascii=False, indent=2) if args.json else render(state))
         return 0
 
