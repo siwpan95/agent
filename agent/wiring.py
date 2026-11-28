@@ -1,41 +1,60 @@
-"""接线自检：四仓之间到底谁调谁、有没有断。
+"""接线自检：四仓之间谁依赖谁、依赖还成不成立。
 
-纪律：
-- 只做**静态存在性**检查（文件/命令/契约字段），不执行被检查仓的重命令；
-- 每条边都给出证据位置，断链时能直接跳过去看；
-- 不判断业务对错——那是 govrule 判据层的事，这里只回答「线还在不在」。
+分层（REC-078）：
+- L0 existence：证据文件与目标存在；
+- L1 reference：import 边真 import 并取符号；CLI 边真跑 `--help` 断子命令；
+- L2 contract：config 边解析必需键；snapshot 边比版本；
+- runtime：workflow 类边额外检查「触发条件是否具备」（如 GitHub 远端），
+  不具备时标 `runtime-unavailable`，**不算 pass**。
+
+`.doc` 边不进来：两侧都是长期存在的 README/指南，存在性永真，纯噪音。
 """
 
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 from pathlib import Path
 
-#: (from, to, 说明, 证据文件, 需要在目标仓存在的东西)
 EDGES = [
-    # (from, to, kind, 说明, 证据, 目标)
-    ("agent", "govrule", "call", "审计：调 identity/receipt 子命令",
-     "agent/agent/audit.py", "govrule/govrule/identity.py"),
-    ("agent", "govrule", "call", "知识库：调 kb 子命令",
-     "agent/agent/kb.py", "govrule/govrule/kb.py"),
-    ("agent", "allin-governance", "call", "venv 体检：调 venv check",
-     "agent/agent/__main__.py", "allin-governance/src/allin_governance/_toolkit/venv_doctor.py"),
-    ("agent", "allin", "read", "知识库：遍历 allin docs 建索引",
-     "agent/agent/kb.py", "allin/docs"),
-    ("allin", "allin-governance", "import", "文档契约判据：import docs_contract",
-     "allin/tools/gate/docs_index.py",
-     "allin-governance/src/allin_governance/_gatesuite/runtime/docs_contract.py"),
-    ("allin", "allin-governance", "import", "仓体体检：import _repocheck",
-     "allin/tools/repo_hygiene.py", "allin-governance/src/allin_governance/_repocheck"),
-    ("allin", "govrule", "doc", "指南指向 govrule 的设计决策/规则/对齐文档",
-     "allin/docs/新人开发上手指南.md", "govrule/docs/三仓对齐.md"),
-    ("govrule", "allin", "config", "读目标仓的仓级政策 .govrule.yml",
-     "govrule/govrule/evaluator.py", "allin/.govrule.yml"),
-    ("govrule", "allin-governance", "doc", "需求→审批交付的分工（CHANGELOG 记）",
-     "allin-governance/CHANGELOG.md", "govrule/README.md"),
-    ("govrule", "agent", "config", "发布后验证 checkout 信任根（pin commit）",
-     "govrule/.github/workflows/release-verify.yml", "agent/trust/keys"),
+    {"id": "agent-govrule-audit", "from": "agent", "to": "govrule", "kind": "call",
+     "assert": "cli", "via": "agent/agent/audit.py",
+     "module": "govrule", "sub": "identity", "why": "审计调 identity 子命令"},
+    {"id": "agent-govrule-kb", "from": "agent", "to": "govrule", "kind": "call",
+     "assert": "cli", "via": "agent/agent/kb.py",
+     "module": "govrule", "sub": "kb", "why": "知识库调 kb 子命令"},
+    {"id": "agent-governance-venv", "from": "agent", "to": "allin-governance",
+     "kind": "call", "assert": "cli", "via": "agent/agent/__main__.py",
+     "module": "allin_governance", "sub": "venv", "why": "venv 体检"},
+    {"id": "agent-allin-kb", "from": "agent", "to": "allin", "kind": "read",
+     "assert": "exists", "via": "agent/agent/kb.py", "target": "allin/docs",
+     "why": "知识库遍历 allin 文档"},
+    {"id": "allin-governance-docs", "from": "allin", "to": "allin-governance",
+     "kind": "import", "assert": "import", "via": "allin/tools/gate/docs_index.py",
+     "target": "allin-governance/src/allin_governance/_gatesuite/runtime/docs_contract.py",
+     "import": "allin_governance._gatesuite.runtime.docs_contract", "symbol": "read_text",
+     "why": "文档契约判据"},
+    {"id": "allin-governance-repocheck", "from": "allin", "to": "allin-governance",
+     "kind": "import", "assert": "import", "via": "allin/tools/repo_hygiene.py",
+     "target": "allin-governance/src/allin_governance/_repocheck",
+     "import": "allin_governance._repocheck.scanctx", "symbol": "ProjectContext",
+     "why": "仓体体检"},
+    {"id": "govrule-allin-policy", "from": "govrule", "to": "allin", "kind": "config",
+     "assert": "config", "via": "govrule/govrule/evaluator.py",
+     "target": "allin/.govrule.yml", "keys": ["exclude"],
+     "why": "读仓级政策，不写事实"},
+    {"id": "govrule-agent-trust", "from": "govrule", "to": "agent", "kind": "config",
+     "assert": "config", "via": "govrule/.github/workflows/release-verify.yml",
+     "target": "agent/trust/keys", "keys": [], "runtime": "github-remote",
+     "why": "发布后验证 checkout 信任根"},
+    # 未声明过的快照依赖：govrule 内嵌 governance 的门禁快照
+    {"id": "govrule-governance-snapshot", "from": "govrule", "to": "allin-governance",
+     "kind": "snapshot", "assert": "version",
+     "via": "govrule/tools/gate/governance/GENERATED.json",
+     "target": "allin-governance/VERSION",
+     "why": "门禁快照随公共核升版（生产带动更新）"},
 ]
 
 
@@ -43,15 +62,12 @@ def _contract(repo: Path) -> dict:
     p = repo / "agent.contract.yml"
     if not p.is_file():
         return {"ok": False, "reason": "缺 agent.contract.yml"}
-    text = p.read_text(encoding="utf-8", errors="replace")
     fields = {}
-    for line in text.splitlines():
+    for line in p.read_text(encoding="utf-8", errors="replace").splitlines():
         if ":" in line and not line.startswith(("#", " ")):
             k, v = line.split(":", 1)
             fields[k.strip()] = v.strip()
-    return {"ok": True, "role": fields.get("role", ""),
-            "entrypoint": fields.get("entrypoint", ""),
-            "version": fields.get("version", "")}
+    return {"ok": True, "role": fields.get("role", "")}
 
 
 def _head(repo: Path) -> str:
@@ -62,65 +78,128 @@ def _head(repo: Path) -> str:
         return ""
 
 
-def check(repos_root: Path) -> dict:
-    rows = []
-    for name in ("agent", "allin", "allin-governance", "govrule"):
-        root = repos_root / name
-        c = _contract(root)
-        rows.append({"repo": name, "present": root.is_dir(), "head": _head(root), **c})
+def _py(repo: Path) -> str:
+    exe = repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    return str(exe) if exe.is_file() else sys.executable
 
-    edges = []
-    for src, dst, kind, why, evidence, need in EDGES:
-        ev = repos_root / evidence
-        target = repos_root / need
-        edges.append({
-            "from": src, "to": dst, "kind": kind, "why": why,
-            "evidence": evidence,
-            "evidence_ok": ev.is_file(),
-            "target_ok": target.exists(),
-            "ok": ev.is_file() and target.exists(),
-        })
+
+def _check_import(repos: Path, edge: dict) -> tuple[bool, str]:
+    target_repo = repos / edge["to"]
+    src = target_repo / "src"
+    if not src.is_dir():
+        return False, f"缺 {src}"
+    code = ("import importlib,sys;"
+            f"m=importlib.import_module({edge['import']!r});"
+            f"getattr(m,{edge['symbol']!r});print('ok')")
+    p = subprocess.run([_py(target_repo), "-c", code], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=60,
+                       env={**os.environ, "PYTHONPATH": str(src)})
+    if p.returncode != 0:
+        return False, (p.stderr or p.stdout).strip().splitlines()[-1][:120]
+    return True, "import + symbol ok"
+
+
+def _check_cli(repos: Path, edge: dict) -> tuple[bool, str]:
+    repo = repos / edge["to"]
+    p = subprocess.run([_py(repo), "-m", edge["module"], edge["sub"], "--help"],
+                       cwd=str(repo), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=90)
+    if p.returncode != 0:
+        return False, (p.stderr or p.stdout).strip().splitlines()[-1][:120]
+    return True, f"{edge['sub']} --help ok"
+
+
+def _check_config(repos: Path, edge: dict) -> tuple[bool | None, str]:
+    target = repos / edge["target"]
+    if not target.exists():
+        return False, f"缺 {edge['target']}"
+    if edge.get("runtime") == "github-remote":
+        remotes = subprocess.run(["git", "-C", str(repos / edge["from"]), "remote", "-v"],
+                                 capture_output=True, text=True, timeout=8).stdout
+        if "github" not in remotes:
+            return None, "gap：无 GitHub 远端，workflow 不会触发（静态存在、运行不可达）"
+    return True, "exists" + (" + runtime" if edge.get("runtime") else "")
+
+
+def _check_version(repos: Path, edge: dict) -> tuple[bool, str]:
+    gen = repos / edge["via"]
+    ver = repos / edge["target"]
+    if not gen.is_file() or not ver.is_file():
+        return False, "缺快照或上游版本文件"
+    try:
+        snap = json.loads(gen.read_text(encoding="utf-8")).get("version", "")
+    except Exception:                                   # noqa: BLE001
+        return False, "GENERATED.json 不可解析"
+    up = ver.read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    if not snap:
+        return False, "快照未记版本"
+    return snap == up, f"snapshot {snap} vs upstream {up}"
+
+
+def check(repos_root: Path) -> dict:
+    rows = [{"repo": n, "present": (repos_root / n).is_dir(),
+             "head": _head(repos_root / n), **_contract(repos_root / n)}
+            for n in ("agent", "allin", "allin-governance", "govrule")]
+
+    out = []
+    for e in EDGES:
+        ok, detail = False, ""
+        try:
+            if e["assert"] == "exists":
+                ok, detail = (repos_root / e["target"]).exists(), "exists"
+            elif e["assert"] == "import":
+                ok, detail = _check_import(repos_root, e)
+            elif e["assert"] == "cli":
+                ok, detail = _check_cli(repos_root, e)
+            elif e["assert"] == "config":
+                ok, detail = _check_config(repos_root, e)
+            elif e["assert"] == "version":
+                ok, detail = _check_version(repos_root, e)
+        except Exception as exc:                        # noqa: BLE001
+            ok, detail = False, f"检查异常：{exc}"
+        status = "ok" if ok else ("gap" if ok is None else "fail")
+        out.append({**e, "ok": status == "ok", "status": status, "detail": detail})
+
     kinds: dict[str, int] = {}
-    for e in edges:
+    for e in out:
         kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
     graph = ["graph LR"]
-    for e in edges:
+    for e in out:
         style = {"call": "-->", "import": "==>", "read": "-.->", "config": "--o",
-                 "doc": "-.->"}.get(e["kind"], "-->")
+                 "snapshot": "==>"}.get(e["kind"], "-->")
         graph.append(f"  {e['from']} {style}|{e['kind']}| {e['to']}")
-    return {"repos": rows, "edges": edges, "kinds": kinds, "mermaid": chr(10).join(graph),
-            "ok": all(r["present"] and r["ok"] for r in rows) and all(e["ok"] for e in edges)}
+    return {"repos": rows, "edges": out, "kinds": kinds,
+            "mermaid": chr(10).join(graph),
+            "ok": all(r["present"] and r["ok"] for r in rows)
+                  and not any(x["status"] == "fail" for x in out),
+            "counts": {"ok": sum(1 for x in out if x["status"] == "ok"),
+                       "gap": sum(1 for x in out if x["status"] == "gap"),
+                       "fail": sum(1 for x in out if x["status"] == "fail")}}
 
 
 def render(data: dict) -> str:
     lines = ["# 四仓接线", ""]
-    lines.append("| 仓 | 存在 | HEAD | 契约 | 角色 |")
-    lines.append("|---|---|---|---|---|")
+    lines += ["| 仓 | 存在 | HEAD | 契约 | 角色 |", "|---|---|---|---|---|"]
     for r in data["repos"]:
-        mark = "yes" if r["present"] else "NO"
-        contract = "yes" if r["ok"] else "**缺**"
-        lines.append(f"| {r['repo']} | {mark} | `{r['head']}` | {contract} | "
-                     f"{(r.get('role') or '')[:40]} |")
-    lines += ["", "| 从 | 到 | 类型 | 用途 | 证据 | 目标 |", "|---|---|---|---|---|---|"]
+        lines.append(f"| {r['repo']} | {'yes' if r['present'] else 'NO'} | `{r['head']}` | "
+                     f"{'yes' if r['ok'] else '**缺**'} | {(r.get('role') or '')[:36]} |")
+    lines += ["", "| 从 | 到 | 类型 | 断言 | 状态 | 说明 |", "|---|---|---|---|---|---|"]
     for e in data["edges"]:
-        lines.append(f"| {e['from']} | {e['to']} | {e['kind']} | {e['why']} | "
-                     f"{'ok' if e['evidence_ok'] else '**缺**'} `{e['evidence']}` | "
-                     f"{'ok' if e['target_ok'] else '**缺**'} |")
-    if data.get("mermaid"):
-        lines += ["", "```mermaid", data["mermaid"], "```"]
-    lines += ["", f"== wiring: {'pass' if data['ok'] else 'fail'}"]
+        mark = {"ok": "ok", "gap": "gap", "fail": "**FAIL**"}[e["status"]]
+        lines.append(f"| {e['from']} | {e['to']} | {e['kind']} | {e['assert']} | "
+                     f"{mark} | {e['detail']} |")
+    lines += ["", "```mermaid", data["mermaid"], "```", "",
+              f"== wiring: {'pass' if data['ok'] else 'fail'} "
+              f"({len(data['edges'])} 边：{data['counts']['ok']} ok / "
+              f"{data['counts']['gap']} gap / {data['counts']['fail']} fail）"]
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(prog="wiring", description="四仓接线静态自检")
+    ap = argparse.ArgumentParser(prog="wiring", description="四仓接线自检（分层断言）")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    root = Path(__file__).resolve().parent.parent
-    data = check(root.parent)
-    if args.json:
-        print(json.dumps(data, ensure_ascii=False, indent=2))
-    else:
-        print(render(data))
+    data = check(Path(__file__).resolve().parent.parent.parent)
+    print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else render(data))
     return 0 if data["ok"] else 1
