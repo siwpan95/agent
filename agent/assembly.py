@@ -16,7 +16,7 @@ MANAGED = ("allin", "allin-governance", "govrule")
 def assemble(repos_root: Path) -> dict:
     rows = []
     for name in MANAGED:
-        state = contract_state(Path(repos_root) / name)
+        state = contract_state(Path(repos_root) / name, Path(repos_root) / "govrule")
         rows.append({"repo": name, **state})
     ok = all(r["ok"] for r in rows)
     return {
