@@ -74,8 +74,18 @@ def main(argv: list[str] | None = None) -> int:
                 capture_output=True, text=True, encoding="utf-8", errors="replace")
             out = (proc.stdout or "") + (proc.stderr or "")
             if "No module named allin_governance" in out or "invalid choice: 'venv'" in out:
-                print(f"== {name}: 无可用能力（缺 .venv 或公共核 < 2.5.3）——总入口不代它安装")
-                rc_all = rc_all or 3
+                # 降级：没有公共核也算一种体检——只报「解释器能不能跑、pip 在不在」。
+                # 桥接层（govrule）本就不该依赖公共核，不能因此判它不合格。
+                probe = subprocess.run(
+                    [exe, "-c", "import sys; print(sys.version.split()[0])"],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace")
+                pip = subprocess.run([exe, "-m", "pip", "--version"],
+                                     capture_output=True, text=True, encoding="utf-8", errors="replace")
+                ok = probe.returncode == 0
+                ver = (probe.stdout or "").strip() or "-"
+                print(f"== {name}: {'fallback' if ok else 'BROKEN'}（该仓无公共核，仅解释器/pip）"
+                      f" python={ver} pip={'ok' if pip.returncode == 0 else 'MISSING'}")
+                rc_all = rc_all or (0 if ok else 1)
                 continue
             print(f"== {name} (exit {proc.returncode})")
             print(out.rstrip())
