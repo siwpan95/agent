@@ -66,7 +66,9 @@ gap 一条：`govrule → agent` 的发布后验证 workflow 需要 GitHub 远�
 
 ## 四、卡点（按优先级）
 
-1. **allin 提交被 pre-commit 拦住**，失败项 4 组：
+1. ~~allin 提交被 pre-commit 拦住~~ **已解决（2026-11-29）**：根因是 governance 包缺 `_facts/sha256util.py`
+   与包内形态推不出 `tools/`；修在 governance 2.5.10，allin 已提交并三端同步（`602adae`）。
+   原失败项（保留作记录）：
    - `allin_governance._facts.build_licenses --check`
    - `pytest tests/test_allin_cli.py tests/test_gate_strict_skip.py tests/test_auto_flow.py`
    - `pytest tests/test_p2_sec_remediation.py tests/test_p2_convergence.py`
