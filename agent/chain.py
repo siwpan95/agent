@@ -43,7 +43,7 @@ def snapshot(repos_root: Path, govrule_repo: Path) -> dict:
             orders = []
     out["chain"]["order"] = {"count": len(orders),
                              "open": [o["order_id"] for o in orders
-                                      if o.get("state") not in {"closed", "cancelled", "rejected"}],
+                                      if o.get("state") not in {"closed", "cancelled", "rejected", "delivered"}],
                              "delivered": [o["order_id"] for o in orders
                                            if o.get("state") == "delivered"]}
 
