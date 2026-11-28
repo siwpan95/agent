@@ -20,10 +20,18 @@ def main(argv: list[str] | None = None) -> int:
     entry.add_argument("--repo", choices=MANAGED, help="要进入的仓")
     entry.add_argument("--list", action="store_true", help="列出被治理仓与入口")
     sub.add_parser("verify", help="核对三个仓的 agent.contract.yml")
+    st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
+    st.add_argument("--json", action="store_true")
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
     doc.add_argument("--repo", choices=MANAGED, help="只查一个仓")
     doc.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
+    if args.cmd == "status":
+        from .chain import render, snapshot
+        state = snapshot(REPOS, REPOS / "govrule")
+        print(json.dumps(state, ensure_ascii=False, indent=2) if args.json else render(state))
+        return 0
 
     report = assemble(REPOS)
 
