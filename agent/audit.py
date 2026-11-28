@@ -29,12 +29,13 @@ def _say(repo: Path, *args: str) -> tuple[int, str]:
     return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
 
 
-def run(govrule_repo: Path, trust_dir: Path) -> dict:
+def run(govrule_repo: Path, trust_dir: Path, limit: int = 20) -> dict:
     targets: list[dict] = []
     runs_dir = govrule_repo / "evidence" / "runs"
     receipts_dir = govrule_repo / "evidence" / "receipts"
 
-    for f in sorted(runs_dir.glob("*.json"))[-3:]:
+    # 不止看最近几条：默认 20，--limit 可调（调研：只扫 3 条会漏掉旧记录）
+    for f in sorted(runs_dir.glob("*.json"))[-limit:]:
         rc, out = _say(govrule_repo, "identity", "verify", "--record", str(f),
                        "--trust", str(trust_dir))
         detail = out.splitlines()[-1] if out else ""
@@ -63,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="audit", description="用验证者信任根核对签名")
     ap.add_argument("--trust", default="trust/keys")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--limit", type=int, default=20)
     args = ap.parse_args(argv)
 
     root = Path(__file__).resolve().parent.parent
@@ -70,7 +72,7 @@ def main(argv: list[str] | None = None) -> int:
     if not trust.exists():
         print(f"信任根不存在：{trust}", file=sys.stderr)
         return 2
-    res = run(root.parent / "govrule", trust)
+    res = run(root.parent / "govrule", trust, args.limit)
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
