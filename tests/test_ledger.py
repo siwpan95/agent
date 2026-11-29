@@ -91,3 +91,18 @@ def test_append_follows_existing_line_endings(tmp_path: Path):
     append_entries(ledger, "M", "2026-11", [render_day(_day("2026-11-02"), "M")])
     data = ledger.read_bytes()
     assert data.count(b"\r\n") == data.count(b"\n")   # 没有裸 LF
+
+
+def test_automation_prompt_is_self_contained(tmp_path: Path):
+    """换台机只看这张卡就能装 —— 命令、路径、约束、验收都得在里面。"""
+    from agent.ledger import automation_prompt
+
+    prompt = automation_prompt(tmp_path, "MACHINE-C", "python.exe")
+    for token in ("ledger tick --commit", "ledger status", "只增不改", "不推送", "MACHINE-C"):
+        assert token in prompt
+
+
+def test_flow_reports_env_error_when_script_missing(tmp_path: Path):
+    from agent.flow import run
+
+    assert run(tmp_path) == 2
