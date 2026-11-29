@@ -29,6 +29,7 @@
       <li><a href="#s5">5 · 提交</a></li>
       <li><a href="#s6">6 · 纳入第二个仓</a></li>
       <li><a href="#daily">日常三条命令</a></li>
+      <li><a href="#upgrade">更新内核</a></li>
       <li><a href="#stuck">卡住了</a></li>
       <li><a href="#terms">你不需要懂什么</a></li>
     </ol>
@@ -104,14 +105,14 @@
         <button class="copy">复制</button>
       </div>
       <div class="out-label">你会看到最后一行类似（版本号可能更新）：</div>
-      <pre class="out">Successfully installed allin-governance-2.5.21</pre>
+      <pre class="out">Successfully installed allin-governance-2.5.23</pre>
 
       <div class="cmd">
         <pre data-run="cleanroom" data-expect="allin-governance 2.">python -m allin_governance --version</pre>
         <button class="copy">复制</button>
       </div>
       <div class="out-label">你会看到：</div>
-      <pre class="out">allin-governance 2.5.21</pre>
+      <pre class="out">allin-governance 2.5.23</pre>
 
       <div class="note">
         <b>它不会常驻、不联网、不后台跑。</b>只有你敲命令时它才存在，跑完就退出。
@@ -328,6 +329,23 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
     </table>
     <p class="muted small">门禁是<b>幂等</b>的：跑一百次结果一样，不改你的文件。放心重复跑。</p>
 
+    <h2 id="upgrade">更新内核（升级骨架）</h2>
+    <p>内核（<code>allin-governance</code>）发新版后，你仓里的门禁脚本仍是旧的。
+    升级 = 用新版重跑一次 <code>init</code>，<b>先看差异再落</b>：</p>
+    <pre>pip install -U allin-governance
+python -m allin_governance init . --force --dry-run --diff</pre>
+    <p>每个「覆盖」项都带 <code>(+n/-m)</code>，下面是逐文件 diff。看清楚再真跑：</p>
+    <pre>python -m allin_governance init . --force</pre>
+    <table>
+      <thead><tr><th>担心</th><th>实际</th></tr></thead>
+      <tbody>
+        <tr><td>我的豁免表会被清空吗</td><td>不会。<code>--force</code> 不碰 <code>credential-exemptions.tsv</code>（那是你的账，不是套装文件）。真要重置：加 <code>--reset-exemptions</code>，它会明说「旧条目不再生效」</td></tr>
+        <tr><td>我的文档 / README / LICENSE 会被改吗</td><td>不会。只在缺失时创建</td></tr>
+        <tr><td><code>.gitignore</code> 会被覆盖吗</td><td>不会。只追加缺的条目</td></tr>
+        <tr><td>看不到 diff，只看到文件名</td><td>内核低于 <code>2.5.22</code>。先 <code>pip install -U</code>，老版本没有 <code>--diff</code></td></tr>
+      </tbody>
+    </table>
+
     <h2 id="stuck">卡住了</h2>
     <table>
       <thead><tr><th>现象</th><th>先看这里</th></tr></thead>
@@ -368,7 +386,7 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
 
 <footer>
   本页由 <code>agent guide build</code> 从 <code>docs/guide/use.html.in</code> 生成（勿手改产物）。
-  agent 1.0.0 · 内核 2.5.21 · 判据引擎 1.31.11 ·
+  agent 1.0.0 · 内核 2.5.23 · 判据引擎 1.31.12 ·
   <a href="index.html">回入口</a> · <a href="dev.html">开发册</a>
 </footer>
 

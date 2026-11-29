@@ -9,10 +9,10 @@
     "agent": 2
   },
   "as_of": {
-    "govrule": "7b09b38",
-    "allin": "248f967",
-    "allin-governance": "a2ab147",
-    "agent": "1fc570c"
+    "govrule": "8b3d19f",
+    "allin": "c006394",
+    "allin-governance": "6b4bc01",
+    "agent": "df3f958"
   },
   "records": [
     {
@@ -2876,9 +2876,9 @@
       "id": "allin-governance:CHANGELOG.md",
       "title": "变更记录",
       "path": "CHANGELOG.md",
-      "digest": "8e0cca155a8cc91e",
+      "digest": "51938c9262a65570",
       "date": "2026-11-29",
-      "summary": "拿 Flask / requests / aliyun-oss-python-sdk 三个外部仓跑 `init --brownfield` + 门禁，",
+      "summary": "2.5.22 让 `--force` 不再覆盖 `credential-exemptions.tsv`，但没说「想重来怎么办」。",
       "kind": "decision",
       "status": "active",
       "superseded_by": "",
@@ -2918,7 +2918,7 @@
       "id": "allin-governance:README.md",
       "title": "allin-governance",
       "path": "README.md",
-      "digest": "88ac36e6d72d6575",
+      "digest": "1e9c77345c88169b",
       "date": "2026-11-29",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",
