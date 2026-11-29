@@ -9,10 +9,10 @@
     "agent": 2
   },
   "as_of": {
-    "govrule": "8b3d19f",
-    "allin": "c006394",
-    "allin-governance": "6b4bc01",
-    "agent": "df3f958"
+    "govrule": "061dcdd",
+    "allin": "e2604c7",
+    "allin-governance": "594e223",
+    "agent": "aa56ca6"
   },
   "records": [
     {
@@ -1252,8 +1252,8 @@
       "id": "allin:docs/事实源/机器/SIWPAN/月账/2026-11.md",
       "title": "SIWPAN 月账 · 2026-11",
       "path": "docs/事实源/机器/SIWPAN/月账/2026-11.md",
-      "digest": "16dbf4a98066734d",
-      "date": "2026-11-26",
+      "digest": "1624d511f72f3b30",
+      "date": "2026-11-29",
       "summary": "> 本机月度工作记录（2026-11-25 起按 `机器分区索引.md`「月账与交接的归属」新建）。",
       "kind": "decision",
       "status": "active",
@@ -1588,8 +1588,8 @@
       "id": "allin:docs/规范/SPEC-204-系统架构.md",
       "title": "SPEC-204 · allin 系统架构",
       "path": "docs/规范/SPEC-204-系统架构.md",
-      "digest": "09b769f7d1dcb062",
-      "date": "2026-11-26",
+      "digest": "52876a4bbdb3dd0c",
+      "date": "2026-11-29",
       "summary": "> 编号 SPEC-204 ｜ 效力 准则 ｜ 状态 生效",
       "kind": "decision",
       "status": "active",
@@ -2876,9 +2876,9 @@
       "id": "allin-governance:CHANGELOG.md",
       "title": "变更记录",
       "path": "CHANGELOG.md",
-      "digest": "51938c9262a65570",
+      "digest": "5b5b78df1306111d",
       "date": "2026-11-29",
-      "summary": "2.5.22 让 `--force` 不再覆盖 `credential-exemptions.tsv`，但没说「想重来怎么办」。",
+      "summary": "R11：并排布局的相邻仓被静默跳过。",
       "kind": "decision",
       "status": "active",
       "superseded_by": "",
@@ -2918,7 +2918,7 @@
       "id": "allin-governance:README.md",
       "title": "allin-governance",
       "path": "README.md",
-      "digest": "1e9c77345c88169b",
+      "digest": "99f6b17ec35c90ae",
       "date": "2026-11-29",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",

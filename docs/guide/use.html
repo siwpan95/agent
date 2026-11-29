@@ -105,14 +105,14 @@
         <button class="copy">复制</button>
       </div>
       <div class="out-label">你会看到最后一行类似（版本号可能更新）：</div>
-      <pre class="out">Successfully installed allin-governance-2.5.23</pre>
+      <pre class="out">Successfully installed allin-governance-2.5.24</pre>
 
       <div class="cmd">
         <pre data-run="cleanroom" data-expect="allin-governance 2.">python -m allin_governance --version</pre>
         <button class="copy">复制</button>
       </div>
       <div class="out-label">你会看到：</div>
-      <pre class="out">allin-governance 2.5.23</pre>
+      <pre class="out">allin-governance 2.5.24</pre>
 
       <div class="note">
         <b>它不会常驻、不联网、不后台跑。</b>只有你敲命令时它才存在，跑完就退出。
@@ -185,7 +185,7 @@
       <p class="step-goal">目标：亲眼看见它判一次。第一次大概率不会全绿——这一节就是教你怎么看红。</p>
 
       <div class="cmd">
-        <pre data-run="cleanroom" data-expect="gate(s)" data-slow="1">npm run check:governance</pre>
+        <pre data-run="cleanroom" data-expect="gate(s)" data-rc="1">npm run check:governance</pre>
         <button class="copy">复制</button>
       </div>
       <div class="out-label">全绿时你会看到最后一行：</div>
@@ -206,7 +206,7 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
 
       <p>第 2 步具体长这样（以凭据那道为例）：</p>
       <div class="cmd">
-        <pre data-run="cleanroom" data-expect="BLOCK">python tools/gate/governance/gates/g03_credentials.py</pre>
+        <pre data-run="cleanroom" data-expect="BLOCK" data-rc="1">python tools/gate/governance/gates/g03_credentials.py</pre>
         <button class="copy">复制</button>
       </div>
       <div class="out-label">你会看到每一条命中的文件、行号和类别：</div>
@@ -223,7 +223,7 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
           那是<b>机器的卫生</b>，不是你的仓——所以它不挡你，也不会让 <code>failed:</code> 出现。<br>
           想专门清理它，用整机扫描（那条不属于任何仓）：</p>
         <div class="cmd">
-          <pre data-run="cleanroom" data-expect="scanned">python -m allin_governance secrets-scan ~</pre>
+          <pre data-run="cleanroom" data-expect="scanned" data-slow="1">python -m allin_governance secrets-scan ~</pre>
           <button class="copy">复制</button>
         </div>
       </div>
@@ -240,7 +240,7 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
           它们是<b>真的 PEM 私钥</b>，判据抓得对；但你不该为了自己的治理去改上游代码。<br>
           这时填<b>路径豁免表</b>——它不是「关掉判据」，是「记账式放行」：</p>
         <div class="cmd">
-          <pre data-run="cleanroom" data-expect="credential-exemptions">printf 'tests/certs/**\t测试自签证书，私钥非生产凭据\t2027-11-29\n' &gt;&gt; tools/gate/governance/credential-exemptions.tsv</pre>
+          <pre data-run="cleanroom" >printf 'tests/certs/**\t测试自签证书，私钥非生产凭据\t2027-11-29\n' &gt;&gt; tools/gate/governance/credential-exemptions.tsv</pre>
           <button class="copy">复制</button>
         </div>
         <p class="small">三列缺一列、日期写错、或过了到期日都会<b>判红</b>——空豁免比不写更糟。
@@ -287,7 +287,7 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
         想让每次提交都拦一遍（推荐，30 秒）：
       </div>
       <div class="cmd">
-        <pre data-run="cleanroom" data-expect="pre-commit">printf '#!/bin/sh\nnpm run --silent check\n' &gt; .git/hooks/pre-commit &amp;&amp; chmod +x .git/hooks/pre-commit</pre>
+        <pre data-run="cleanroom" >printf '#!/bin/sh\nnpm run --silent check\n' &gt; .git/hooks/pre-commit &amp;&amp; chmod +x .git/hooks/pre-commit</pre>
         <button class="copy">复制</button>
       </div>
       <p class="small muted">装好后每次 <code>git commit</code> 前都会跑一遍 <code>npm run check</code>（约 40 秒）。
@@ -386,7 +386,7 @@ python -m allin_governance init . --force --dry-run --diff</pre>
 
 <footer>
   本页由 <code>agent guide build</code> 从 <code>docs/guide/use.html.in</code> 生成（勿手改产物）。
-  agent 1.0.0 · 内核 2.5.23 · 判据引擎 1.31.12 ·
+  agent 1.0.0 · 内核 2.5.24 · 判据引擎 1.31.13 ·
   <a href="index.html">回入口</a> · <a href="dev.html">开发册</a>
 </footer>
 

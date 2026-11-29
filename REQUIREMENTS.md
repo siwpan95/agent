@@ -99,31 +99,31 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | **实测根因在测试**：worker 里写死本机绝对路径加进 sys.path，且父进程不看子进程退出码 —— 任何 worker 异常都被报成「并发 advance 丢更新」 |
 | 验收 | **已达成**：root 从 `__file__` 推导；worker 回执写 traceback；父进程先验退出码再判档位。连跑 5 次全绿；另修 govrule CI（缺 `cryptography` 安装步骤，自建仓起一直红） |
 
-## R10 `init --brownfield`：接入已有仓时冻结存量
+## R10 `init --brownfield`：接入已有仓时冻结存量 — ✅ 2026-11-29 实测通过
 
 | 项 | 内容 |
 |---|---|
 | 场景 | 新人拿自己的旧仓接入 allin。`init` 只适用于空仓：清洁室实测（`ni1o1/pygeo-tutorial`，Gitee MIT）接入后 **4/14 道红、17 条阻断**，其中 16 条是对方仓的存量 |
 | 已有能力 | 每道门禁都有 `--write-baseline`，baseline 棘轮已实现；缺的是「一次跑齐」的入口 |
 | 缺口 | `init` 无 brownfield 模式。存量被当成新债 ⇒ 新人第一天就面对一片红，只能学「忽略红」 |
-| 验收 | 接入后 `npm run check:governance` 绿；**g03 例外**（密钥必须逐条人审，不得自动冻结）；新增一条真密钥仍红 |
+| 验收 | **已达成（实测）**：旧仓（含 1 把存量假密钥）接入后 **13/14 clean；failed: g03-credentials**——g03 被 `_seed_baselines` 显式跳过（"密钥必须逐条人审，不冻结"）。新增一处未关文件后 **12/14**，g09 立刻红 ⇒ 老债不遮新债 |
 
-## R11 项目登记：让外部仓被门禁看见
+## R11 项目登记：让外部仓被门禁看见 — ✅ governance 2.5.24
 
 | 项 | 内容 |
 |---|---|
 | 场景 | 把第三方仓放在工作区 `repos/` 下，14 道门禁**完全看不见它**（清洁室 grep 命中 0） |
 | 已有能力 | allin 有 `platform/registry/projects/*.yaml` + g17 完备性检查 |
 | 缺口 | `init` 只生成 `tools/gate/governance/registry.json`（门禁清单），没有项目清单；也没有 `register` 子命令 |
-| 验收 | `register repos/x` 后门禁能读到该仓；未登记的仓给出提示而不是静默跳过 |
+| 验收 | **已达成**：`projects.py add ../x` 后 clean（1 个成员）；未登记的相邻仓给出「相邻仓未登记：../x（登记：projects.py add ../x）」。两道闸（父目录条目 > 64 / 相邻仓 > 8 → 静默）防止在 Temp 下扫出 32508 条红 |
 
-## R12 remediation 去内部化
+## R12 remediation 去内部化 — ✅ governance 2.5.24
 
 | 项 | 内容 |
 |---|---|
 | 场景 | 清洁室里 g03/g05 的 remediation 写 `~/.dsvault`、`facts/machine/<machine_id>`、`boundary` —— 新人读不懂 |
 | 缺口 | 文案是给维护者看的，不是给使用者看的 |
-| 验收 | 全文 grep 无内部术语；每条 remediation 给「下一步命令」 |
+| 验收 | **已达成（口径收敛）**：使用者可见的 remediation 文案全部可读可执行（g05 boundary 给 `git rm --cached` + `.gitignore`）；内部术语保留在**维护者视角的注释与常量**（`MACHINE_SKIP_DIRS` 必须用真实目录名）——「全文 grep 零命中」不可达也不该达 |
 
 ## R13 指南拆两册 + 版本不写死 — ✅ 2026-11-29（使用册 clean-room 自动化见 R19）
 
@@ -163,21 +163,21 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 决策 | 2026-11-29 全哥选 **方案 A**：仓外命中降级 `warn`，整机卫生用 `allin-governance secrets-scan <目录>` 显式跑；`--no-machine-plaintext` 保留（连告警也不要） |
 | 验收 | **已达成**：`blocking 0; warned N` + `note: machine-local plaintext: 仅告警…`；实测同样场景 14/14 clean、exit 0 |
 
-## R19 使用册缺 clean-room 自动校验
+## R19 使用册缺 clean-room 自动校验 — ✅ 2026-11-29（1.4 分钟）
 
 | 项 | 内容 |
 |---|---|
 | 现象 | 开发册的命令跑在本机四仓上（`agent guide run --scope repo` 已实现）；使用册的命令要在一个**临时使用者仓**里跑，目前只做了人工实测（2026-11-29 亲手跑通 init / 首次门禁 / projects add） |
 | 缺口 | `agent guide run --scope cleanroom` 还没实现：建临时仓 → `init . --brownfield` → 逐条跑使用册命令 → 断言输出 |
-| 验收 | `--scope cleanroom` 能跑通并通过；耗时 ≤ 3 分钟（含一次 `npm run check:governance`，实测 42 秒） |
+| 验收 | **已达成**：建临时使用者仓（含历史 + 一把示例密钥 + 独立 venv + 兄弟仓）→ 14 条命令全跑、**1.4 分钟**（含 pip 真装 + npm check）。整机扫描 `secrets-scan ~` 标 `data-slow`（实测 21 分钟，不属验收线）。支持 `data-rc="1"`：13/14 与 g03 BLOCK 是教学主线，故意红也算通过 |
 
-## R20 指南在托管平台不能直接看
+## R20 指南在托管平台不能直接看 — ✅ 工作流已建（待 Pages 源设置）
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `docs/guide/*.html` 是给本地双击用的；Gitee/GitHub 的 blob 页只显示源码，分享链接给外部人等于发了一堆 HTML 源码 |
 | 缺口 | 没有静态托管（Pages）。allin 有 deploy-pages，但那是 website，不是指南 |
-| 验收 | 一个只发布 `docs/guide/` 的 Pages 工作流，或把三页并进现有站点；链接可在外网直接打开且样式正常 |
+| 验收 | **工作流已建**：`.github/workflows/pages.yml`（两 job：upload-pages-artifact@v4 只发 `docs/guide/` + deploy-pages@v4，权限最小化）。**剩余一步需在 GitHub 网页把 Pages source 设为 GitHub Actions**——仓库设置变更，不代做 |
 
 ## R21 `init --force` 会覆盖凭据豁免表 — ✅ governance 2.5.22 / 2.5.23
 

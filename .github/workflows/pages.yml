@@ -1,0 +1,50 @@
+# R20：只发布 docs/guide/ 到 GitHub Pages（agent 仓）
+#
+# 官方推荐的两 job 形态：build 只上传制品、deploy 只部署。
+# 权限最小化：contents: read + pages: write + id-token: write，且只给 deploy job。
+# 为什么单独一个 workflow：allin 的 deploy-pages 发的是 website（9042），
+# 那是产品站不是新人指南；两者混在一起会让「指南改了没发」和「网站改了没发」纠缠。
+
+name: Guide Pages
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "docs/guide/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false   # 指南发布不抢占：连推两次时后一次排队，不会把前一次打断
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload guide only
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs/guide        # 只发指南，不含 *.html.in 源与其余仓内容
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

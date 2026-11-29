@@ -36,6 +36,7 @@ import json
 import os
 import re
 import subprocess
+import time
 import sys
 import tomllib
 from pathlib import Path
@@ -140,12 +141,14 @@ def _blocks(doc: Path) -> list[dict]:
         attrs, body = m.group(1), m.group(2)
         tag = m.group(0)
         expect = re.search(r'data-expect="([^"]*)"', tag)
+        rc = re.search(r'data-rc="(\d+)"', tag)
         cwd = re.search(r'data-cwd="([^"]*)"', tag)
         cmds = [html.unescape(line).strip() for line in re.sub(r"<[^>]+>", "", body).splitlines()]
         out.append({
             "scope": attrs,                      # repo | cleanroom
             "cmds": [c for c in cmds if c],
             "expect": html.unescape(expect.group(1)) if expect else "",
+            "rc": int(rc.group(1)) if rc else 0,
             "cwd": cwd.group(1) if cwd else "",
             "slow": 'data-slow="1"' in tag,
         })
@@ -165,13 +168,59 @@ def _py(where: Path) -> str:
     return f'"{sys.executable}"'
 
 
+def _cleanroom_prepare(base: Path) -> tuple[Path, str]:
+    """搭一个「新人拿旧仓接入」的临时环境（R19 的被测对象）。
+
+    * 主角仓 `my-repo`：有历史（brownfield 形态），并故意埋一把**示例密钥**——
+      使用册第 4 步的教学主线就是「看到 g03 的 BLOCK 并学会处置」，没有它，
+      188 行的 13/14 与 209 行的 BLOCK 都无从断言；
+    * 兄弟仓 `another-repo`：第 7 步 `projects add ../another-repo` 的登记对象；
+    * 独立 venv：`pip install allin-governance` 要真的从 PyPI 装一次（验收
+      「Successfully installed」），宿主解释器已装过会打出 Requirement already
+      satisfied，expect 永远不命中。
+    """
+    repo = base / "my-repo"
+    sibling = base / "another-repo"
+    for d in (repo, sibling):
+        d.mkdir(parents=True)
+    (repo / "README.md").write_text(
+        "# my-repo\n\n一个带着历史包袱的旧仓（cleanroom 演练）。\n", encoding="utf-8")
+    (repo / "legacy.py").write_text('TOKEN = "sk-proj-abc123def456ghi789jkl012"\n', encoding="utf-8")
+    (sibling / "README.md").write_text("# another-repo\n", encoding="utf-8")
+    for d in (repo, sibling):
+        _git_sh(d, ["init"])
+        _git_sh(d, ["add", "-A"])
+        _git_sh(d, ["-c", "user.email=cleanroom@local", "-c", "user.name=cleanroom",
+                    "commit", "-qm", "legacy state"])
+    venv = base / ".venv"
+    subprocess.run([sys.executable, "-m", "venv", str(venv)], check=True, capture_output=True)
+    venv_py = venv / "Scripts" / "python.exe"
+    if not venv_py.is_file():
+        venv_py = venv / "bin" / "python"
+    return repo, str(venv_py)
+
+
+def _git_sh(cwd: Path, args: list[str]) -> tuple[int, str]:
+    proc = subprocess.run(["git", "-C", str(cwd), *args], capture_output=True,
+                          text=True, encoding="utf-8", errors="replace")
+    return proc.returncode, (proc.stdout or proc.stderr).strip()
+
+
 def run(repos: Path, *, full: bool = False, scope: str = "repo") -> int:
     doc = GUIDE_DIR / ("use.html" if scope == "cleanroom" else "dev.html")
     blocks = [b for b in _blocks(doc) if b["scope"] == scope]
     if not blocks:
         print(f"{doc.name} 里没有 data-run={scope} 的块", file=sys.stderr)
         return 2
+    venv_py = ""
+    if scope == "cleanroom":
+        import tempfile
+
+        base = Path(tempfile.mkdtemp(prefix="agent-guide-cleanroom-"))
+        repos, venv_py = _cleanroom_prepare(base)
+        print(f"[cleanroom] 临时使用者环境：{base}（保留供查看，确认后手动删）")
     ran = skipped = 0
+    started = time.monotonic()
     for block in blocks:
         if block["slow"] and not full:
             print(f"  [skip] {' && '.join(block['cmds'])}（慢命令，--full 才跑）")
@@ -180,21 +229,34 @@ def run(repos: Path, *, full: bool = False, scope: str = "repo") -> int:
         where = repos / block["cwd"] if block["cwd"] else repos
         for cmd in block["cmds"]:
             cmd = cmd.replace("{py}", _py(where))
+            if scope == "cleanroom" and cmd.startswith("python "):
+                # 指南里的 python 是「使用者刚装好包的那个解释器」：cleanroom 里即独立 venv
+                cmd = '"' + venv_py + '" ' + cmd[len("python "):]
+            if scope == "cleanroom" and " ~" in cmd:
+                # 指南写 `secrets-scan ~`（bash 习惯）；cleanroom 的 subprocess 在 Windows
+                # 上走 cmd.exe，不展开 ~，实测报「路径不存在」exit 3。家目录是 runner
+                # 知道的事实，就地替换——正文保留 ~（对人类读者仍然直观）。
+                cmd = cmd.replace(" ~", ' "' + str(Path.home()) + '"')
             proc = subprocess.run(cmd, shell=True, cwd=str(where), capture_output=True,
                                   text=True, encoding="utf-8", errors="replace",
+                                  timeout=900 if scope == "cleanroom" else None,
                                   env={**os.environ, "PYTHONIOENCODING": "utf-8"})
             out = (proc.stdout or "") + (proc.stderr or "")
-            if proc.returncode != 0 or (block["expect"] and block["expect"] not in out):
+            if proc.returncode != block["rc"] or (block["expect"] and block["expect"] not in out):
                 print(f"FAIL {cmd}")
                 print(f"  exit={proc.returncode}  cwd={where}")
                 for line in out.splitlines()[:15]:
                     print("  " + line)
                 if block["expect"] and block["expect"] not in out:
                     print(f"  期望输出含：{block['expect']!r}")
+                if block["rc"]:
+                    print(f"  期望退出码：{block['rc']}（教学演示块：这条故意红）")
                 return 1
             ran += 1
             print(f"  ok   {cmd}")
-    print(f"== guide run: 执行 {ran} 条，跳过 {skipped} 条")
+    minutes = (time.monotonic() - started) / 60
+    print(f"== guide run: 执行 {ran} 条，跳过 {skipped} 条，耗时 {minutes:.1f} 分钟"
+          + ("（cleanroom 验收线 ≤ 3 分钟）" if scope == "cleanroom" else ""))
     return 0
 
 
