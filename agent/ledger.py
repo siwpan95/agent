@@ -517,7 +517,7 @@ def automation_prompt(repos: Path, host: str, python: str) -> str:
 def _prereqs(repos: Path, host: str) -> list[dict]:
     rows = []
     py = _python(repos)
-    rows.append({"item": "解释器", "ok": Path(py).is_file(), "detail": py})
+    rows.append({"item": "公共核解释器", "ok": Path(py).is_file(), "detail": py})
     try:
         proc = subprocess.run([py, "-c", "import allin_governance as m;print(m.__version__)"],
                               capture_output=True, text=True, timeout=120)
@@ -538,7 +538,9 @@ def _prereqs(repos: Path, host: str) -> list[dict]:
 def install_automation(repos: Path, args) -> int:
     """打印安装卡；**不代建**任何系统任务（写调度器属高风险，交给人按卡操作）。"""
     host = args.host or host_name()
-    py = _python(repos)
+    # 两个解释器别混：prompt 里的 `-m agent` 必须用当前 agent 的解释器；
+    # 公共核 allin_governance 才走 _python(repos)（allin 自己的 venv）。
+    py = sys.executable
     rows = _prereqs(repos, host)
     prompt = automation_prompt(repos, host, py)
     card = {

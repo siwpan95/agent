@@ -8,8 +8,10 @@
 """
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
+from types import SimpleNamespace
 
 import agent.ledger as ledger
 from agent.ledger import append_entries, covered_dates, plan, render_day
@@ -204,6 +206,29 @@ def test_weekly_push_pushes_ledger_commits_to_both_remotes(
     assert "[OK]" in out and "deadbeef" in out
     assert [c for c in calls if c[0] == "push"] == [
         ("push", "origin", "master"), ("push", "github", "master")]
+
+
+def test_install_card_prompt_uses_agent_python(tmp_path: Path, monkeypatch, capsys):
+    """安装卡里的 `-m agent` 必须走 agent 解释器，不能抄公共核的 venv。
+
+    实测背景（2026-11-29）：远端 fix 把 _python() 塞进 prompt，
+    结果 allin 的 venv（有 allin_governance、没 agent）被拿去跑 `-m agent`，
+    当场 `No module named agent`。两个解释器必须分工。
+    """
+    core = tmp_path / "allin" / ".venv" / "Scripts" / "python.exe"
+    core.parent.mkdir(parents=True)
+    core.write_bytes(b"")
+    monkeypatch.delenv("ALLIN_PYTHON", raising=False)
+    monkeypatch.setattr(ledger.sys, "executable", "AGENT_PY")
+
+    args = SimpleNamespace(host="M", json=True)
+    ledger.install_automation(tmp_path, args)
+
+    card = json.loads(capsys.readouterr().out)
+    prompt = card["automation"]["prompt"]
+    assert "AGENT_PY -m agent ledger tick --commit" in prompt
+    assert "AGENT_PY -m agent ledger push" in prompt
+    assert str(core) not in prompt
 
 def test_python_prefers_allin_venv(tmp_path: Path, monkeypatch):
     """解释器要选 allin 仓的 venv：agent 自己没装 allin-governance。
