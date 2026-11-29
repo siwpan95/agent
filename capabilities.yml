@@ -84,6 +84,7 @@ groups:
       - { id: doctor,    args: ["doctor", "--help"],  what: "各仓 venv 体检（委派 governance）" }
       - { id: capabilities, args: ["capabilities", "--help"], what: "能力目录：清单 + 逐条探活" }
       - { id: ledger,    args: ["ledger", "--help"],  what: "本机月账：status 看差 / tick 按日追加（幂等）" }
+      - { id: flow,      args: ["flow", "--help"],    what: "allin 全流程巡检（转发 auto_flow，绝不 push）" }
 
   - id: allin
     repo: allin

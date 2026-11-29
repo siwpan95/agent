@@ -295,6 +295,9 @@ def main(repos: Path, args) -> int:
                 print(f"  {row['host']:<22}{row['entries']:>3} 条 · {tail}")
         return 0
 
+    if args.action == "install-automation":
+        return install_automation(repos, args)
+
     if args.action == "status":
         try:
             st = status(repos, month=month, host=host, source=source, ledger=ledger)
@@ -335,4 +338,99 @@ def main(repos: Path, args) -> int:
     print(f"ledger: 追加 {written} 天（{span}）→ {ledger}")
     if written and args.commit:
         print("  " + _commit(repos, ledger, written, host))
+    return 0
+
+
+#: 与 2026-11-29 在本机创建的自动化保持一致。改这里就要改那张卡，否则换机装出来的东西不一样。
+AUTOMATION_NAME = "本机月账日清（agent ledger tick，T+1）"
+AUTOMATION_RRULE = "FREQ=DAILY;BYHOUR=9;BYMINUTE=5"
+
+
+def automation_prompt(repos: Path, host: str, python: str) -> str:
+    ledger = ledger_path(repos, host, month_of())
+    return (
+        "把本机月账落账（T+1）。在 {agent} 下运行：\n\n"
+        "{py} -m agent ledger tick --commit\n\n"
+        "它会扫描 {home} 下各会话的 .workbuddy/memory/*.md，把「昨天及更早、有会话记忆、"
+        "但还没写进月账」的日子按日追加到 {ledger}，并做一次本地提交（不推送）。\n\n"
+        "完成后运行 {py} -m agent ledger status，在回复里报告：本月有据 N 天 / 已入账 M 天 / "
+        "未入账 K 天。\n\n"
+        "约束：\n"
+        "- 只增不改，不手工编造条目；某天没有会话记忆就不该有账；\n"
+        "- 不跨机合并；不推送；\n"
+        "- 若命令输出 [ENV] 开头或非 0 退出码，原样转述错误并停止，不要改用其它方式补写；\n"
+        "- 若 K > 0，说明原因（哪几天、为什么），不要重跑超过一次。"
+    ).format(agent=repos / "agent", py=python, home=Path.home() / "WorkBuddy", ledger=ledger)
+
+
+def _prereqs(repos: Path, host: str) -> list[dict]:
+    rows = []
+    py = sys.executable
+    rows.append({"item": "解释器", "ok": Path(py).is_file(), "detail": py})
+    try:
+        proc = subprocess.run([py, "-c", "import allin_governance as m;print(m.__version__)"],
+                              capture_output=True, text=True, timeout=120)
+        ok, detail = proc.returncode == 0, (proc.stdout or proc.stderr).strip()[:80]
+    except (OSError, subprocess.SubprocessError) as exc:
+        ok, detail = False, f"{type(exc).__name__}: {exc}"
+    rows.append({"item": "allin-governance", "ok": ok, "detail": detail})
+    rows.append({"item": "allin 仓", "ok": (repos / "allin" / ".git").exists(),
+                 "detail": str(repos / "allin")})
+    part = repos / "allin" / "docs" / "事实源" / "机器" / host
+    rows.append({"item": f"本机分区 {host}", "ok": part.is_dir(), "detail": str(part)})
+    ledger = ledger_path(repos, host, month_of())
+    rows.append({"item": "本月账本", "ok": True,
+                 "detail": ("已存在" if ledger.is_file() else "尚未创建（tick 会建表头）") + f"：{ledger}"})
+    return rows
+
+
+def install_automation(repos: Path, args) -> int:
+    """打印安装卡；**不代建**任何系统任务（写调度器属高风险，交给人按卡操作）。"""
+    host = args.host or host_name()
+    py = sys.executable
+    rows = _prereqs(repos, host)
+    prompt = automation_prompt(repos, host, py)
+    card = {
+        "host": host,
+        "prereqs": rows,
+        "automation": {"name": AUTOMATION_NAME, "rrule": AUTOMATION_RRULE,
+                       "cwd": str(repos / "agent"), "prompt": prompt},
+        "fallback": {
+            "cmd": (f'@echo off\ncd /d "{repos / "agent"}"\n'
+                    f'"{py}" -m agent ledger tick --commit\n'),
+            "schtasks": ('schtasks /Create /SC DAILY /ST 09:05 /TN "allin-ledger-tick" '
+                         f'/TR "{repos / "agent" / "run-ledger-tick.cmd"}" /F'),
+        },
+    }
+    bad = [r for r in rows if not r["ok"]]
+    if args.json:
+        print(json.dumps(card, ensure_ascii=False, indent=2))
+        return 1 if bad else 0
+
+    print(f"月账自动化安装卡 · {host}\n")
+    for row in rows:
+        print(f"  [{'ok' if row['ok'] else '!!'}] {row['item']:<22}{row['detail']}")
+    print("\n方式一：WorkBuddy 自动化（推荐）")
+    print(f"  名称    {AUTOMATION_NAME}")
+    print(f"  频率    每天 09:05（{AUTOMATION_RRULE}）")
+    print(f"  工作目录 {repos / 'agent'}")
+    print("  提示词  以下整段原样粘贴：")
+    print("  " + "-" * 60)
+    for line in prompt.splitlines():
+        print("  " + line)
+    print("  " + "-" * 60)
+    print("  建好后跑一次 `agent ledger status`：显示「未入账 0 天」才算装对。")
+    print("  注意：CLI 读不到自动化清单，**无法自查是否已存在**；重复创建会在同一天落两次账"
+          "（tick 幂等，不会重复写条目，但会多出一次空跑）。")
+
+    print("\n方式二：系统任务计划程序（没有 WorkBuddy 的机器）")
+    print(f"  1) 在 {repos / 'agent'} 下新建 run-ledger-tick.cmd：")
+    for line in card["fallback"]["cmd"].splitlines():
+        print("       " + line)
+    print("  2) 注册（管理员不必需，当前用户即可）：")
+    print("       " + card["fallback"]["schtasks"])
+    print("\n两条路都**不代建**：写系统调度器属高风险，命令给到这里，由你执行。")
+    if bad:
+        print(f"\n{len(bad)} 项前置不满足，先补齐再装。", file=sys.stderr)
+        return 1
     return 0

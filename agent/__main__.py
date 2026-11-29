@@ -51,7 +51,8 @@ def main(argv: list[str] | None = None) -> int:
     doc.add_argument("--repo", choices=MANAGED, help="只查一个仓")
     doc.add_argument("--json", action="store_true")
     lg = sub.add_parser("ledger", help="本机月账：status 看差 / tick 按日追加（幂等、只增不改）")
-    lg.add_argument("action", nargs="?", default="status", choices=["status", "tick"])
+    lg.add_argument("action", nargs="?", default="status",
+                    choices=["status", "tick", "install-automation"])
     lg.add_argument("--month", help="YYYY-MM（默认本月）")
     lg.add_argument("--host", help="机器标识（默认 hostname）")
     lg.add_argument("--source", help="WorkBuddy 根（默认 ~/WorkBuddy 或 ALLIN_WORKBUDDY_ROOT）")
@@ -62,6 +63,11 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--commit", action="store_true", help="tick 后本地提交（不推送）")
     lg.add_argument("--all", action="store_true", help="只读汇总各机最新入账日期")
     lg.add_argument("--json", action="store_true")
+    fl = sub.add_parser("flow", help="allin 全流程巡检（转发 auto_flow；绝不 push）")
+    fl.add_argument("--quick", action="store_true", help="只做同步核对 + 状态汇总")
+    fl.add_argument("--no-fetch", action="store_true", help="跳过 git fetch（离线）")
+    fl.add_argument("--with-platform", action="store_true", help="门禁额外跑 platform check/test/harness")
+    fl.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
     if not args.cmd:
@@ -71,6 +77,13 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "check":
         from .check import run as check_run
         return check_run(REPOS, as_json=args.json)
+
+    if args.cmd == "flow":
+        from .flow import main as flow_main
+        return flow_main(REPOS, (["--quick"] if args.quick else [])
+                         + (["--no-fetch"] if args.no_fetch else [])
+                         + (["--with-platform"] if args.with_platform else [])
+                         + (["--json"] if args.json else []))
 
     if args.cmd == "ledger":
         from .ledger import main as ledger_main
