@@ -5,7 +5,9 @@
 """
 from __future__ import annotations
 
+import json
 import subprocess
+import sys
 from pathlib import Path
 
 MANAGED = ("agent", "allin", "allin-governance", "govrule")
@@ -14,6 +16,29 @@ MANAGED = ("agent", "allin", "allin-governance", "govrule")
 def _git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True,
                           text=True).stdout.strip()
+
+
+def _orders_line(repos: Path) -> str:
+    """交付链一行：几单、最新一单到哪一步。
+
+    不在这里重算 gaps（那是 `agent status` 的口径，重算就会出现两套判定）。
+    """
+    cwd = repos / "govrule"
+    if not (cwd / "evidence").is_dir():
+        return "交付链：govrule 未初始化（无 evidence/）"
+    try:
+        proc = subprocess.run([sys.executable, "-m", "govrule", "order", "list", "--json"],
+                              cwd=str(cwd), capture_output=True, text=True, timeout=60)
+        rows = json.loads(proc.stdout or "[]")
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return "交付链：读取失败（govrule order list --json）"
+    if not rows:
+        return "交付链：**0 单**（发版前先 `govrule order open`）"
+    rows.sort(key=lambda r: r.get("created_at", ""), reverse=True)
+    last = rows[0]
+    tail = "" if last.get("state") in ("delivered", "closed") else "　← 未交付，见 `agent status`"
+    return (f"交付链：{len(rows)} 单，最新 `{last.get('order_id')}` "
+            f"{last.get('state')}（{last.get('title', '')[:28]}）{tail}")
 
 
 def render(repos: Path) -> str:
@@ -40,6 +65,8 @@ def render(repos: Path) -> str:
     lines.append(f"接线：{'pass' if data.get('ok') else 'FAIL'}"
                  f"（{len(edges)} 边 · ok {ok_n} / gap {gap_n} / fail {len(fails)}）"
                  f"　方向判据：{'通过' if direction else '违反'}")
+    lines.append("")
+    lines.append(_orders_line(repos))
     lines.append("")
     lines.append("判据（govrule，版本钉在 allin/requirements-dev.txt）：")
     lines.append("  agent check            四仓逐个判，任一 fail 即 exit 1")
