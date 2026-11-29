@@ -48,3 +48,23 @@ def test_every_driving_edge_declares_flow():
 
 def test_reading_edges_are_exempt():
     assert direction_violations([{"id": "r", "layer": "读取", "flow": "govrule→agent"}]) == []
+
+
+def test_check_forwards_group(monkeypatch):
+    """`--check` 与 `--group` 必须同时到达 capabilities。
+
+    2026-11-29 实测的运算符优先级坑：`A if c else [] + B` 的 `+` 只粘在 `[]` 上，
+    于是带上 `--check` 时 `--group` 被丢弃 —— 分组探活实际跑了全部 59 条。
+    """
+    import agent.__main__ as entry
+
+    seen: dict = {}
+
+    def fake_main(argv):
+        seen["argv"] = argv
+        return 0
+
+    monkeypatch.setattr("agent.capabilities.main", fake_main)
+    assert entry.main(["capabilities", "--check", "--group", "agent"]) == 0
+    assert "--check" in seen["argv"]
+    assert seen["argv"][seen["argv"].index("--group") + 1] == "agent"

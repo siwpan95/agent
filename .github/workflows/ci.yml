@@ -1,0 +1,39 @@
+name: CI
+
+# agent 是四仓里最后一个没有 CI 的仓（R7）：判据全靠手跑，等于「没人审 agent」。
+# 这里只做两件机器能判的事——单测、能力目录探活；契约/接线要四仓并排，归 `agent check`。
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install test deps
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Capability catalog is alive
+        # 登记了但跑不通 = 假登记；这条在本地是手跑，在 CI 里是每次 push 都跑。
+        run: python -m agent capabilities --check --group agent   # 跨仓能力要四仓并排，CI 里只验本仓

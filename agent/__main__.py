@@ -123,7 +123,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "capabilities":
         from .capabilities import main as cap_main
-        return cap_main(["--check"] if args.check else []
+        # 括号必须包住整个条件表达式：`A if c else [] + B` 的 `+` 只粘在 `[]` 上，
+        # 于是 `--check` 一旦为真，`--group` / `--json` 全被丢掉（实测：分组探活仍跑 59 条）。
+        return cap_main((["--check"] if args.check else [])
                         + (["--group", args.group] if args.group else [])
                         + (["--json"] if args.json else []))
 

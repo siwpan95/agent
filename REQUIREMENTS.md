@@ -81,14 +81,14 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | 无诊断、无提示；只有 `ImportError` 指向一个「看起来存在」的模块 |
 | 验收 | 从任意 cwd 调用给出可读错误（「请 cd 到 govrule 仓根」）或直接可用；加一条测试 |
 
-## R7 agent 自身没有 CI / 没有发布判据
+## R7 agent 自身没有 CI / 没有发布判据 — ✅ 单仓部分已补
 
 | 项 | 内容 |
 |---|---|
 | 现象 | 四仓里只有 agent 既无 `.github` 也无任何 tag；它的「门禁」目前靠人手跑 |
 | 已有能力 | `govrule run --root ../agent`（本轮已 0 blocking）、`repocheck agent --self`、`agent wiring` |
 | 缺口 | 没有「每次提交自动跑这三条」的编排；也没定义「谁审 agent」 |
-| 验收 | CI 里三条命令；任一红即失败；`agent verify` 作为契约闸门 |
+| 验收 | `.github/workflows/ci.yml`：pytest（3.11 / 3.13）+ 能力目录分组探活，任一红即失败。**原验收里的三条跨仓判据在单仓 CI 跑不了**（要四仓并排），仍由 `agent check` 承担 —— 这是边界，不是遗漏 |
 
 ## R8 并发锁用例偶发失败
 
