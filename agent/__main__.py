@@ -63,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--commit", action="store_true", help="tick 后本地提交（不推送）")
     lg.add_argument("--all", action="store_true", help="只读汇总各机最新入账日期")
     lg.add_argument("--json", action="store_true")
+    hs = sub.add_parser("hosts", help="四仓在 gitee/GitHub/PyPI 的位置与拓扑缺口（只读）")
+    hs.add_argument("--json", action="store_true")
     fl = sub.add_parser("flow", help="allin 全流程巡检（转发 auto_flow；绝不 push）")
     fl.add_argument("--quick", action="store_true", help="只做同步核对 + 状态汇总")
     fl.add_argument("--no-fetch", action="store_true", help="跳过 git fetch（离线）")
@@ -77,6 +79,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "check":
         from .check import run as check_run
         return check_run(REPOS, as_json=args.json)
+
+    if args.cmd == "hosts":
+        from .hosts import main as hosts_main
+        return hosts_main(REPOS, ["--json"] if args.json else [])
 
     if args.cmd == "flow":
         from .flow import main as flow_main
