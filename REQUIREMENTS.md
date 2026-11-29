@@ -125,14 +125,14 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | 文案是给维护者看的，不是给使用者看的 |
 | 验收 | 全文 grep 无内部术语；每条 remediation 给「下一步命令」 |
 
-## R13 指南拆两册 + 版本不写死
+## R13 指南拆两册 + 版本不写死 — ✅ 2026-11-29（使用册 clean-room 自动化见 R19）
 
 | 项 | 内容 |
 |---|---|
-| 场景 | 现有 `docs/新人开发上手指南.md` 教的是「开发 allin」，不是「用 allin 管我的仓」；第 2 步写死 `2.5.1`，现网 2.5.13 |
-| 已有能力 | 指南里 `verify` 代码块由 `tools/tutorial/verify_guide.py` 逐条执行（清洁室实测 6/7，第 7 步因机器事实过期判红） |
-| 缺口 | 慢命令 `npm run check` 被 `--full` 跳过；版本号手写；没有「接入别人的仓」这条路 |
-| 验收 | 两册各有 verify 覆盖；版本从包元数据读；TTFHW 有实测记录 |
+| 场景 | 旧 `allin/docs/新人开发上手指南.md` 教的是「开发 allin」，不是「用这套东西管我的仓」；第 2 步写死 `2.5.1` |
+| 已有能力 | 旧指南的 `verify` 代码块由 `tools/tutorial/verify_guide.py` 逐条执行（清洁室实测 6/7） |
+| 缺口 | 「用」与「改」混在一页；版本号手写；命令不可执行；没有 HTML |
+| 验收 | **已达成**：`agent/docs/guide/{index,use,dev}.html` 三页（源 `*.html.in`），使用册=三仓、开发册=四仓；版本由 `agent guide build` 从各仓 `pyproject`/`_version.py` 注入；`agent guide check` 进 CI；开发册 4 条命令由 `agent guide run --full` 逐条执行。<br>TTFHW：实测 init → 首次门禁 42 秒 → 纳入第二仓，全流程按读者视角跑通（期间撞到 `projects add` 兄弟目录崩溃，已发 2.5.20） |
 
 ## R14 接入演练常态化
 
@@ -152,6 +152,31 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 验收 | **已达成**：回执 v3 = Statement v1，业务字段进 `predicate`；读侧五个助手同时认 v2/v3（既有回执不失忆）；签名随 `actor` 落到 `predicate`。顺带修掉两个既有 bug：`receipt.write` 下标取 receipt_id、`receipt list` 把时间戳记录当回执 |
 
 ---
+
+## R16 `init` 之后首跑门禁会被「仓外命中」淹掉
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 在临时目录里 `init . --brownfield` 后首跑 `npm run check:governance`：**13/14 clean，g03 报 213 条阻断**——全部来自仓外（g03 的机器明文扫描会把工作区父目录浅扫一遍，`%TEMP%` 下的工具语料被当成密钥） |
+| 已有能力 | `g03 --no-machine-plaintext` 可只判仓内；g03 源码注释里早记过这条（「实测 213 条」） |
+| 缺口 | 默认开着整机扫描，而 `init` 的「下一步」提示没说要分辨仓内/仓外。新人第一次跑门禁就看到几百条红，TTFHW 直接崩 |
+| 验收 | 二选一：① `init` 的下一步提示显式区分两面，并给出复核命令；② g03 把仓外命中降级为 warn（仓的 exit 不受影响），整机扫描另设显式命令。指南已按①如实写 |
+
+## R19 使用册缺 clean-room 自动校验
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 开发册的命令跑在本机四仓上（`agent guide run --scope repo` 已实现）；使用册的命令要在一个**临时使用者仓**里跑，目前只做了人工实测（2026-11-29 亲手跑通 init / 首次门禁 / projects add） |
+| 缺口 | `agent guide run --scope cleanroom` 还没实现：建临时仓 → `init . --brownfield` → 逐条跑使用册命令 → 断言输出 |
+| 验收 | `--scope cleanroom` 能跑通并通过；耗时 ≤ 3 分钟（含一次 `npm run check:governance`，实测 42 秒） |
+
+## R20 指南在托管平台不能直接看
+
+| 项 | 内容 |
+|---|---|
+| 现象 | `docs/guide/*.html` 是给本地双击用的；Gitee/GitHub 的 blob 页只显示源码，分享链接给外部人等于发了一堆 HTML 源码 |
+| 缺口 | 没有静态托管（Pages）。allin 有 deploy-pages，但那是 website，不是指南 |
+| 验收 | 一个只发布 `docs/guide/` 的 Pages 工作流，或把三页并进现有站点；链接可在外网直接打开且样式正常 |
 
 ## 借鉴记账
 
