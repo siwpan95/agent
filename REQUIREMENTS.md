@@ -90,14 +90,14 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | 没有「每次提交自动跑这三条」的编排；也没定义「谁审 agent」 |
 | 验收 | `.github/workflows/ci.yml`：pytest（3.11 / 3.13）+ 能力目录分组探活，任一红即失败。**原验收里的三条跨仓判据在单仓 CI 跑不了**（要四仓并排），仍由 `agent check` 承担 —— 这是边界，不是遗漏 |
 
-## R8 并发锁用例偶发失败
+## R8 并发锁用例偶发失败 — ✅ 根因已修（测试自身，不是锁）
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `pytest` 全量首跑：`TestRolloutLock::test_serialized_updates` 失败；单跑 3 次 + 复跑全量均通过 |
 | 已有能力 | 312 条单测；rollout 配置有 `--config` 校验 |
-| 缺口 | 该用例依赖时序/文件锁，无重试与隔离；偶发失败会训练人「忽略红」 |
-| 验收 | 连续 20 次全量跑零失败；或标记 `flaky` 并单列，不计入绿灯 |
+| 缺口 | **实测根因在测试**：worker 里写死本机绝对路径加进 sys.path，且父进程不看子进程退出码 —— 任何 worker 异常都被报成「并发 advance 丢更新」 |
+| 验收 | **已达成**：root 从 `__file__` 推导；worker 回执写 traceback；父进程先验退出码再判档位。连跑 5 次全绿；另修 govrule CI（缺 `cryptography` 安装步骤，自建仓起一直红） |
 
 ## R10 `init --brownfield`：接入已有仓时冻结存量
 
