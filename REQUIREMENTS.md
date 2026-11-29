@@ -153,14 +153,15 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 
 ---
 
-## R16 `init` 之后首跑门禁会被「仓外命中」淹掉
+## R16 `init` 之后首跑门禁会被「仓外命中」淹掉 — ✅ governance 2.5.21（方案 A）
 
 | 项 | 内容 |
 |---|---|
 | 现象 | 在临时目录里 `init . --brownfield` 后首跑 `npm run check:governance`：**13/14 clean，g03 报 213 条阻断**——全部来自仓外（g03 的机器明文扫描会把工作区父目录浅扫一遍，`%TEMP%` 下的工具语料被当成密钥） |
 | 已有能力 | `g03 --no-machine-plaintext` 可只判仓内；g03 源码注释里早记过这条（「实测 213 条」） |
 | 缺口 | 默认开着整机扫描，而 `init` 的「下一步」提示没说要分辨仓内/仓外。新人第一次跑门禁就看到几百条红，TTFHW 直接崩 |
-| 验收 | 二选一：① `init` 的下一步提示显式区分两面，并给出复核命令；② g03 把仓外命中降级为 warn（仓的 exit 不受影响），整机扫描另设显式命令。指南已按①如实写 |
+| 决策 | 2026-11-29 全哥选 **方案 A**：仓外命中降级 `warn`，整机卫生用 `allin-governance secrets-scan <目录>` 显式跑；`--no-machine-plaintext` 保留（连告警也不要） |
+| 验收 | **已达成**：`blocking 0; warned N` + `note: machine-local plaintext: 仅告警…`；实测同样场景 14/14 clean、exit 0 |
 
 ## R19 使用册缺 clean-room 自动校验
 
@@ -177,6 +178,25 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 现象 | `docs/guide/*.html` 是给本地双击用的；Gitee/GitHub 的 blob 页只显示源码，分享链接给外部人等于发了一堆 HTML 源码 |
 | 缺口 | 没有静态托管（Pages）。allin 有 deploy-pages，但那是 website，不是指南 |
 | 验收 | 一个只发布 `docs/guide/` 的 Pages 工作流，或把三页并进现有站点；链接可在外网直接打开且样式正常 |
+
+## R21 `init --force` 会覆盖凭据豁免表
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 升级骨架（`init --force`）时 `credential-exemptions.tsv` 被模板覆盖，已填的路径豁免丢失。实测：对 aliyun 重铺骨架后，先前填的三条没了，g03 立刻又红 |
+| 归因 | 该文件与 baseline 同性质（**本仓的账**），却按「出厂资产」处理（`force=force`） |
+| 验收 | 与 baseline 同等：首次生成、之后不覆盖；确需重置时给显式开关（`--reset-exemptions`），并在输出里说明 |
+| 优先级 | 高——它直接决定「升级会不会让用户丢账」 |
+
+## R22 骨架升级没有 diff 预览
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 使用者装了新版内核后，旧仓里的门禁脚本仍是旧版。唯一升级路径是 `init --force`，而它一次性覆盖 40+ 文件，**看不到将要改什么** |
+| 已有能力 | `init --dry-run` 只给「新建/保留/覆盖」的计数与文件名，不给内容差异 |
+| 缺口 | 升级是常态（本轮 2.5.20 → 2.5.21 就改了 gate 行为），却没有「先看 diff 再落」的路径 |
+| 验收 | `init --dry-run --diff` 输出逐文件 unified diff（至少对 `gates/*.py` 与 `run.ts`）；`--force` 前如果检测到本地改动，要求显式确认 |
+| 优先级 | 中——不影响首次接入，影响长期维护 |
 
 ## 借鉴记账
 

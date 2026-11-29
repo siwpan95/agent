@@ -213,28 +213,56 @@ governance: remediation g03-credentials: 真密钥→立即作废并换新…</p
   BLOCK weird-corpus.go:37: machine-plaintext-private-key（PEM 私钥头，原文不抄进文档）
   ...</pre>
 
-      <h3>红的三种来源，先分清再动手</h3>
+      <h3>红（BLOCK）和黄（WARN）是两件事</h3>
+      <p><b>红会挡住你，黄只是告诉你有这件事。</b>第一次跑，先看末尾那行里有没有 <code>failed:</code>。</p>
+
       <div class="card">
-        <p><b>A · 你的仓里真有东西该改</b><br>
-          明细里的路径是<b>你仓内的相对路径</b>（如 <code>src/config.py:12</code>）。
-          → 按 remediation 改，改完重跑。</p>
-      </div>
-      <div class="card">
-        <p><b>B · 红在「你的机器」而不是「你的仓」</b><br>
-          有些判据会顺手扫你<b>仓外</b>的明文密钥（<code>C:\Users\你\...</code> 这种散文件）。
-          新人第一次最容易撞这个：明明仓是干净的，却报几百条。<br>
-          分辨方法——加一个开关再跑一遍：</p>
+        <p><b>黄 · 机器本地明文（<code>WARN machine-plaintext-…</code>）</b><br>
+          判据顺手扫了你<b>仓外</b>的散文件（<code>C:\Users\你\...</code>），说「这台机器上有裸露的密钥」。
+          那是<b>机器的卫生</b>，不是你的仓——所以它不挡你，也不会让 <code>failed:</code> 出现。<br>
+          想专门清理它，用整机扫描（那条不属于任何仓）：</p>
         <div class="cmd">
-          <pre data-run="cleanroom" data-expect="blocking 0">python tools/gate/governance/gates/g03_credentials.py --no-machine-plaintext</pre>
+          <pre data-run="cleanroom" data-expect="scanned">python -m allin_governance secrets-scan ~</pre>
           <button class="copy">复制</button>
         </div>
-        <p class="small">这条如果干净，说明红全在仓外。<b>不是你的仓的问题</b>：把仓放到干净目录（别放在一堆解压文件中间），
-          或按提示清理那些明文文件。这条判据的设计意图是「你的机器上有没有裸露的密钥」，属于机器卫生，不属于仓的纪律。</p>
       </div>
+
       <div class="card">
-        <p><b>C · 存量老债（只有在没加 <code>--brownfield</code> 时才会遇到）</b><br>
+        <p><b>红 · 你仓里的真问题</b><br>
+          明细里的路径是你仓内的相对路径（如 <code>src/config.py:12</code>）。
+          → 按 remediation 改，改完重跑。</p>
+      </div>
+
+      <div class="card">
+        <p><b>红 · 测试证书 / 示例私钥（上游有意提交的非生产凭据）</b><br>
+          外来源码里很常见：<code>tests/certs/*.key</code>、<code>examples/</code> 里内嵌的演示私钥。
+          它们是<b>真的 PEM 私钥</b>，判据抓得对；但你不该为了自己的治理去改上游代码。<br>
+          这时填<b>路径豁免表</b>——它不是「关掉判据」，是「记账式放行」：</p>
+        <div class="cmd">
+          <pre data-run="cleanroom" data-expect="credential-exemptions">printf 'tests/certs/**\t测试自签证书，私钥非生产凭据\t2027-11-29\n' &gt;&gt; tools/gate/governance/credential-exemptions.tsv</pre>
+          <button class="copy">复制</button>
+        </div>
+        <p class="small">三列缺一列、日期写错、或过了到期日都会<b>判红</b>——空豁免比不写更糟。
+          每条放行都会在汇总里计数（<code>exempted: credential exemption (path): …</code>）。</p>
+      </div>
+
+      <div class="card">
+        <p><b>红 · 存量老债（只有没加 <code>--brownfield</code> 时才会遇到）</b><br>
           空仓模式会把所有现有问题当新债。老仓请重跑 <code>init . --brownfield</code> 冻结存量。</p>
       </div>
+
+      <details>
+        <summary>判据是不是太敏感了？（关于文档里的 ETag、URL 里的 user:pass）</summary>
+        <p>这两类在 2.5.21 之前确实会误报，现在按口径分开了：</p>
+        <ul>
+          <li><b>裸 hex（30+ 位）</b>：整行只有这个 hex，或行内有 <code>token</code>/<code>password</code>/<code>密钥</code>
+            这类词 → 阻断；夹在键值对/函数调用里的（ETag、校验和、分片 ID）→ 只告警。</li>
+          <li><b>URL 里的 <code>user:pass</code></b>：字典词组合（<code>user:pass%20pass</code>）、
+            花括号占位符（<code>{ENCODED_USER}</code>）、环境展开 → 视为文档/测试样例。</li>
+        </ul>
+        <p>依据是三个 Gitee 公开仓的实测（Flask / requests / aliyun-oss-python-sdk）。
+          你遇到新的误报，按 <a href="dev.html#pits">开发册的坑表</a> 记录，别关判据。</p>
+      </details>
 
       <div class="ok">
         <b>到这里，你的仓已经被管起来了。</b>下面两步是把它接进日常。
