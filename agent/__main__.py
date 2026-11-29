@@ -52,7 +52,7 @@ def main(argv: list[str] | None = None) -> int:
     doc.add_argument("--json", action="store_true")
     lg = sub.add_parser("ledger", help="本机月账：status 看差 / tick 按日追加（幂等、只增不改）")
     lg.add_argument("action", nargs="?", default="status",
-                    choices=["status", "tick", "install-automation"])
+                    choices=["status", "tick", "push", "install-automation"])
     lg.add_argument("--month", help="YYYY-MM（默认本月）")
     lg.add_argument("--host", help="机器标识（默认 hostname）")
     lg.add_argument("--source", help="WorkBuddy 根（默认 ~/WorkBuddy 或 ALLIN_WORKBUDDY_ROOT）")
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--dry-run", action="store_true", help="tick 只打印将追加的内容")
     lg.add_argument("--max", type=int, default=31, help="tick 一次最多补几天（默认 31）")
     lg.add_argument("--today", action="store_true", help="tick 也结当天（默认留到明天）")
-    lg.add_argument("--commit", action="store_true", help="tick 后本地提交（不推送）")
+    lg.add_argument("--commit", action="store_true", help="tick 后本地提交（推送另见 ledger push）")
     lg.add_argument("--all", action="store_true", help="只读汇总各机最新入账日期")
     lg.add_argument("--json", action="store_true")
     hs = sub.add_parser("hosts", help="四仓在 gitee/GitHub/PyPI 的位置与拓扑缺口（只读）")

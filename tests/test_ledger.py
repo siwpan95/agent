@@ -8,8 +8,10 @@
 """
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
+import agent.ledger as ledger
 from agent.ledger import append_entries, covered_dates, plan, render_day
 
 
@@ -98,7 +100,8 @@ def test_automation_prompt_is_self_contained(tmp_path: Path):
     from agent.ledger import automation_prompt
 
     prompt = automation_prompt(tmp_path, "MACHINE-C", "python.exe")
-    for token in ("ledger tick --commit", "ledger status", "只增不改", "不推送", "MACHINE-C"):
+    for token in ("ledger tick --commit", "ledger status", "ledger push",
+                  "每周一", "非周一不推送", "只增不改", "MACHINE-C"):
         assert token in prompt
 
 
@@ -137,3 +140,67 @@ def test_flow_reports_env_error_when_script_missing(tmp_path: Path):
     from agent.flow import run
 
     assert run(tmp_path) == 2
+
+
+def _fake_git(monkeypatch, *, changed_files: str,
+              counts: dict[str, str] | None = None) -> list[tuple[str, ...]]:
+    """给 weekly_push 一个可判的 git 世界；不碰真远端。"""
+    calls: list[tuple[str, ...]] = []
+    pushed = False
+
+    def fake(repo: Path, *args: str):
+        nonlocal pushed
+        calls.append(args)
+
+        def cp(stdout: str = "") -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(["git", *args], 0, stdout, "")
+
+        if args[:3] == ("rev-parse", "--abbrev-ref", "HEAD"):
+            return cp("master\n")
+        if args[0] == "push":
+            pushed = True
+            return cp("")
+        if args[0] in ("status", "fetch"):
+            return cp("")
+        if args[:3] == ("rev-list", "--left-right", "--count"):
+            if pushed:
+                return cp("0 0\n")
+            return cp((counts or {}).get(args[3], "0 0\n"))
+        if args[0] == "log":
+            return cp("deadbeefcafe1234567890abcdef1234567890ab\n")
+        if args[0] == "diff-tree":
+            return cp(changed_files)
+        raise AssertionError(f"意外的 git 调用：{args}")
+
+    monkeypatch.setattr(ledger, "_git", fake)
+    return calls
+
+
+def test_weekly_push_blocks_non_ledger_commit(tmp_path: Path, monkeypatch, capsys):
+    """自动推送只准送月账；混进 README 就停下，别替人把 WIP 推上线。"""
+    (tmp_path / "allin" / ".git").mkdir(parents=True)
+    counts = {"HEAD...origin/master": "1 0\n", "HEAD...github/master": "1 0\n"}
+    calls = _fake_git(monkeypatch, changed_files="README.md\n", counts=counts)
+
+    assert ledger.weekly_push(tmp_path, require_monday=False) == 1
+    out = capsys.readouterr().out
+    assert "[BLOCK]" in out and "README.md" in out
+    assert not any(c[0] == "push" for c in calls)
+
+
+def test_weekly_push_pushes_ledger_commits_to_both_remotes(
+        tmp_path: Path, monkeypatch, capsys):
+    """周一路径：纯月账提交双端推送，且推后核验三端无差异。"""
+    (tmp_path / "allin" / ".git").mkdir(parents=True)
+    counts = {"HEAD...origin/master": "2 0\n", "HEAD...github/master": "2 0\n"}
+    calls = _fake_git(
+        monkeypatch,
+        changed_files="docs/事实源/机器/M/月账/2026-11.md\n",
+        counts=counts,
+    )
+
+    assert ledger.weekly_push(tmp_path, require_monday=False) == 0
+    out = capsys.readouterr().out
+    assert "[OK]" in out and "deadbeef" in out
+    assert [c for c in calls if c[0] == "push"] == [
+        ("push", "origin", "master"), ("push", "github", "master")]

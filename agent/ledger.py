@@ -35,6 +35,10 @@ from pathlib import Path
 
 DATE_HEAD = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})", re.M)
 LEDGER_NAME = "月账"
+PUSH_REMOTES = ("origin", "github")
+PUSH_BRANCH = "master"
+#: 自动推送只允许带这些前缀的文件；其它改动宁可卡住，也不顺手替人推上线。
+PUSH_ALLOWED_PREFIX = "docs/事实源/机器/"
 
 #: 太泛的节标题：单独当条目标题没有信息量，退回用首个要点。
 _GENERIC = {"本轮产出", "校验", "结论", "背景", "目标", "状态", "结果", "计划", "复盘", "小结"}
@@ -306,6 +310,9 @@ def main(repos: Path, args) -> int:
                 print(f"  {row['host']:<22}{row['entries']:>3} 条 · {tail}")
         return 0
 
+    if args.action == "push":
+        return weekly_push(repos, as_json=args.json)
+
     if args.action == "install-automation":
         return install_automation(repos, args)
 
@@ -352,7 +359,114 @@ def main(repos: Path, args) -> int:
     return 0
 
 
-#: 与 2026-11-29 在本机创建的自动化保持一致。改这里就要改那张卡，否则换机装出来的东西不一样。
+def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """统一 git 调用：非 UTF-8 的 hook 输出不能把无人值守任务打挂。"""
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
+                          text=True, errors="replace")
+
+
+def weekly_push(repos: Path, *, require_monday: bool = True,
+                as_json: bool = False) -> int:
+    """把 allin 上未推送的月账提交推到双端；前置不满足就 BLOCK，绝不 rebase/强推。
+
+    纪律：只在周一（可关掉供人工排障）、只推 master、只推纯月账提交。
+    其它改动一律挡下来——自动推送最怕「顺手把别人的 WIP 送上线」。
+    """
+    repo = repos / "allin"
+    result: dict[str, object] = {
+        "date": _dt.date.today().isoformat(), "repo": str(repo),
+        "status": "ok", "commits": [], "pushed": [],
+    }
+
+    def out(msg: str, code: int = 0, status: str = "ok") -> int:
+        result["status"] = status
+        if as_json:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            print(msg)
+        return code
+
+    if require_monday and _dt.date.today().weekday() != 0:
+        return out(f"[SKIP] 非周一（{result['date']}）：不推送。", status="skip")
+    if not (repo / ".git").exists():
+        return out(f"[ENV] allin 仓不存在：{repo}", 2, "env")
+
+    branch = _git(repo, "rev-parse", "--abbrev-ref", "HEAD")
+    if branch.returncode != 0:
+        return out(f"[ENV] 读分支失败：{(branch.stderr or branch.stdout).strip()}", 2, "env")
+    if branch.stdout.strip() != PUSH_BRANCH:
+        return out(f"[BLOCK] 当前分支 {branch.stdout.strip()!r} 不是 {PUSH_BRANCH!r}；不推送。",
+                   1, "block")
+
+    dirty = _git(repo, "status", "--porcelain")
+    if dirty.returncode != 0:
+        return out(f"[ENV] 查工作区失败：{(dirty.stderr or dirty.stdout).strip()}", 2, "env")
+    if dirty.stdout.strip():
+        return out("[BLOCK] allin 工作区不干净，先人工处理；不自动 add/commit。\n"
+                   + dirty.stdout.strip(), 1, "block")
+
+    for remote in PUSH_REMOTES:
+        proc = _git(repo, "fetch", remote)
+        if proc.returncode != 0:
+            return out(f"[ENV] fetch {remote} 失败：{(proc.stderr or proc.stdout).strip()}",
+                       2, "env")
+
+    before: dict[str, tuple[int, int]] = {}
+    for remote in PUSH_REMOTES:
+        proc = _git(repo, "rev-list", "--left-right", "--count",
+                    f"HEAD...{remote}/{PUSH_BRANCH}")
+        if proc.returncode != 0:
+            return out(f"[ENV] 比对 {remote} 失败：{(proc.stderr or proc.stdout).strip()}",
+                       2, "env")
+        try:
+            ahead, behind = (int(x) for x in proc.stdout.split())
+        except ValueError:
+            return out(f"[ENV] 无法解析 {remote} 计数：{proc.stdout!r}", 2, "env")
+        before[remote] = (ahead, behind)
+    result["before"] = {r: {"ahead": a, "behind": b} for r, (a, b) in before.items()}
+    if any(behind for _, behind in before.values()):
+        return out(f"[BLOCK] 本地落后远端：{before}；不 rebase、不强推。", 1, "block")
+    if all(ahead == 0 for ahead, _ in before.values()):
+        return out("[SKIP] 无待推送提交；三端已一致。", status="skip")
+
+    log = _git(repo, "log", "--format=%H", f"{PUSH_REMOTES[0]}/{PUSH_BRANCH}..HEAD")
+    if log.returncode != 0:
+        return out(f"[ENV] 列待推送提交失败：{(log.stderr or log.stdout).strip()}", 2, "env")
+    commits = [line.strip() for line in log.stdout.splitlines() if line.strip()]
+    for sha in commits:
+        files = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", sha)
+        if files.returncode != 0:
+            return out(f"[ENV] 查提交文件失败：{(files.stderr or files.stdout).strip()}", 2, "env")
+        bad = [f for f in files.stdout.splitlines()
+               if f.strip() and not f.startswith(PUSH_ALLOWED_PREFIX)]
+        if bad:
+            return out(f"[BLOCK] {sha[:8]} 含非月账文件：{bad}；不推送。", 1, "block")
+    result["commits"] = commits
+
+    for remote in PUSH_REMOTES:
+        proc = _git(repo, "push", remote, PUSH_BRANCH)
+        if proc.returncode != 0:
+            return out(f"[ENV] push {remote} 失败：{(proc.stderr or proc.stdout).strip()}",
+                       2, "env")
+        result["pushed"].append(remote)
+
+    after: dict[str, str] = {}
+    for remote in PUSH_REMOTES:
+        proc = _git(repo, "rev-list", "--left-right", "--count",
+                    f"HEAD...{remote}/{PUSH_BRANCH}")
+        if proc.returncode != 0:
+            return out(f"[ENV] 推送后核验失败：{(proc.stderr or proc.stdout).strip()}",
+                       2, "env")
+        after[remote] = proc.stdout.strip()
+    result["after"] = after
+    if any(value != "0 0" for value in after.values()):
+        return out(f"[ENV] 推送后仍未对齐：{after}", 2, "env")
+    return out(f"[OK] 已推送 {len(commits)} 笔月账提交到 "
+               f"{', '.join(PUSH_REMOTES)}；三端一致于 {commits[-1][:8]}。")
+
+
+#: 与 2026-11-29 在本机创建的自动化保持一致（2026-11-30 起每周一集中推送）。
+#: 改这里就要改那张卡，否则换机装出来的东西不一样。
 AUTOMATION_NAME = "本机月账日清（agent ledger tick，T+1）"
 AUTOMATION_RRULE = "FREQ=DAILY;BYHOUR=9;BYMINUTE=5"
 
@@ -363,12 +477,20 @@ def automation_prompt(repos: Path, host: str, python: str) -> str:
         "把本机月账落账（T+1）。在 {agent} 下运行：\n\n"
         "{py} -m agent ledger tick --commit\n\n"
         "它会扫描 {home} 下各会话的 .workbuddy/memory/*.md，把「昨天及更早、有会话记忆、"
-        "但还没写进月账」的日子按日追加到 {ledger}，并做一次本地提交（不推送）。\n\n"
+        "但还没写进月账」的日子按日追加到 {ledger}，并做一次本地提交（当天不推送）。\n\n"
         "完成后运行 {py} -m agent ledger status，在回复里报告：本月有据 N 天 / 已入账 M 天 / "
         "未入账 K 天。\n\n"
+        "推送（仅每周一，按本机日期）：\n"
+        "- 非周一：不推送，到此结束。\n"
+        "- 周一：无论今天 tick 是否追加条目，都运行 `{py} -m agent ledger push`；"
+        "它只推 allin 的纯月账提交到 Gitee + GitHub，并会先检查分支、工作区、远端是否落后、"
+        "提交是否只碰月账文件。\n"
+        "- 若 push 输出 [BLOCK] / [ENV] 或非 0 退出码，原样转述并停止；"
+        "不 rebase、不 force push、不改文件后重试。\n"
+        "- 推送成功后，在回复里写明三端一致的 commit hash。\n\n"
         "约束：\n"
         "- 只增不改，不手工编造条目；某天没有会话记忆就不该有账；\n"
-        "- 不跨机合并；不推送；\n"
+        "- 不跨机合并；非周一不推送；周一只走上面的 push 命令；\n"
         "- 若命令输出 [ENV] 开头或非 0 退出码，原样转述错误并停止，不要改用其它方式补写；\n"
         "- 若 K > 0，说明原因（哪几天、为什么），不要重跑超过一次。"
     ).format(agent=repos / "agent", py=python, home=Path.home() / "WorkBuddy", ledger=ledger)
@@ -411,6 +533,11 @@ def install_automation(repos: Path, args) -> int:
                     f'"{py}" -m agent ledger tick --commit\n'),
             "schtasks": ('schtasks /Create /SC DAILY /ST 09:05 /TN "allin-ledger-tick" '
                          f'/TR "{repos / "agent" / "run-ledger-tick.cmd"}" /F'),
+            "push_cmd": (f'@echo off\ncd /d "{repos / "agent"}"\n'
+                         f'"{py}" -m agent ledger push\n'),
+            "push_schtasks": ('schtasks /Create /SC WEEKLY /D MON /ST 09:20 '
+                              '/TN "allin-ledger-push" '
+                              f'/TR "{repos / "agent" / "run-ledger-push.cmd"}" /F'),
         },
     }
     bad = [r for r in rows if not r["ok"]]
@@ -438,8 +565,12 @@ def install_automation(repos: Path, args) -> int:
     print(f"  1) 在 {repos / 'agent'} 下新建 run-ledger-tick.cmd：")
     for line in card["fallback"]["cmd"].splitlines():
         print("       " + line)
-    print("  2) 注册（管理员不必需，当前用户即可）：")
+    print(f"  2) 在 {repos / 'agent'} 下新建 run-ledger-push.cmd（每周一）：")
+    for line in card["fallback"]["push_cmd"].splitlines():
+        print("       " + line)
+    print("  3) 注册（管理员不必需，当前用户即可）：")
     print("       " + card["fallback"]["schtasks"])
+    print("       " + card["fallback"]["push_schtasks"])
     print("\n两条路都**不代建**：写系统调度器属高风险，命令给到这里，由你执行。")
     if bad:
         print(f"\n{len(bad)} 项前置不满足，先补齐再装。", file=sys.stderr)
