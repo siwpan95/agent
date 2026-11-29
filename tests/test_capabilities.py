@@ -1,0 +1,50 @@
+"""能力目录与接线方向的锁测（2026-11-29）。
+
+两件事必须钉住：
+1. **目录是可解析的、不空的**——`capabilities.yml` 形态一变，`agent capabilities`
+   就会静默少列能力（比报错更糟）。
+2. **方向判据真的会咬**——反向驱动边必须被判违规，否则「推进方向」只是文档。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from agent.capabilities import load
+from agent.wiring import ALLOWED_FLOW, DRIVING, EDGES, direction_violations
+
+
+def test_catalog_parses_and_covers_four_repos():
+    groups = load()["groups"]
+    repos = {g["repo"] for g in groups}
+    assert repos == {"agent", "allin", "allin-governance", "govrule"}
+    total = sum(len(g["capabilities"]) for g in groups)
+    assert total >= 40, f"能力条数异常偏少：{total}"
+
+
+def test_every_capability_has_argv_and_what():
+    for g in load()["groups"]:
+        for c in g["capabilities"]:
+            assert c.get("args"), (g["id"], c)
+            assert c.get("what"), (g["id"], c)
+
+
+def test_real_edges_follow_allowed_direction():
+    assert direction_violations(EDGES) == []
+
+
+def test_reverse_drive_is_rejected():
+    bad = EDGES + [{"id": "x", "layer": "需求", "flow": "govrule→allin"}]
+    assert any("x" in v for v in direction_violations(bad))
+
+
+def test_every_driving_edge_declares_flow():
+    for e in EDGES:
+        if e.get("layer") in DRIVING:
+            assert "→" in e.get("flow", ""), e["id"]
+            assert tuple(e["flow"].split("→")) in ALLOWED_FLOW, e["id"]
+
+
+def test_reading_edges_are_exempt():
+    assert direction_violations([{"id": "r", "layer": "读取", "flow": "govrule→agent"}]) == []

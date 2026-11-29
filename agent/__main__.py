@@ -39,6 +39,10 @@ def main(argv: list[str] | None = None) -> int:
     kb.add_argument("--query", default="")
     kb.add_argument("--budget", type=int, default=4000)
     kb.add_argument("--json", action="store_true")
+    cap = sub.add_parser("capabilities", help="能力目录：四仓清单 + 逐条探活")
+    cap.add_argument("--check", action="store_true", help="逐条跑 --help，死的报 FAIL")
+    cap.add_argument("--group", help="只查某一组")
+    cap.add_argument("--json", action="store_true")
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
     st.add_argument("--json", action="store_true")
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
@@ -71,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
         return kb_main([args.action, "--budget", str(args.budget)]
                        + (["--query", args.query] if args.query else [])
                        + (["--json"] if args.json else []))
+
+    if args.cmd == "capabilities":
+        from .capabilities import main as cap_main
+        return cap_main(["--check"] if args.check else []
+                        + (["--group", args.group] if args.group else [])
+                        + (["--json"] if args.json else []))
 
     if args.cmd == "status":
         from .chain import render, snapshot

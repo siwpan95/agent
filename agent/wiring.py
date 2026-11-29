@@ -19,38 +19,51 @@ import sys
 from pathlib import Path
 
 EDGES = [
-    {"id": "agent-govrule-audit", "from": "agent", "to": "govrule", "kind": "call",
+    {"id": "agent-govrule-audit", "layer": "校验", "flow": "agent→govrule", "from": "agent", "to": "govrule", "kind": "call",
      "assert": "cli", "via": "agent/agent/audit.py",
      "module": "govrule", "sub": "identity", "why": "审计调 identity 子命令"},
-    {"id": "agent-govrule-kb", "from": "agent", "to": "govrule", "kind": "call",
+    {"id": "agent-govrule-kb", "layer": "读取", "flow": "agent→govrule", "from": "agent", "to": "govrule", "kind": "call",
      "assert": "cli", "via": "agent/agent/kb.py",
      "module": "govrule", "sub": "kb", "why": "知识库调 kb 子命令"},
-    {"id": "agent-governance-venv", "from": "agent", "to": "allin-governance",
+    {"id": "agent-governance-venv", "layer": "需求", "flow": "agent→allin-governance", "from": "agent", "to": "allin-governance",
      "kind": "call", "assert": "cli", "via": "agent/agent/__main__.py",
      "module": "allin_governance", "sub": "venv", "why": "venv 体检"},
-    {"id": "agent-allin-kb", "from": "agent", "to": "allin", "kind": "read",
+    {"id": "agent-allin-kb", "layer": "读取", "flow": "agent→allin", "from": "agent", "to": "allin", "kind": "read",
      "assert": "exists", "via": "agent/agent/kb.py", "target": "allin/docs",
      "why": "知识库遍历 allin 文档"},
-    {"id": "allin-governance-docs", "from": "allin", "to": "allin-governance",
+    {"id": "allin-governance-docs", "layer": "生产", "flow": "allin→allin-governance", "from": "allin", "to": "allin-governance",
      "kind": "import", "assert": "import", "via": "allin/tools/gate/docs_index.py",
      "target": "allin-governance/src/allin_governance/_gatesuite/runtime/docs_contract.py",
      "import": "allin_governance._gatesuite.runtime.docs_contract", "symbol": "read_text",
      "why": "文档契约判据"},
-    {"id": "allin-governance-repocheck", "from": "allin", "to": "allin-governance",
+    {"id": "allin-governance-repocheck", "layer": "生产", "flow": "allin→allin-governance", "from": "allin", "to": "allin-governance",
      "kind": "import", "assert": "import", "via": "allin/tools/repo_hygiene.py",
      "target": "allin-governance/src/allin_governance/_repocheck",
      "import": "allin_governance._repocheck.scanctx", "symbol": "ProjectContext",
      "why": "仓体体检"},
-    {"id": "govrule-allin-policy", "from": "govrule", "to": "allin", "kind": "config",
+    {"id": "govrule-allin-policy", "layer": "生产", "flow": "allin→govrule", "from": "govrule", "to": "allin", "kind": "config",
      "assert": "config", "via": "govrule/govrule/evaluator.py",
      "target": "allin/.govrule.yml", "keys": ["exclude"],
      "why": "读仓级政策，不写事实"},
-    {"id": "govrule-agent-trust", "from": "govrule", "to": "agent", "kind": "config",
+    {"id": "govrule-agent-trust", "layer": "读取", "flow": "govrule→agent", "from": "govrule", "to": "agent", "kind": "config",
      "assert": "config", "via": "govrule/.github/workflows/release-verify.yml",
      "target": "agent/trust/keys", "keys": [], "runtime": "github-remote",
      "why": "发布后验证 checkout 信任根"},
+    # 需求通道（用户 2026-11-29 定调：agent 带动需求）
+    # 现状：需求登记在 agent/REQUIREMENTS.md，**由人转述**进 allin 的记录 / govrule 的计划。
+    # 不自动写：allin 的 docs/记录 是「只增不改、由人裁决」的事实源，机器直接写会污染归属。
+    # 因此这里如实标 gap（通道存在、自动化未做），不假装已接通。
+    {"id": "agent-allin-demand", "from": "agent", "to": "allin", "kind": "demand",
+     "layer": "需求", "flow": "agent→allin", "assert": "artifact",
+     "via": "agent/REQUIREMENTS.md", "target": "allin/docs/记录",
+     "why": "需求登记 → 人转述进 allin 事实源（未自动化）"},
+    {"id": "agent-govrule-demand", "from": "agent", "to": "govrule", "kind": "demand",
+     "layer": "需求", "flow": "agent→govrule", "assert": "artifact",
+     "via": "agent/REQUIREMENTS.md", "target": "govrule/rules",
+     "why": "能力缺口 → govrule 出判据（如 R3/R5/R6）"},
+
     # 未声明过的快照依赖：govrule 内嵌 governance 的门禁快照
-    {"id": "govrule-governance-snapshot", "from": "govrule", "to": "allin-governance",
+    {"id": "govrule-governance-snapshot", "layer": "更新", "flow": "allin-governance→govrule", "from": "govrule", "to": "allin-governance",
      "kind": "snapshot", "assert": "version",
      "via": "govrule/tools/gate/governance/GENERATED.json",
      "target": "allin-governance/VERSION",
@@ -121,6 +134,46 @@ def _check_config(repos: Path, edge: dict) -> tuple[bool | None, str]:
     return True, "exists" + (" + runtime" if edge.get("runtime") else "")
 
 
+#: 推进方向（用户 2026-11-29 定调）：
+#:   agent 带动需求      agent → allin / allin-governance / govrule
+#:   需求带动生产        allin → allin-governance / govrule
+#:   生产带动更新        allin-governance → govrule
+#: 只有「驱动」类边（需求/生产/更新）受此约束；读取/校验类不驱动，方向不限。
+#: 这是把架构意图写成可执行判据（architecture fitness function）：
+#: 画在图里的箭头不会漂，跑在检查里的会。
+ALLOWED_FLOW = {
+    ("agent", "allin"),
+    ("agent", "allin-governance"),
+    ("agent", "govrule"),
+    ("allin", "allin-governance"),
+    ("allin", "govrule"),
+    ("allin-governance", "govrule"),
+}
+DRIVING = ("需求", "生产", "更新")
+
+
+def direction_violations(edges: list[dict]) -> list[str]:
+    bad = []
+    for e in edges:
+        if e.get("layer") not in DRIVING:
+            continue
+        flow = e.get("flow", "")
+        pair = tuple(flow.split("→", 1)) if "→" in flow else ("", "")
+        if pair not in ALLOWED_FLOW:
+            bad.append(f"{e['id']}（{e.get('layer')}）：{flow or '未声明 flow'} 不在允许方向上")
+    return bad
+
+
+def _check_artifact(repos: Path, edge: dict) -> tuple[bool | None, str]:
+    """需求类边：登记文件在就算「通道存在」，但交付靠人 → gap（不冒充 pass）。"""
+    src = repos / edge["via"]
+    tgt = repos / edge["target"]
+    if not src.is_file():
+        return False, f"缺需求登记：{edge['via']}"
+    if not tgt.exists():
+        return False, f"目标不存在：{edge['target']}"
+    return None, f"通道存在（{edge['via']} → {edge['target']}），交付由人转述"
+
 def _check_version(repos: Path, edge: dict) -> tuple[bool, str]:
     gen = repos / edge["via"]
     ver = repos / edge["target"]
@@ -153,6 +206,8 @@ def check(repos_root: Path) -> dict:
                 ok, detail = _check_cli(repos_root, e)
             elif e["assert"] == "config":
                 ok, detail = _check_config(repos_root, e)
+            elif e["assert"] == "artifact":
+                ok, detail = _check_artifact(repos_root, e)
             elif e["assert"] == "version":
                 ok, detail = _check_version(repos_root, e)
         except Exception as exc:                        # noqa: BLE001
@@ -160,6 +215,7 @@ def check(repos_root: Path) -> dict:
         status = "ok" if ok else ("gap" if ok is None else "fail")
         out.append({**e, "ok": status == "ok", "status": status, "detail": detail})
 
+    violations = direction_violations(out)
     kinds: dict[str, int] = {}
     for e in out:
         kinds[e["kind"]] = kinds.get(e["kind"], 0) + 1
@@ -169,9 +225,12 @@ def check(repos_root: Path) -> dict:
                  "snapshot": "==>"}.get(e["kind"], "-->")
         graph.append(f"  {e['from']} {style}|{e['kind']}| {e['to']}")
     return {"repos": rows, "edges": out, "kinds": kinds,
+            "direction": {"ok": not violations, "violations": violations,
+                          "allowed": ["→".join(p) for p in sorted(ALLOWED_FLOW)]},
             "mermaid": chr(10).join(graph),
             "ok": all(r["present"] and r["ok"] for r in rows)
-                  and not any(x["status"] == "fail" for x in out),
+                  and not any(x["status"] == "fail" for x in out)
+                  and not violations,
             "counts": {"ok": sum(1 for x in out if x["status"] == "ok"),
                        "gap": sum(1 for x in out if x["status"] == "gap"),
                        "fail": sum(1 for x in out if x["status"] == "fail")}}
@@ -183,11 +242,17 @@ def render(data: dict) -> str:
     for r in data["repos"]:
         lines.append(f"| {r['repo']} | {'yes' if r['present'] else 'NO'} | `{r['head']}` | "
                      f"{'yes' if r['ok'] else '**缺**'} | {(r.get('role') or '')[:36]} |")
-    lines += ["", "| 从 | 到 | 类型 | 断言 | 状态 | 说明 |", "|---|---|---|---|---|---|"]
+    lines += ["", "| 层 | 驱动方向 | 从 | 到 | 类型 | 断言 | 状态 | 说明 |",
+              "|---|---|---|---|---|---|---|---|"]
     for e in data["edges"]:
         mark = {"ok": "ok", "gap": "gap", "fail": "**FAIL**"}[e["status"]]
-        lines.append(f"| {e['from']} | {e['to']} | {e['kind']} | {e['assert']} | "
-                     f"{mark} | {e['detail']} |")
+        lines.append(f"| {e.get('layer', '-')} | {e.get('flow', '-')} | {e['from']} | {e['to']} "
+                     f"| {e['kind']} | {e['assert']} | {mark} | {e['detail']} |")
+    d = data.get("direction") or {}
+    lines += ["", f"方向判据：{'通过' if d.get('ok') else '**违反**'}（允许 "
+                  + " / ".join(d.get("allowed", [])) + "）"]
+    for v in d.get("violations", []):
+        lines.append(f"- {v}")
     lines += ["", "```mermaid", data["mermaid"], "```", "",
               f"== wiring: {'pass' if data['ok'] else 'fail'} "
               f"({len(data['edges'])} 边：{data['counts']['ok']} ok / "
