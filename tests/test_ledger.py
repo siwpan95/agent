@@ -102,6 +102,18 @@ def test_automation_prompt_is_self_contained(tmp_path: Path):
         assert token in prompt
 
 
+def test_bare_section_ref_is_normalized():
+    """会话记忆里的裸 `§N` 经截断会丢来源，落账后触发 allin 的 D14 判红。
+
+    渲染层一律改写成「第 N 节」——不猜它指哪份文件，只去掉歧义。
+    """
+    from agent.ledger import _one_line
+
+    assert _one_line("先按 §8.9 拉取远端") == "先按 第 8.9 节拉取远端"
+    assert "第 8.9 节" in _one_line("工作区规范.md §8.9 拉取远端 3 提交"[:50] + " " + "细节" * 60, 40)
+    assert "§" not in _one_line("见 §3.5 与 §12 两处" * 30, 60)
+
+
 def test_commit_survives_non_utf8_hook_output(tmp_path: Path, monkeypatch):
     """pre-commit 的 PowerShell 步骤会吐 GBK；解码失败不能把提交结果吞掉。
 

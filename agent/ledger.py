@@ -68,8 +68,15 @@ def _clean_title(title: str, date: str) -> str:
 
 
 def _one_line(text: str, limit: int = 110, tail: str = "…") -> str:
-    """压成一行并截断；截断处去掉悬空的连接词与标点，避免「…、」这类断口。"""
+    """压成一行并截断；截断处去掉悬空的连接词与标点，避免「…、」这类断口。
+
+    裸 `§N` 一律改写成「第 N 节」：会话记忆里的 `工作区规范.md §8.9` 经截断后
+    会丢掉文件名，落进事实源就成了「指本文件第 8.9 节」的假引用——allin 的
+    D14 书写规范判红，账本提交被门禁挡住（本机 2026-11-29 实测）。
+    渲染层统一去 §，事实源里只留无歧义的写法。
+    """
     flat = " ".join(str(text or "").split())
+    flat = re.sub(r"§(\d+(?:\.\d+)*)", r"第 \1 节", flat)
     if len(flat) <= limit:
         return flat
     cut = flat[:limit].rstrip(" 的与和及或、，,；;：:·-—")
