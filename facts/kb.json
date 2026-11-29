@@ -9,10 +9,10 @@
     "agent": 2
   },
   "as_of": {
-    "govrule": "0192e69",
-    "allin": "6f2937a",
-    "allin-governance": "2da6603",
-    "agent": "6b4542e"
+    "govrule": "9e89257",
+    "allin": "3d0617d",
+    "allin-governance": "3cba0d7",
+    "agent": "e2a30a7"
   },
   "records": [
     {
@@ -1030,7 +1030,7 @@
       "id": "govrule:docs/设计决策.md",
       "title": "设计决策记录",
       "path": "docs/设计决策.md",
-      "date": "2026-11-28",
+      "date": "2026-11-29",
       "summary": "# 设计决策记录",
       "kind": "decision",
       "status": "active",
@@ -1112,8 +1112,8 @@
       "id": "allin:docs/事实源/机器/DESKTOP-8RSV60V/月账/2026-11.md",
       "title": "DESKTOP-8RSV60V 月账 · 2026-11",
       "path": "docs/事实源/机器/DESKTOP-8RSV60V/月账/2026-11.md",
-      "digest": "c5521b79417a16fe",
-      "date": "2026-11-26",
+      "digest": "858908bcbc01bf28",
+      "date": "2026-11-29",
       "summary": "> 本机月度工作记录（2026-11-25 起按 [`机器分区索引.md`](../../../机器分区索引.md)「月账与交接的归属」新建）。",
       "kind": "decision",
       "status": "active",
@@ -2876,9 +2876,9 @@
       "id": "allin-governance:CHANGELOG.md",
       "title": "变更记录",
       "path": "CHANGELOG.md",
-      "digest": "0638a654b206e559",
+      "digest": "af21662220a15dd8",
       "date": "2026-11-29",
-      "summary": "`publish_area_gate` 曾出现「一次红、五次绿」的不可复现阻断：同一行在",
+      "summary": "`govrule probe` 把 g03b 标成「govrule 独有」——那就是参照实现缺了一条判据，",
       "kind": "decision",
       "status": "active",
       "superseded_by": "",
@@ -2918,7 +2918,7 @@
       "id": "allin-governance:README.md",
       "title": "allin-governance",
       "path": "README.md",
-      "digest": "a2269ffdc9cc05ac",
+      "digest": "24a5111e0e9f60fb",
       "date": "2026-11-29",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",

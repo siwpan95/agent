@@ -4,7 +4,7 @@
 > 每条都先写清「已有能力是什么、试过哪条命令、缺口在哪、怎么算做完」。
 > 不重复登记已经能做的事——那是文档，不是需求。
 >
-> 起始：2026-11-29 ｜ 状态：R1 / R2 / R4 已发版（2.5.12）；R10–R14 来自清洁室实测（2026-11-29）；R3 / R5 / R6 / R7 / R8 未做
+> 起始：2026-11-29 ｜ 状态：R1 / R2 / R4 已发版（2.5.12）；R10–R14 来自清洁室实测；R3 / R5 / R6 / R7 / R8 已发版（govrule 1.31.9）；R15 已发版（1.31.10）
 
 ## 判定方法（先看已有，再记需求）
 
@@ -42,7 +42,7 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | 判据依赖操作者背住 profile/exclude 咒语；**用错了不报「用法错」，而是报一堆像真问题的 error** |
 | 验收 | 根有 `.git` 时默认只判根，子目录不再当项目。**已达成**：agent 项目数 3→1、健康分 7.2→9.6；allin（monorepo profile）仍 3 个、发布区仍 78 个 |
 
-## R3 govrule DSL 无法表达「整份文件豁免」
+## R3 govrule DSL 无法表达「整份文件豁免」 — ✅ govrule 1.31.9
 
 | 项 | 内容 |
 |---|---|
@@ -50,7 +50,7 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 已有能力 | 参照 g01 有 `is_generated()`：文件头 2048 字符含 `do not edit` 即整份豁免；govrule 的 `exempt` 只支持匹配 `line` / `path` |
 | 缺口 | **没有「取文件头」的抽取器**，所以 DSL 写不出「生成物整份跳过」 |
 | 当前兜法 | agent 加 `.govrule.yml` 仓级政策排除 `facts/kb*.json`（能用，但是逐仓手写） |
-| 验收 | 二选一：① 新增 extractor `file-head(n)` 或 `generated()` 断言；② 直接读 `.gitattributes` 的 `linguist-generated`（见 R4 依据） |
+| 验收 | **已达成（方案①）**：`generated()` 谓词 + `Item.generated`（头 2048 字符，标记集合与参照 `GENERATED_MARKERS` 逐字相同）；g01 把 `exempt generated` 放首位。agent 删掉 `.govrule.yml` 后 g01 仍 pass，并如实报 `exempted [generated=8]`。<br>方案②（`.gitattributes linguist-generated`）**未做**：本体系四个仓都没有该属性，加了也没人读；等真有仓用起来再加 |
 
 ## R4 生成物「新鲜度」没有判据 — ✅ 材料侧 2.5.12、kb 侧 agent 已实现
 
@@ -71,15 +71,15 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 缺口 | 比较对象是「上游当前版本」，于是**红色只说明发了版，不说明漂移** |
 | 验收 | **已达成**：落后 → `gap`（提示待升级）；倒挂（快照比上游新）→ `fail`；另加**完整性**：清单里每个文件的 sha256 对不上 → `fail`（手改/半拷/换行策略都在这层露出） |
 
-## R6 `govrule` 从父目录调用会被命名空间包遮蔽
+## R6 `govrule` 从父目录调用会被命名空间包遮蔽 — ✅ govrule 1.31.9
 
 | 项 | 内容 |
 |---|---|
 | 现象 | `cd /g/repos && ... -m govrule run` → `ImportError: cannot import name 'EXTRACTORS' from 'govrule.facts' (unknown location)` |
-| 根因 | `python -m` 把 cwd 放进 `sys.path[0]`，`/g/repos/govrule/` 目录（无 `__init__.py`）被当成命名空间包，遮住真包 |
+| 根因 | `python -m` 把 cwd 放进 `sys.path[0]`；仓根目录（无 `__init__.py`）成了命名空间包，而命名空间 `__path__` 是**所有同名目录的合集**，`govrule.facts` 先命中仓根里的 `facts/` 数据目录 |
 | 已有能力 | 在仓内跑一切正常；agent 调它时 `cwd=govrule` 所以没暴露 |
-| 缺口 | 无诊断、无提示；只有 `ImportError` 指向一个「看起来存在」的模块 |
-| 验收 | 从任意 cwd 调用给出可读错误（「请 cd 到 govrule 仓根」）或直接可用；加一条测试 |
+| 缺口 | 无诊断、无提示；`ImportError` 指向一个「看起来存在」的模块 |
+| 验收 | **已达成（选了「直接可用」而不是报错）**：`__main__` 检测遮蔽 → 收窄 `__path__` → 执行真包 `__init__`；回归测试就跑 `-m govrule --version`，cwd 取仓根父目录。<br>另：`agent check` 不再依赖「当前解释器里有 govrule」，改用 govrule 自己的 venv 且钉住 cwd |
 
 ## R7 agent 自身没有 CI / 没有发布判据 — ✅ 单仓部分已补
 
@@ -141,6 +141,15 @@ agent wiring|verify|brief|kb|audit         # 接线 / 契约 / 上下文 / 知�
 | 场景 | 一次性验证证明不了「换个人也能用」 |
 | 缺口 | 没有定期用**陌生仓**做 clean-room 的机制 |
 | 验收 | 脚本化：随机取一个 Gitee MIT 仓 → clone → 接入 → 记录结果；历史进 CI 工件 |
+
+## R15 回执不符合任何交换格式 — ✅ govrule 1.31.10
+
+| 项 | 内容 |
+|---|---|
+| 现象 | 回执是这条链上唯一「要给第三方看」的产物，却是自定结构（`subject: {package, version, artifacts}`）。别人要读得先读我们的文档，SLSA / in-toto 工具一个也用不上 |
+| 已有能力 | `receipt record` 已经从字节算摘要、记验证输出、可签名——**内容是对的，外壳是私有的** |
+| 缺口 | 缺标准外壳：`_type` / `subject[]`（每项 MUST 带 `digest`）/ `predicateType` |
+| 验收 | **已达成**：回执 v3 = Statement v1，业务字段进 `predicate`；读侧五个助手同时认 v2/v3（既有回执不失忆）；签名随 `actor` 落到 `predicate`。顺带修掉两个既有 bug：`receipt.write` 下标取 receipt_id、`receipt list` 把时间戳记录当回执 |
 
 ---
 

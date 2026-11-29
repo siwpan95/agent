@@ -10,7 +10,11 @@
 口径（刻意保守）：
 * **只看 verdict，不看 warn**。warn 是存量提示，不是阻断；
 * govrule 不可用 ⇒ 如实 `unknown`，exit 2 —— 不假装通过；
-* 规则路径取 `<发布区>/govrule/rules`，可用 `GOVRULE_RULES` 覆盖。
+* 规则路径取 `<发布区>/govrule/rules`，可用 `GOVRULE_RULES` 覆盖；
+* **解释器用 govrule 自己的 venv**（`<发布区>/govrule/.venv`），cwd 固定为 govrule 仓根。
+  前者因为「装到别处即错误」（四仓 venv 边界是刻意的，agent 要的是调用而不是搬包）；
+  后者因为 `python -m` 会把 cwd 塞进 `sys.path[0]`，从发布区根跑会被同名目录遮蔽
+  （govrule 1.31.9 已能从任意 cwd 自愈，这里仍然钉住 cwd：多一道，不靠对方的善意）。
 """
 from __future__ import annotations
 
@@ -28,10 +32,30 @@ def _rules_dir(repos: Path) -> Path:
     return Path(env) if env else repos / "govrule" / "rules"
 
 
-def _govrule_version() -> str | None:
+def _govrule_home(repos: Path) -> Path:
+    """govrule 仓根：`-m govrule` 的 cwd 与 venv 的定位基准。"""
+    env = os.environ.get("GOVRULE_ROOT")
+    return Path(env) if env else repos / "govrule"
+
+
+def _govrule_python(home: Path) -> str:
+    """govrule 的解释器：优先它自己的 venv，其次当前解释器。
+
+    不往 agent 的环境里装 govrule：四仓的 venv 边界是刻意的（装到别处即错误），
+    这里要的是**调用**，不是把别仓的包搬进来。当前解释器只作为兜底，
+    它没有 govrule 时下面的 ENV 分支会如实报错，不会假装通过。
+    """
+    for cand in (home / ".venv" / "Scripts" / "python.exe", home / ".venv" / "bin" / "python"):
+        if cand.is_file():
+            return str(cand)
+    return sys.executable
+
+
+def _govrule_version(py: str, home: Path) -> str | None:
     try:
-        proc = subprocess.run([sys.executable, "-m", "govrule", "--version"],
-                              capture_output=True, text=True, timeout=60)
+        proc = subprocess.run([py, "-m", "govrule", "--version"], cwd=str(home),
+                              capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", timeout=60)
     except (OSError, subprocess.SubprocessError):
         return None
     return proc.stdout.strip() if proc.returncode == 0 else None
@@ -39,10 +63,13 @@ def _govrule_version() -> str | None:
 
 def run(repos: Path, *, as_json: bool = False) -> int:
     rules = _rules_dir(repos)
-    version = _govrule_version()
+    home = _govrule_home(repos)
+    py = _govrule_python(home)
+    version = _govrule_version(py, home)
     rows: list[dict] = []
     if version is None:
-        detail = "govrule 未安装（pip install govrule）"
+        detail = (f"govrule 不可用：{py} -m govrule 在 {home} 下跑不起来"
+                  "（先给 govrule 仓建 venv 并 pip install -e .）")
         if as_json:
             print(json.dumps({"ok": False, "reason": detail}, ensure_ascii=False))
         else:
@@ -62,9 +89,10 @@ def run(repos: Path, *, as_json: bool = False) -> int:
             rows.append({"repo": name, "verdict": "missing", "blocking": None})
             continue
         proc = subprocess.run(
-            [sys.executable, "-m", "govrule", "run", "--rules", str(rules),
+            [py, "-m", "govrule", "run", "--rules", str(rules),
              "--root", str(root), "--quiet"],
-            capture_output=True, text=True, timeout=900,
+            cwd=str(home), capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=900,
         )
         tail = [ln for ln in (proc.stdout or "").splitlines() if "|" in ln]
         last = tail[-1] if tail else ""
@@ -82,12 +110,15 @@ def run(repos: Path, *, as_json: bool = False) -> int:
     failed = [r for r in rows if r["verdict"] != "pass"]
     if as_json:
         print(json.dumps({"ok": not failed, "govrule": version, "rules": str(rules),
-                          "repos": rows}, ensure_ascii=False, indent=2))
+                          "python": py, "home": str(home), "repos": rows},
+                         ensure_ascii=False, indent=2))
     else:
-        print(f"govrule {version}  规则 {rules}")
+        print(f"{version}  规则 {rules}")
+        print(f"解释器 {py}（cwd {home}）")
         print(f"{'仓':<18}{'verdict':<10}{'blocking':<10}证据")
         for r in rows:
-            print(f"{r['repo']:<18}{r['verdict']:<10}{str(r['blocking'] or '-'):<10}"
+            seen = '-' if r["blocking"] is None else r["blocking"]
+            print(f"{r['repo']:<18}{r['verdict']:<10}{str(seen):<10}"
                   f"{r.get('detail', '')[:60]}")
         if failed:
             print(f"\n{len(failed)} 个仓未通过；先跑 `agent check --json` 看证据行。")
