@@ -204,3 +204,24 @@ def test_weekly_push_pushes_ledger_commits_to_both_remotes(
     assert "[OK]" in out and "deadbeef" in out
     assert [c for c in calls if c[0] == "push"] == [
         ("push", "origin", "master"), ("push", "github", "master")]
+
+def test_python_prefers_allin_venv(tmp_path: Path, monkeypatch):
+    """解释器要选 allin 仓的 venv：agent 自己没装 allin-governance。
+
+    实测背景（2026-11-29）：本机 `ledger tick` 报 `No module named allin_governance`，
+    而 SIWPAN 正常——差异只在解释器，不在逻辑。用 `sys.executable` 就注定「一台能跑、
+    一台不能」，与 `agent check` 用 govrule 自己的 venv 是同一条纪律。
+    """
+    venv = tmp_path / "allin" / ".venv" / "Scripts"
+    venv.mkdir(parents=True)
+    (venv / "python.exe").write_bytes(b"")
+    monkeypatch.delenv("ALLIN_PYTHON", raising=False)
+    assert ledger._python(tmp_path).endswith("python.exe")
+    assert "allin" in ledger._python(tmp_path)
+
+
+def test_python_falls_back_and_honours_override(tmp_path: Path, monkeypatch):
+    monkeypatch.delenv("ALLIN_PYTHON", raising=False)
+    assert ledger._python(tmp_path) == ledger.sys.executable
+    monkeypatch.setenv("ALLIN_PYTHON", "/opt/python")
+    assert ledger._python(tmp_path) == "/opt/python"

@@ -158,12 +158,30 @@ def plan(days: list[dict], covered: set[str], today: str,
     return sorted(todo, key=lambda d: d["date"])
 
 
+def _python(repos: Path) -> str:
+    """跑 allin_governance 用哪个解释器：**优先 allin 仓自己的 venv**。
+
+    agent 自己没有装 allin-governance，用 `sys.executable` 时本机会直接
+    `No module named allin_governance`（实测：2026-11-29 本机 tick 失败，SIWPAN 上却正常
+    ——它那边的解释器恰好装了）。这类「一台机器能跑、另一台不能」的差异，根因永远是
+    解释器选择，不是逻辑。与 `agent check` 用 govrule 自己的 venv 是同一条纪律。
+    """
+    forced = os.environ.get("ALLIN_PYTHON")
+    if forced:
+        return forced
+    for rel in (".venv/Scripts/python.exe", ".venv/bin/python"):
+        candidate = repos / "allin" / rel
+        if candidate.is_file():
+            return str(candidate)
+    return sys.executable
+
+
 def _scan(repos: Path, month: str, host: str, source: Path, ledger: Path) -> dict:
     """调公共核的 ledger draft（机读）——不在 agent 里复制一份扫描逻辑。"""
     with tempfile.TemporaryDirectory(prefix="agent-ledger-") as tmp:
         out = Path(tmp) / f"{month}.md"
         proc = subprocess.run(
-            [sys.executable, "-m", "allin_governance", "ledger", "draft",
+            [_python(repos), "-m", "allin_governance", "ledger", "draft",
              "--month", month, "--source", f"{host}={source}",
              "--tz", os.environ.get("ALLIN_TZ", "Asia/Shanghai"),
              "--clock-source", "filesystem mtime",
@@ -498,7 +516,7 @@ def automation_prompt(repos: Path, host: str, python: str) -> str:
 
 def _prereqs(repos: Path, host: str) -> list[dict]:
     rows = []
-    py = sys.executable
+    py = _python(repos)
     rows.append({"item": "解释器", "ok": Path(py).is_file(), "detail": py})
     try:
         proc = subprocess.run([py, "-c", "import allin_governance as m;print(m.__version__)"],
@@ -520,7 +538,7 @@ def _prereqs(repos: Path, host: str) -> list[dict]:
 def install_automation(repos: Path, args) -> int:
     """打印安装卡；**不代建**任何系统任务（写调度器属高风险，交给人按卡操作）。"""
     host = args.host or host_name()
-    py = sys.executable
+    py = _python(repos)
     rows = _prereqs(repos, host)
     prompt = automation_prompt(repos, host, py)
     card = {
