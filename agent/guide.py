@@ -71,10 +71,33 @@ def _version(repo: Path) -> str:
     return "unknown"
 
 
-def versions(repos: Path) -> dict[str, str]:
+#: 产物里的版本落点（与 use.html.in 的「预期输出」一一对应）。
+#: CI 只 checkout 本仓，读不到同级仓——这些正则把已入库产物里的版本反解出来，
+#: 用作 check 的 substitution。这样「产物是否由源生成」与「四仓是否并排」解耦：
+#: 前者是文档完整性（每次 push 都该验），后者是发版拓扑（本地才齐全）。
+_VERSION_IN_OUTPUT = {
+    "VERSION_AGENT": re.compile(r"agent (\d+\.\d+\.\d+)"),
+    "VERSION_GOVERNANCE": re.compile(r"allin-governance (\d+\.\d+\.\d+)"),
+    "VERSION_GOVRULE": re.compile(r"govrule (\d+\.\d+\.\d+)"),
+}
+
+
+def versions(repos: Path, *, from_output: bool = False) -> dict[str, str]:
     names = {"VERSION_AGENT": "agent", "VERSION_GOVERNANCE": "allin-governance",
              "VERSION_GOVRULE": "govrule"}
-    return {key: _version(repos / repo) for key, repo in names.items()}
+    subs = {key: _version(repos / repo) for key, repo in names.items()}
+    if from_output:
+        corpus = ""
+        for name in SOURCES:
+            out = (GUIDE_DIR / name).with_suffix("")
+            if out.is_file():
+                corpus += out.read_text(encoding="utf-8") + "\n"
+        for key, pattern in _VERSION_IN_OUTPUT.items():
+            if subs[key] == "unknown":
+                found = pattern.search(corpus)
+                if found:
+                    subs[key] = found.group(1)
+    return subs
 
 
 def render(source: Path, subs: dict[str, str]) -> str:
@@ -88,7 +111,7 @@ def render(source: Path, subs: dict[str, str]) -> str:
 
 
 def build(repos: Path, *, check: bool = False) -> int:
-    subs = versions(repos)
+    subs = versions(repos, from_output=check)
     rows: list[tuple[str, str]] = []
     bad = 0
     for name in SOURCES:
