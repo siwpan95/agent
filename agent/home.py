@@ -67,6 +67,7 @@ def render(repos: Path) -> str:
                  f"　方向判据：{'通过' if direction else '违反'}")
     lines.append("")
     lines.append(_orders_line(repos))
+    lines.append(_ledger_line(repos))
     lines.append("")
     lines.append("判据（govrule，版本钉在 allin/requirements-dev.txt）：")
     lines.append("  agent check            四仓逐个判，任一 fail 即 exit 1")
@@ -74,6 +75,25 @@ def render(repos: Path) -> str:
     lines.append("")
     lines.append("其余：verify 契约 · wiring 接线 · status 订单链 · kb 知识索引 · capabilities 能力目录")
     return "\n".join(lines)
+
+
+def _ledger_line(repos: Path) -> str:
+    """本机月账一行：落后几天、缺几天。
+
+    这一行是「习惯」的替代品：不会有人每天记得查月账，所以让入口每次都提。
+    只读，不落账；落账是 `agent ledger tick` 的事。
+    """
+    try:
+        from .ledger import status as ledger_status
+        st = ledger_status(repos)
+    except Exception as exc:                        # noqa: BLE001
+        return f"月账：读取失败（{type(exc).__name__}: {str(exc)[:60]}）"
+    if st["ok"]:
+        return (f"月账：{st['month']} 已入账 {st['covered_days']}/{st['evidence_days']} 天"
+                f"（最新 {st['latest'] or '-'}）")
+    tail = f"，最新 {st['latest']}" if st["latest"] else ""
+    return (f"月账：{st['month']} 已入账 {st['covered_days']}/{st['evidence_days']} 天，"
+            f"**缺 {len(st['unbooked'])} 天**{tail}　← `agent ledger tick`")
 
 
 def main(repos: Path) -> int:

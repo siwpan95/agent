@@ -50,6 +50,18 @@ def main(argv: list[str] | None = None) -> int:
     doc = sub.add_parser("doctor", help="总入口自检：各仓虚拟环境体检（委派 governance 能力）")
     doc.add_argument("--repo", choices=MANAGED, help="只查一个仓")
     doc.add_argument("--json", action="store_true")
+    lg = sub.add_parser("ledger", help="本机月账：status 看差 / tick 按日追加（幂等、只增不改）")
+    lg.add_argument("action", nargs="?", default="status", choices=["status", "tick"])
+    lg.add_argument("--month", help="YYYY-MM（默认本月）")
+    lg.add_argument("--host", help="机器标识（默认 hostname）")
+    lg.add_argument("--source", help="WorkBuddy 根（默认 ~/WorkBuddy 或 ALLIN_WORKBUDDY_ROOT）")
+    lg.add_argument("--ledger", help="账本路径（默认 docs/事实源/机器/<host>/月账/<月>.md）")
+    lg.add_argument("--dry-run", action="store_true", help="tick 只打印将追加的内容")
+    lg.add_argument("--max", type=int, default=31, help="tick 一次最多补几天（默认 31）")
+    lg.add_argument("--today", action="store_true", help="tick 也结当天（默认留到明天）")
+    lg.add_argument("--commit", action="store_true", help="tick 后本地提交（不推送）")
+    lg.add_argument("--all", action="store_true", help="只读汇总各机最新入账日期")
+    lg.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
     if not args.cmd:
@@ -59,6 +71,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "check":
         from .check import run as check_run
         return check_run(REPOS, as_json=args.json)
+
+    if args.cmd == "ledger":
+        from .ledger import main as ledger_main
+        return ledger_main(REPOS, args)
 
     if args.cmd == "audit":
         from .audit import main as audit_main

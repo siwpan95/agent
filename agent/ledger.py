@@ -1,0 +1,338 @@
+"""本机月账：把「有会话记忆、但没入账」的日子按日追加进事实源。
+
+为什么需要它
+------------
+月账做不起来不是能力问题：`allin-governance ledger draft` 早就能扫出 29 天、
+250 节、并指出「已入账 7 天 / 未入账 22 天」。缺的是**把落账变成机械动作**——
+人不会每天记得跑一条命令。
+
+三条业界做法（照抄，不重造）
+--------------------------
+* **LOG.md 语法**：`## YYYY-MM-DD · 标题`，正文只放「做了什么 / 证据 / 引用」，
+  新条目追加在末尾；条目只增不改，纠错另起一条注明「取代 <日期> 条」。
+* **git-standup / DoWhat**：按 author date 切日、按仓分组，只做汇总不做解释。
+* **towncrier / changesets 的 CI 口径**：**卡存在性，不卡质量**——
+  「这一天有没有一条账」是机器能判的；「写得对不对」留给 review。
+
+纪律
+----
+* **不跨机**：一台机只写自己那份（铁律 6）。`--host` 可覆盖，但不提供合并。
+* **幂等**：按 `## YYYY-MM-DD` 去重；同一天跑十次也只落一条。
+* **不覆盖**：只追加，绝不改写既有条目；文件不存在时才建表头。
+* **当天不落**：今天的会话还在写，默认只结昨天及更早（`--today` 可强制）。
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+DATE_HEAD = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})", re.M)
+LEDGER_NAME = "月账"
+
+#: 太泛的节标题：单独当条目标题没有信息量，退回用首个要点。
+_GENERIC = {"本轮产出", "校验", "结论", "背景", "目标", "状态", "结果", "计划", "复盘", "小结"}
+
+
+def host_name() -> str:
+    return os.environ.get("ALLIN_MACHINE") or socket.gethostname()
+
+
+def month_of(day: _dt.date | None = None) -> str:
+    return (day or _dt.date.today()).strftime("%Y-%m")
+
+
+def ledger_path(repos: Path, host: str, month: str) -> Path:
+    return repos / "allin" / "docs" / "事实源" / "机器" / host / LEDGER_NAME / f"{month}.md"
+
+
+def covered_dates(path: Path) -> set[str]:
+    if not Path(path).is_file():
+        return set()
+    return set(DATE_HEAD.findall(Path(path).read_text(encoding="utf-8", errors="replace")))
+
+
+def _short(path: str) -> str:
+    return "/".join(Path(path).parts[-4:])
+
+
+def _clean_title(title: str, date: str) -> str:
+    text = re.sub(rf"^{re.escape(date)}\s*[·\-—:：]?\s*", "", str(title or "").strip())
+    return text.strip(" ·-—:：") or "工作记录"
+
+
+def _one_line(text: str, limit: int = 110, tail: str = "…") -> str:
+    """压成一行并截断；截断处去掉悬空的连接词与标点，避免「…、」这类断口。"""
+    flat = " ".join(str(text or "").split())
+    if len(flat) <= limit:
+        return flat
+    cut = flat[:limit].rstrip(" 的与和及或、，,；;：:·-—")
+    return cut + tail
+
+
+def render_day(day: dict, host: str, limit: int = 4) -> str:
+    """单日条目。格式贴 LOG.md：标题行 + 做了什么 + 证据 + 出处。"""
+    date = day["date"]
+    # 只保留**有要点**的小节：空要点的小节只剩一个泛标题（实测出现过 `- **任务**`），
+    # 落进事实源就是噪音。全空时如实写一行，而不是把日子吞掉。
+    sections = [s for s in (day.get("sections") or []) if _one_line(s.get("point", ""))]
+    if not sections:
+        sections = [{"title": "工作记录", "point": "（当日会话记忆只有标题，无要点）", "files": []}]
+    raw_first = _clean_title(sections[0]["title"], date) if sections else "工作记录"
+    if len(raw_first) < 4 or raw_first in _GENERIC:
+        raw_first = _one_line(sections[0].get("point", ""), 40) if sections else "工作记录"
+    lines = [f"## {date} · {_one_line(raw_first, 42)}（@{host}）", "", "**做了什么**："]
+    for sec in sections[:limit]:
+        full_head = _clean_title(sec["title"], date)
+        head = _one_line(full_head, 26)
+        point = _one_line(sec.get("point", ""), 96)
+        # 与**完整**标题比：截断后的 head 永不等于 first，会导致首条重复成「标题：标题」。
+        if head and full_head != raw_first and full_head not in _GENERIC:
+            lines.append(f"- **{head}**：{point}" if point else f"- **{head}**")
+        else:
+            lines.append(f"- {point}" if point else f"- **{head}**")
+    extra = len(sections) - limit
+    if extra > 0:
+        lines.append(f"- 另 {extra} 条未逐条展开（见会话记忆同日小节）")
+    lines.append("")
+
+    evidence = []
+    files: list[str] = []
+    for sec in sections:
+        for item in sec.get("files", []):
+            if item not in files:
+                files.append(item)
+    if files:
+        evidence.append("会话记忆 " + "、".join(f"`{_short(f)}`" for f in files[:2]))
+    commits = day.get("commits") or []
+    if commits:
+        evidence.append("提交 " + "、".join(f"`{c[:7]}`" for c in commits[:3]))
+    if day.get("repos"):
+        evidence.append("涉及仓 " + "、".join(day["repos"][:4]))
+    if evidence:
+        lines += ["**证据**：" + "；".join(evidence), ""]
+
+    marks = []
+    if day.get("late_entries"):
+        marks.append("补记")
+    if day.get("clock_suspects"):
+        marks.append("时钟可疑")
+    note = "由 `agent ledger tick` 自会话记忆落账（append-only、幂等）"
+    if marks:
+        note += "；标记：" + "/".join(marks)
+    lines.append(f"> {note}；结论以人工复核为准。")
+    return "\n".join(lines)
+
+
+def _header(host: str, month: str) -> str:
+    return (
+        f"# {host} 月账 · {month}\n\n"
+        f"> **本机月度工作记录**（`agent ledger tick` 按日从会话记忆落账）。\n"
+        f"> 归属本机事实源、本机自持（铁律 6）；不跨机合并。\n"
+        f"> 条目只增不改；纠错另起条目注明「取代 <日期> 条」。\n"
+    )
+
+
+def plan(days: list[dict], covered: set[str], today: str,
+         include_today: bool = False) -> list[dict]:
+    """挑出「有证据、未入账、且已过当天」的日子。纯函数，便于锁测。"""
+    todo = [d for d in days
+            if d["date"] not in covered and (include_today or d["date"] < today)]
+    return sorted(todo, key=lambda d: d["date"])
+
+
+def _scan(repos: Path, month: str, host: str, source: Path, ledger: Path) -> dict:
+    """调公共核的 ledger draft（机读）——不在 agent 里复制一份扫描逻辑。"""
+    with tempfile.TemporaryDirectory(prefix="agent-ledger-") as tmp:
+        out = Path(tmp) / f"{month}.md"
+        proc = subprocess.run(
+            [sys.executable, "-m", "allin_governance", "ledger", "draft",
+             "--month", month, "--source", f"{host}={source}",
+             "--tz", os.environ.get("ALLIN_TZ", "Asia/Shanghai"),
+             "--clock-source", "filesystem mtime",
+             "--ledger", str(ledger), "--out", str(out), "--json", "--with-days"],
+            capture_output=True, text=True, timeout=300,
+        )
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout or "").strip()[:300]
+                           or f"ledger draft exit {proc.returncode}")
+    return json.loads(proc.stdout)
+
+
+def status(repos: Path, *, month: str | None = None, host: str | None = None,
+           source: Path | None = None, ledger: Path | None = None,
+           data: dict | None = None) -> dict:
+    month = month or month_of()
+    host = host or host_name()
+    source = source or Path(os.environ.get("ALLIN_WORKBUDDY_ROOT", Path.home() / "WorkBuddy"))
+    ledger = ledger or ledger_path(repos, host, month)
+    data = data or _scan(repos, month, host, source, ledger)
+    covered = covered_dates(ledger)
+    today = _dt.date.today().isoformat()
+    unbooked = plan(data.get("days", []), covered, today)
+    pending_today = [d["date"] for d in data.get("days", []) if d["date"] == today
+                     and d["date"] not in covered]
+    latest = max(covered) if covered else ""
+    lag = (_dt.date.fromisoformat(today) - _dt.date.fromisoformat(latest)).days if latest else None
+    return {
+        "month": month, "host": host, "ledger": str(ledger), "exists": ledger.is_file(),
+        "evidence_days": len({d["date"] for d in data.get("days", [])}),
+        "covered_days": len(covered),
+        "unbooked": [d["date"] for d in unbooked],
+        "pending_today": pending_today,
+        "latest": latest, "lag_days": lag,
+        "ok": not unbooked,
+    }
+
+
+def append_entries(ledger: Path, host: str, month: str, blocks: list[str]) -> int:
+    """只追加。返回实际写入条数；已有同日期的条目一律跳过（幂等）。"""
+    ledger = Path(ledger)
+    ledger.parent.mkdir(parents=True, exist_ok=True)
+    covered = covered_dates(ledger)
+    fresh = []
+    for block in blocks:
+        m = DATE_HEAD.search(block)
+        if not m or m.group(1) in covered:
+            continue
+        covered.add(m.group(1))
+        fresh.append(block.rstrip())
+    if not fresh:
+        return 0
+    # 行尾跟随既有文件：Windows 上原文件常是 CRLF，混写会让整份文件出现两种行尾
+    # （git 会报 "CRLF will be replaced by LF"，逐字节对比时看起来像全文件被改写）。
+    raw = ledger.read_bytes() if ledger.is_file() else b""
+    crlf = raw.count(b"\r\n")
+    nl = "\r\n" if crlf and crlf >= raw.count(b"\n") - crlf else "\n"
+    existing = (ledger.read_text(encoding="utf-8", errors="replace")
+                if ledger.is_file() else "")
+    body = "\n\n".join(b.rstrip() for b in fresh) + "\n"
+    if not existing.strip():
+        prefix = _header(host, month).rstrip("\n") + "\n\n"
+    elif not existing.endswith("\n"):
+        prefix = "\n\n"
+    else:
+        prefix = "\n"
+    with ledger.open("a", encoding="utf-8", newline="") as fh:
+        fh.write((prefix + body).replace("\n", nl))
+    return len(fresh)
+
+
+def _commit(repos: Path, ledger: Path, count: int, host: str) -> str:
+    allin = repos / "allin"
+    try:
+        rel = ledger.relative_to(allin).as_posix()
+    except ValueError:
+        return "跳过提交：月账不在 allin 仓内"
+    subprocess.run(["git", "-C", str(allin), "add", "--", rel], check=False,
+                   capture_output=True, text=True)
+    msg = (f"chore(ledger): 本机月账落账 {count} 天（agent ledger tick）\n\n"
+           f"自会话记忆按日追加（append-only、幂等）；未改任何既有条目。\n\n"
+           f"Machine: {host}\n")
+    proc = subprocess.run(["git", "-C", str(allin), "commit", "-m", msg],
+                          capture_output=True, text=True)
+    if proc.returncode != 0:
+        return "提交未完成（钩子或冲突）：" + (proc.stderr or proc.stdout).strip()[:160]
+    return "已本地提交（未推送）"
+
+
+def machines(repos: Path, month: str | None = None) -> list[dict]:
+    """只读汇总各机月账的最新条目日期——不读别机内容、不做合并。"""
+    month = month or month_of()
+    base = repos / "allin" / "docs" / "事实源" / "机器"
+    rows = []
+    if not base.is_dir():
+        return rows
+    for machine in sorted(p for p in base.iterdir() if p.is_dir()):
+        path = machine / LEDGER_NAME / f"{month}.md"
+        dates = covered_dates(path)
+        rows.append({"host": machine.name, "exists": path.is_file(),
+                     "entries": len(dates), "latest": max(dates) if dates else ""})
+    return rows
+
+
+def _print_status(st: dict, *, as_json: bool) -> None:
+    if as_json:
+        print(json.dumps(st, ensure_ascii=False, indent=2))
+        return
+    print(f"月账 {st['month']} · {st['host']}")
+    print(f"  有据 {st['evidence_days']} 天 · 已入账 {st['covered_days']} 天 · "
+          f"未入账 {len(st['unbooked'])} 天")
+    if st["latest"]:
+        print(f"  最新入账 {st['latest']}（落后 {st['lag_days']} 天）")
+    else:
+        print("  尚无入账")
+    if st["unbooked"]:
+        print("  未入账：" + " ".join(d[5:] for d in st["unbooked"]))
+    if st["pending_today"]:
+        print(f"  今天（{st['pending_today'][0]}）待明天结账")
+    if not st["exists"]:
+        print(f"  账本不存在，tick 时会建表头：{st['ledger']}")
+    print("  下一步：agent ledger tick            # 追加落账（只增不改，可 --dry-run）")
+
+
+def main(repos: Path, args) -> int:
+    month = args.month or month_of()
+    host = args.host or host_name()
+    source = Path(args.source) if args.source else Path(
+        os.environ.get("ALLIN_WORKBUDDY_ROOT", Path.home() / "WorkBuddy"))
+    ledger = Path(args.ledger) if args.ledger else ledger_path(repos, host, month)
+
+    if getattr(args, "all", False):
+        rows = machines(repos, month)
+        if args.json:
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+        else:
+            print(f"各机月账 {month}（只读；不合并）")
+            for row in rows:
+                tail = row["latest"] or ("账本为空" if row["exists"] else "无账本")
+                print(f"  {row['host']:<22}{row['entries']:>3} 条 · {tail}")
+        return 0
+
+    if args.action == "status":
+        try:
+            st = status(repos, month=month, host=host, source=source, ledger=ledger)
+        except RuntimeError as exc:
+            print(f"[ENV] 扫描会话记忆失败：{exc}", file=sys.stderr)
+            return 2
+        _print_status(st, as_json=args.json)
+        # 落后即 exit 1：给「无人值守的提醒」留一个可判的出口，不靠人记得看。
+        return 0 if st["ok"] else 1
+
+    if not (repos / "allin" / "docs" / "事实源" / "机器" / host).is_dir():
+        print(f"[ENV] 本机分区不存在：docs/事实源/机器/{host}/（先建分区，工具不代建）",
+              file=sys.stderr)
+        return 2
+    try:
+        data = _scan(repos, month, host, source, ledger)
+    except RuntimeError as exc:
+        print(f"[ENV] 扫描会话记忆失败：{exc}", file=sys.stderr)
+        return 2
+    todo = plan(data.get("days", []), covered_dates(ledger),
+                _dt.date.today().isoformat(), include_today=args.today)[: max(0, args.max)]
+    if not todo:
+        print(f"ledger: 无待落账（{month} 已入账 {len(covered_dates(ledger))} 天）")
+        return 0
+    # 陈旧的日子只留存根（1 条 + 证据）：一个月后回看，需要的是一行「那天在做什么」，
+    # 不是四条被截断的细节。近 7 天的才展开——那时细节还有用（同 LOG.md 的「短条目」纪律）。
+    today = _dt.date.today()
+    blocks = [render_day(day, host,
+                         limit=4 if (today - _dt.date.fromisoformat(day["date"])).days <= 7 else 1)
+              for day in todo]
+    if args.dry_run:
+        print(f"ledger: 将追加 {len(blocks)} 天（{todo[0]['date']} … {todo[-1]['date']}）"
+              f" → {ledger}\n")
+        print("\n\n".join(blocks))
+        return 0
+    written = append_entries(ledger, host, month, blocks)
+    span = f"{todo[0]['date']} … {todo[-1]['date']}" if written else "-"
+    print(f"ledger: 追加 {written} 天（{span}）→ {ledger}")
+    if written and args.commit:
+        print("  " + _commit(repos, ledger, written, host))
+    return 0

@@ -1,0 +1,93 @@
+"""本机月账落账的锁测（2026-11-29）。
+
+三条必须钉住，否则「月账及时落地」会退化成「看起来写了」：
+
+1. **幂等**：同一天跑十次也只落一条（否则定时任务每天把同一段抄一遍）；
+2. **只增不改**：追加后原有字节逐字不变（月账是事实源，不是工作稿）；
+3. **当天不结**：今天还在写，默认留到明天（`--today` 才强制）。
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from agent.ledger import append_entries, covered_dates, plan, render_day
+
+
+def _day(date: str, *, sections: int = 3, today_shift: int = 0) -> dict:
+    return {
+        "date": date,
+        "sections": [
+            {"title": f"{date} · 第 {i} 件事", "point": f"要点 {i}：" + "细节" * 20,
+             "files": [rf"C:\Users\psw\WorkBuddy\2026-11-29-05-38-55\.workbuddy\memory\{date}.md"],
+             "late_entry": False, "clock_suspect": False}
+            for i in range(1, sections + 1)
+        ],
+        "commits": ["abcdef0123456789"],
+        "repos": ["agent"],
+        "late_entries": 0,
+        "clock_suspects": 0,
+    }
+
+
+def test_plan_skips_covered_and_today():
+    days = [_day("2026-11-01"), _day("2026-11-02"), _day("2026-11-03")]
+    todo = plan(days, covered={"2026-11-01"}, today="2026-11-03")
+    assert [d["date"] for d in todo] == ["2026-11-02"]
+
+
+def test_plan_include_today_when_forced():
+    days = [_day("2026-11-03")]
+    assert plan(days, covered=set(), today="2026-11-03") == []
+    assert [d["date"] for d in plan(days, covered=set(), today="2026-11-03",
+                                   include_today=True)] == ["2026-11-03"]
+
+
+def test_render_day_is_short_and_traceable():
+    text = render_day(_day("2026-11-03", sections=6), "MACHINE-A", limit=2)
+    assert text.startswith("## 2026-11-03 · ")
+    assert "（@MACHINE-A）" in text
+    # 只展开前 2 条，剩余没被丢掉，而是如实说「另 4 条」
+    assert text.count("\n- ") == 3          # 2 条要点 + 1 行「另 N 条」
+    assert "另 4 条" in text
+    assert "**证据**：" in text
+    assert "append-only" in text             # 出处可追
+
+
+def test_render_day_truncates_long_lines():
+    text = render_day(_day("2026-11-03", sections=1), "M", limit=1)
+    for line in text.splitlines():
+        assert len(line) <= 130, line
+
+
+def test_append_is_idempotent_and_prefix_untouched(tmp_path: Path):
+    ledger = tmp_path / "2026-11.md"
+    ledger.write_text("# 旧月账\n\n## 2026-11-01 · 手工条目\n\n原文不可改。\n",
+                      encoding="utf-8")
+    before = ledger.read_text(encoding="utf-8")
+
+    blocks = [render_day(_day("2026-11-02"), "M"), render_day(_day("2026-11-03"), "M")]
+    assert append_entries(ledger, "M", "2026-11", blocks) == 2
+    assert append_entries(ledger, "M", "2026-11", blocks) == 0   # 第二次一条不写
+
+    after = ledger.read_text(encoding="utf-8")
+    assert after.startswith(before.rstrip("\n"))                  # 只增不改
+    assert covered_dates(ledger) == {"2026-11-01", "2026-11-02", "2026-11-03"}
+    assert after.count("## 2026-11-02") == 1                      # 没有重复条目
+
+
+def test_append_creates_header_only_for_new_file(tmp_path: Path):
+    ledger = tmp_path / "2026-11.md"
+    append_entries(ledger, "MACHINE-B", "2026-11", [render_day(_day("2026-11-05"), "MACHINE-B")])
+    text = ledger.read_text(encoding="utf-8")
+    assert text.startswith("# MACHINE-B 月账 · 2026-11")
+    assert "不跨机合并" in text
+    assert covered_dates(ledger) == {"2026-11-05"}
+
+
+def test_append_follows_existing_line_endings(tmp_path: Path):
+    """Windows 上原文件常是 CRLF；混写会让整份文件出现两种行尾。"""
+    ledger = tmp_path / "2026-11.md"
+    ledger.write_bytes("# 旧\r\n\r\n## 2026-11-01 · 手工\r\n\r\n原文。\r\n".encode("utf-8"))
+    append_entries(ledger, "M", "2026-11", [render_day(_day("2026-11-02"), "M")])
+    data = ledger.read_bytes()
+    assert data.count(b"\r\n") == data.count(b"\n")   # 没有裸 LF

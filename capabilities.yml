@@ -83,6 +83,7 @@ groups:
       - { id: status,    args: ["status", "--help"],  what: "链条视图 order→run→flow→receipt" }
       - { id: doctor,    args: ["doctor", "--help"],  what: "各仓 venv 体检（委派 governance）" }
       - { id: capabilities, args: ["capabilities", "--help"], what: "能力目录：清单 + 逐条探活" }
+      - { id: ledger,    args: ["ledger", "--help"],  what: "本机月账：status 看差 / tick 按日追加（幂等）" }
 
   - id: allin
     repo: allin
