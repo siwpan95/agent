@@ -109,7 +109,7 @@ def test_bare_section_ref_is_normalized():
     """
     from agent.ledger import _one_line
 
-    assert _one_line("先按 §8.9 拉取远端") == "先按 第 8.9 节拉取远端"
+    assert _one_line("先按 §8.9 拉取远端") == "先按 第 8.9 节 拉取远端"
     assert "第 8.9 节" in _one_line("工作区规范.md §8.9 拉取远端 3 提交"[:50] + " " + "细节" * 60, 40)
     assert "§" not in _one_line("见 §3.5 与 §12 两处" * 30, 60)
 
