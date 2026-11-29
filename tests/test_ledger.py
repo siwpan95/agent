@@ -102,6 +102,25 @@ def test_automation_prompt_is_self_contained(tmp_path: Path):
         assert token in prompt
 
 
+def test_commit_survives_non_utf8_hook_output(tmp_path: Path, monkeypatch):
+    """pre-commit 的 PowerShell 步骤会吐 GBK；解码失败不能把提交结果吞掉。
+
+    本机实测 0xb2 让 text=True 的读取线程抛 UnicodeDecodeError，
+    于是「账写了、提交没做」，自动化每天留一堆脏工作区。
+    """
+    import subprocess
+    from agent.ledger import _commit
+
+    def fake_run(cmd, **kw):
+        assert kw.get("errors") == "replace", "subprocess 必须容错解码 hook 输出"
+        return subprocess.CompletedProcess(cmd, 0, stdout=b"ok", stderr=b"\xb2 bad")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    repos = tmp_path
+    ledger = repos / "allin" / "docs" / "事实源" / "机器" / "M" / "月账" / "2026-11.md"
+    assert _commit(repos, ledger, 1, "M") == "已本地提交（未推送）"
+
+
 def test_flow_reports_env_error_when_script_missing(tmp_path: Path):
     from agent.flow import run
 

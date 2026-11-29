@@ -230,13 +230,17 @@ def _commit(repos: Path, ledger: Path, count: int, host: str) -> str:
         rel = ledger.relative_to(allin).as_posix()
     except ValueError:
         return "跳过提交：月账不在 allin 仓内"
+    # pre-commit 的 PowerShell 步骤会吐 GBK 字节（本机实测 0xb2）；text=True 默认
+    # 严格 UTF-8 解码会在读取线程里抛 UnicodeDecodeError，把提交结果整个吞掉——
+    # 账落了、提交没落，自动化每天留一堆未提交改动。errors="replace" 只影响
+    # 我们展示的日志摘要，不影响 git 自身的退出码与提交行为。
     subprocess.run(["git", "-C", str(allin), "add", "--", rel], check=False,
-                   capture_output=True, text=True)
+                   capture_output=True, text=True, errors="replace")
     msg = (f"chore(ledger): 本机月账落账 {count} 天（agent ledger tick）\n\n"
            f"自会话记忆按日追加（append-only、幂等）；未改任何既有条目。\n\n"
            f"Machine: {host}\n")
     proc = subprocess.run(["git", "-C", str(allin), "commit", "-m", msg],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, errors="replace")
     if proc.returncode != 0:
         return "提交未完成（钩子或冲突）：" + (proc.stderr or proc.stdout).strip()[:160]
     return "已本地提交（未推送）"
