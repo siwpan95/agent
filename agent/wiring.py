@@ -12,8 +12,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -64,7 +66,7 @@ EDGES = [
 
     # 未声明过的快照依赖：govrule 内嵌 governance 的门禁快照
     {"id": "govrule-governance-snapshot", "layer": "更新", "flow": "allin-governance→govrule", "from": "govrule", "to": "allin-governance",
-     "kind": "snapshot", "assert": "version",
+     "kind": "snapshot", "assert": "snapshot",
      "via": "govrule/tools/gate/governance/GENERATED.json",
      "target": "allin-governance/VERSION",
      "why": "门禁快照随公共核升版（生产带动更新）"},
@@ -174,19 +176,67 @@ def _check_artifact(repos: Path, edge: dict) -> tuple[bool | None, str]:
         return False, f"目标不存在：{edge['target']}"
     return None, f"通道存在（{edge['via']} → {edge['target']}），交付由人转述"
 
-def _check_version(repos: Path, edge: dict) -> tuple[bool, str]:
+def _sha(raw: bytes) -> str:
+    return "sha256:" + hashlib.sha256(raw).hexdigest()
+
+
+def _sha_eol_agnostic(raw: bytes) -> str:
+    """CRLF/LF 归一后再算——checkout 的 EOL 策略不该让完整性判据变红。"""
+    return _sha(raw.replace(bytes((13, 10)), bytes((10,))))
+
+
+def _ver_tuple(text: str) -> tuple:
+    return tuple(int(x) if x.isdigit() else x for x in re.split(r"[.\-+]", text.strip()))
+
+
+def _check_snapshot(repos: Path, edge: dict) -> tuple[bool | None, str]:
+    """快照边：**先验完整性，再比版本关系**。
+
+    两件事要分开（供应商清单的通行做法：manifest 只做正向强制，等于没人验「声称是否为真」）：
+
+    * **完整性**（fail）：清单里每个文件的 sha256 必须对得上。手改过、拷了一半、
+      EOL 被工具改写——都在这层露出来。容许 CRLF/LF 归一，不容许内容不同。
+    * **版本关系**（gap，不是 fail）：快照落后上游是**发版后的正常状态**，只说明
+      「还没跟版」，不说明判据坏了。旧实现在这里判红，于是每次发版都假红一次。
+      —— 快照比上游还新才是异常（环境不对），那种才 fail。
+    """
     gen = repos / edge["via"]
     ver = repos / edge["target"]
     if not gen.is_file() or not ver.is_file():
         return False, "缺快照或上游版本文件"
     try:
-        snap = json.loads(gen.read_text(encoding="utf-8")).get("version", "")
+        data = json.loads(gen.read_text(encoding="utf-8"))
     except Exception:                                   # noqa: BLE001
         return False, "GENERATED.json 不可解析"
-    up = ver.read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    snap = str(data.get("version") or "")
     if not snap:
         return False, "快照未记版本"
-    return snap == up, f"snapshot {snap} vs upstream {up}"
+
+    files = data.get("files") or {}
+    root = gen.parents[3] if len(gen.parents) > 3 else gen.parent
+    bad: list[str] = []
+    for rel, expect in files.items():
+        path = root / rel
+        if not path.is_file():
+            bad.append(f"{rel}（缺失）")
+        else:
+            raw = path.read_bytes()
+            if _sha(raw) != expect and _sha_eol_agnostic(raw) != expect:
+                bad.append(rel)
+                bad.append(rel)
+        if len(bad) >= 3:
+            break
+    if bad:
+        return False, (f"快照与其清单不符（{len(bad)} 处，如 {bad[0]}）"
+                       "—— 被手改过或只拷了一半；重跑 init --force")
+
+    up = ver.read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    if snap == up:
+        return True, f"snapshot {snap}（{len(files)} 文件哈希一致）"
+    if _ver_tuple(snap) < _ver_tuple(up):
+        return None, (f"快照 {snap} 落后上游 {up} —— 发版后的正常状态；"
+                      "要跟版：allin-governance init --force govrule")
+    return False, f"快照 {snap} 比上游 {up} 新 —— 源码落后于快照，环境不对"
 
 
 def check(repos_root: Path) -> dict:
@@ -208,8 +258,8 @@ def check(repos_root: Path) -> dict:
                 ok, detail = _check_config(repos_root, e)
             elif e["assert"] == "artifact":
                 ok, detail = _check_artifact(repos_root, e)
-            elif e["assert"] == "version":
-                ok, detail = _check_version(repos_root, e)
+            elif e["assert"] == "snapshot":
+                ok, detail = _check_snapshot(repos_root, e)
         except Exception as exc:                        # noqa: BLE001
             ok, detail = False, f"检查异常：{exc}"
         status = "ok" if ok else ("gap" if ok is None else "fail")
