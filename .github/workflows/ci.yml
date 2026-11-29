@@ -34,6 +34,10 @@ jobs:
           python -m pip install pytest
       - name: Unit tests
         run: python -m pytest -q
+      - name: Guide is fresh (HTML 与源一致、链接不断)
+        # 指南是「入口」，过期等于指错路。这里只验产物与源一致、内部链接可达，
+        # 不跑 run（那条要四仓并排，属于 `agent guide run --full`）。
+        run: python -m agent guide check
       - name: Capability catalog is alive
         # 登记了但跑不通 = 假登记；这条在本地是手跑，在 CI 里是每次 push 都跑。
         run: python -m agent capabilities --check --group agent   # 跨仓能力要四仓并排，CI 里只验本仓

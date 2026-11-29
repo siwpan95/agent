@@ -70,6 +70,12 @@ def main(argv: list[str] | None = None) -> int:
     fl.add_argument("--no-fetch", action="store_true", help="跳过 git fetch（离线）")
     fl.add_argument("--with-platform", action="store_true", help="门禁额外跑 platform check/test/harness")
     fl.add_argument("--json", action="store_true")
+    gd = sub.add_parser("guide", help="新人指南：构建 / 校验 / 跑命令（docs/guide）")
+    gd.add_argument("action", nargs="?", default="check",
+                    choices=["build", "check", "run", "versions"])
+    gd.add_argument("--full", action="store_true", help="run 时包含慢命令")
+    gd.add_argument("--scope", choices=["repo", "cleanroom"], default="repo",
+                    help="run 时读哪一册：repo=开发册，cleanroom=使用册")
     args = ap.parse_args(argv)
 
     if not args.cmd:
@@ -106,6 +112,12 @@ def main(argv: list[str] | None = None) -> int:
                           (["--ca-review-days", str(args.ca_review_days)]
                            if args.ca_review_days else []) +
                           (["--legacy"] if getattr(args, "legacy", False) else []))
+
+    if args.cmd == "guide":
+        from . import guide as guide_mod
+        return guide_mod.main([args.action]
+                              + (["--full"] if args.full else [])
+                              + ["--scope", args.scope])
 
     if args.cmd == "wiring":
         from .wiring import main as wiring_main

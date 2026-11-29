@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>使用册 · 30 分钟把你的仓管起来</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="dot"></span>四仓治理 · 新人指南</div>
+  <nav class="nav">
+    <a href="index.html">入口</a>
+    <a href="use.html" aria-current="page">我要用它</a>
+    <a href="dev.html">我要改它</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <aside class="toc">
+    <h4>使用册</h4>
+    <ol>
+      <li><a href="#goal">你会得到什么</a></li>
+      <li><a href="#s1">1 · 确认三件工具</a></li>
+      <li><a href="#s2">2 · 装内核</a></li>
+      <li><a href="#s3">3 · 让仓认识治理</a></li>
+      <li><a href="#s4">4 · 跑第一次门禁</a></li>
+      <li><a href="#s5">5 · 提交</a></li>
+      <li><a href="#s6">6 · 纳入第二个仓</a></li>
+      <li><a href="#daily">日常三条命令</a></li>
+      <li><a href="#stuck">卡住了</a></li>
+      <li><a href="#terms">你不需要懂什么</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <div class="kicker">使用册 · 三仓形态</div>
+      <h1>30 分钟，让你的仓有一套管得住的规矩</h1>
+      <p class="lead">跟着做就行。每一步都告诉你<b>会看到什么</b>；看到的和这里不一样，就停下看那个框。</p>
+      <p><span class="pill">约 30 分钟</span> <span class="pill gray">不需要读源码</span> <span class="pill gray">只往你的仓里加文件，不改你的代码</span></p>
+    </div>
+
+    <div class="note">
+      这份册子里只有三个角色：<b>内核</b>（跑门禁的那个包）、<b>你的仓</b>、<b>判据引擎</b>（内核背后判对错的东西）。
+      它们各自叫什么名字、内部怎么实现，<b>你不需要知道</b>。想知道再看 <a href="#terms">最后一节</a>。
+    </div>
+
+    <h2 id="goal">你会得到什么</h2>
+    <p>做完这五步，你的仓会多出这些能力，而且都是<b>你敲一条命令就能验</b>的：</p>
+    <table>
+      <thead><tr><th>能力</th><th>具体是什么</th></tr></thead>
+      <tbody>
+        <tr><td>写死路径会被抓</td><td>源码里出现 <code>D:\...</code> 这种只有你这台机器能用的路径 → 判红并给出行号</td></tr>
+        <tr><td>密钥进不了库</td><td>token、私钥被提交 → 判红；合成样本可以行内标注放行</td></tr>
+        <tr><td>文档不断链</td><td>Markdown 里链到不存在的文件 → 判红</td></tr>
+        <tr><td>存量老债不挡路</td><td>接入老仓时，现有问题一次性冻结成基线，<b>新债才拦</b></td></tr>
+        <tr><td>多个仓一处管</td><td>隔壁的仓登记进来，一条命令一起判</td></tr>
+      </tbody>
+    </table>
+    <p class="muted small">这些规矩是<b>默认给你的</b>，不用你写。以后想加，看 <a href="dev.html">开发册</a>。</p>
+
+    <section class="step" id="s1">
+      <div class="step-head"><span class="num">1</span><h2>确认三件工具</h2><span class="pill gray">2 分钟</span></div>
+      <p class="step-goal">目标：确认你机器上三样东西都够新。版本不够会在第 3 步以很奇怪的方式失败，先在这里挡掉。</p>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="Python 3.">python --version</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到 <b>Python 3.11</b> 或更高：</div>
+      <pre class="out">Python 3.13.14</pre>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="v22.">node --version</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到 <b>v22.18</b> 或更高：</div>
+      <pre class="out">v22.22.2</pre>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="git version 2.">git --version</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到 <b>git version 2.x</b>：</div>
+      <pre class="out">git version 2.55.0.windows.3</pre>
+
+      <details>
+        <summary>版本不够 / 提示「不是内部或外部命令」</summary>
+        <p><b>Python 低于 3.11</b>：门禁用了新语法，装不上。去 python.org 装 3.12 或 3.13。</p>
+        <p><b>Node 低于 22.18</b>：门禁的聚合入口是一个 <code>.ts</code> 脚本，靠 Node 直接跑。
+          低于这个版本会报「不支持的特性」，不是你的错。</p>
+        <p><b>命令找不到</b>：装完要<b>重开一个终端</b>，PATH 才会生效。Windows 上尤其容易忘。</p>
+      </details>
+    </section>
+
+    <section class="step" id="s2">
+      <div class="step-head"><span class="num">2</span><h2>装内核</h2><span class="pill gray">3 分钟</span></div>
+      <p class="step-goal">目标：让 <code>allin-governance</code> 这个命令在你的 Python 里可用。装一次，全机可用。</p>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="Successfully installed">python -m pip install allin-governance</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到最后一行类似（版本号可能更新）：</div>
+      <pre class="out">Successfully installed allin-governance-2.5.20</pre>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="allin-governance 2.">python -m allin_governance --version</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到：</div>
+      <pre class="out">allin-governance 2.5.20</pre>
+
+      <div class="note">
+        <b>它不会常驻、不联网、不后台跑。</b>只有你敲命令时它才存在，跑完就退出。
+        所以「装了它会不会拖慢我的机器」——不会。
+      </div>
+
+      <details>
+        <summary>想装到项目自己的虚拟环境里</summary>
+        <p>先激活你的 venv（<code>.venv\Scripts\activate</code> 或 <code>source .venv/bin/activate</code>），再跑上面那条
+          <code>pip install</code>。装完 <code>python -m allin_governance</code> 就只有这个项目能用——
+          这是更干净的做法，推荐。</p>
+        <p><b>不要</b>把它装进别的项目的环境里。每个仓一个环境，版本才对得上。</p>
+      </details>
+    </section>
+
+    <section class="step" id="s3">
+      <div class="step-head"><span class="num">3</span><h2>让你的仓认识治理</h2><span class="pill gray">5 分钟</span></div>
+      <p class="step-goal">目标：在你的仓里生成门禁骨架。它<b>只新增文件</b>，不动你现有的代码。</p>
+
+      <p>先进到你的仓根目录（能看到 <code>.git</code> 的那一层），然后<b>先看计划，再落盘</b>：</p>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="--dry-run">python -m allin_governance init . --brownfield --dry-run</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到一份计划，注意两个数字（<b>新建 47</b>、<b>覆盖 0</b>）：</div>
+      <pre class="out">allin-governance init -&gt; ...\your-repo
+  （--dry-run：只算不落盘，以下为计划）
+  新建 47；保留 1；覆盖 0
+    新建  tools/gate/governance/run.ts
+    新建  tools/gate/governance/package.json
+    ...</pre>
+
+      <div class="warn">
+        <b>「覆盖」必须是 0。</b>如果不是 0，说明你以前接过一次，先停下看清楚会被覆盖的是哪些文件。
+        <code>docs/</code> 下的 <code>README/LICENSE</code> 永不被覆盖，其余骨架文件会。
+      </div>
+
+      <p>计划没问题，去掉 <code>--dry-run</code> 真跑：</p>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="下一步">python -m allin_governance init . --brownfield</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">跑完它会自己打印「下一步」，并以 <b>13 道门禁 ok</b> 结尾：</div>
+      <pre class="out">  g20_facts             ok       ...baseline written with 0 finding(s)
+
+下一步：
+  cd ...\your-repo
+  npm run check:governance                                      # 需要 Node &gt;= 22.18
+  python tools/gate/governance/gates/g00_meta.py --selfcheck   # 单道自证，不需要 Node</pre>
+
+      <div class="note">
+        <b><code>--brownfield</code> 是给老仓用的。</b>它把你现有的问题一次性写进基线（冻结），
+        以后只有<b>新出现</b>的问题才判红。空仓可以不加这个参数。
+      </div>
+
+      <details>
+        <summary>它到底往我的仓里写了什么</summary>
+        <ul>
+          <li><code>tools/gate/governance/</code>：门禁本体（脚本 + 基线 + 规则说明），约 45 个文件；</li>
+          <li><code>workspace.json</code>：工作区成员清单，现在空着；</li>
+          <li><code>package.json</code>：加两条 npm 脚本 <code>check:governance</code> / <code>check:projects</code>；</li>
+          <li><code>docs/</code> 四分类目录、<code>.gitignore</code>、<code>LICENSE</code>（缺的话）。</li>
+        </ul>
+        <p>它<b>不会</b>碰你的 <code>src/</code>、<code>tests/</code>，也不会改你已有的 <code>package.json</code> 脚本（只加自己的）。</p>
+      </details>
+    </section>
+
+    <section class="step" id="s4">
+      <div class="step-head"><span class="num">4</span><h2>跑第一次门禁</h2><span class="pill gray">5 分钟 + 40 秒</span></div>
+      <p class="step-goal">目标：亲眼看见它判一次。第一次大概率不会全绿——这一节就是教你怎么看红。</p>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="gate(s)" data-slow="1">npm run check:governance</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">全绿时你会看到最后一行：</div>
+      <pre class="out">governance: 14/14 gate(s) clean</pre>
+      <div class="out-label">如果是红的，长这样（<b>括号里这道是例子</b>）：</div>
+      <pre class="out">governance: 13/14 gate(s) clean; failed: g03-credentials
+governance: remediation g03-credentials: 真密钥→立即作废并换新…</pre>
+
+      <h3>红了怎么读（三步，别跳）</h3>
+      <table>
+        <thead><tr><th>步</th><th>做什么</th><th>为什么</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>看末尾 <code>failed:</code> 后面是哪几道</td><td>只知道「红了」没用，要知道「哪道红」</td></tr>
+          <tr><td>2</td><td><b>单独跑那一道具名脚本</b>，看明细</td><td>聚合输出只有 exit code，明细在单道脚本里</td></tr>
+          <tr><td>3</td><td>按明细里的 <code>remediation</code> 改</td><td>每道门禁都自带「下一步该做什么」</td></tr>
+        </tbody>
+      </table>
+
+      <p>第 2 步具体长这样（以凭据那道为例）：</p>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="BLOCK">python tools/gate/governance/gates/g03_credentials.py</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到每一条命中的文件、行号和类别：</div>
+      <pre class="out">governance: no credentials in tracked content…: scanned 24 file(s); blocking 213; …
+  BLOCK weird-corpus.go:37: machine-plaintext-private-key: -----BEGIN PRIVATE KEY-----
+  ...</pre>
+
+      <h3>红的三种来源，先分清再动手</h3>
+      <div class="card">
+        <p><b>A · 你的仓里真有东西该改</b><br>
+          明细里的路径是<b>你仓内的相对路径</b>（如 <code>src/config.py:12</code>）。
+          → 按 remediation 改，改完重跑。</p>
+      </div>
+      <div class="card">
+        <p><b>B · 红在「你的机器」而不是「你的仓」</b><br>
+          有些判据会顺手扫你<b>仓外</b>的明文密钥（<code>C:\Users\你\...</code> 这种散文件）。
+          新人第一次最容易撞这个：明明仓是干净的，却报几百条。<br>
+          分辨方法——加一个开关再跑一遍：</p>
+        <div class="cmd">
+          <pre data-run="cleanroom" data-expect="blocking 0">python tools/gate/governance/gates/g03_credentials.py --no-machine-plaintext</pre>
+          <button class="copy">复制</button>
+        </div>
+        <p class="small">这条如果干净，说明红全在仓外。<b>不是你的仓的问题</b>：把仓放到干净目录（别放在一堆解压文件中间），
+          或按提示清理那些明文文件。这条判据的设计意图是「你的机器上有没有裸露的密钥」，属于机器卫生，不属于仓的纪律。</p>
+      </div>
+      <div class="card">
+        <p><b>C · 存量老债（只有在没加 <code>--brownfield</code> 时才会遇到）</b><br>
+          空仓模式会把所有现有问题当新债。老仓请重跑 <code>init . --brownfield</code> 冻结存量。</p>
+      </div>
+
+      <div class="ok">
+        <b>到这里，你的仓已经被管起来了。</b>下面两步是把它接进日常。
+      </div>
+    </section>
+
+    <section class="step" id="s5">
+      <div class="step-head"><span class="num">5</span><h2>提交</h2><span class="pill gray">1 分钟</span></div>
+      <p class="step-goal">目标：把骨架提交进你的历史，别人 clone 下来就能用。</p>
+      <p><code>init</code> 已经把新文件放进暂存区了，直接提交：</p>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="files changed">git commit -m "chore: 接入治理骨架（门禁 + 文档四分类）"</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到 47 个文件进了这次提交：</div>
+      <pre class="out">[master 6ce856f] chore: 接入治理骨架（门禁 + 文档四分类）
+ 47 files changed, 4200 insertions(+)</pre>
+
+      <div class="warn">
+        <b><code>init</code> 不会给你装提交钩子。</b>所以「提交时自动跑门禁」这件事，目前要你自己加。
+        想让每次提交都拦一遍（推荐，30 秒）：
+      </div>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="pre-commit">printf '#!/bin/sh\nnpm run --silent check\n' &gt; .git/hooks/pre-commit &amp;&amp; chmod +x .git/hooks/pre-commit</pre>
+        <button class="copy">复制</button>
+      </div>
+      <p class="small muted">装好后每次 <code>git commit</code> 前都会跑一遍 <code>npm run check</code>（约 40 秒）。
+        它红了就提交不了——这是设计意图，别用 <code>--no-verify</code> 绕。</p>
+    </section>
+
+    <section class="step" id="s6">
+      <div class="step-head"><span class="num">6</span><h2>把第二个仓也纳进来</h2><span class="pill gray">可选 · 3 分钟</span></div>
+      <p class="step-goal">目标：一条命令管住并排的好几个仓，而不是每个仓各敲一遍。</p>
+      <p>在<b>主仓</b>（你想当作「总管」的那个）里，登记隔壁的仓：</p>
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="registered">python tools/gate/governance/projects.py add ../another-repo --name another-repo</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到：</div>
+      <pre class="out">registered: another-repo -&gt; ../another-repo</pre>
+
+      <div class="cmd">
+        <pre data-run="cleanroom" data-expect="projects: clean">npm run check:projects</pre>
+        <button class="copy">复制</button>
+      </div>
+      <div class="out-label">你会看到：</div>
+      <pre class="out">projects: clean（1 个成员）</pre>
+
+      <div class="note">
+        成员仓自己也要接一次治理（对它跑一遍第 3 步），否则 <code>check:projects</code> 会报「登记了但没有门禁」。
+        这是刻意的：登记只声明「它归我管」，不代替它自己被检查。
+      </div>
+    </section>
+
+    <h2 id="daily">日常三条命令</h2>
+    <table>
+      <thead><tr><th>什么时候</th><th>敲什么</th><th>看什么</th></tr></thead>
+      <tbody>
+        <tr><td>改完代码，提交前</td><td><code>npm run check</code></td><td>最后一行 <code>gate(s) clean</code></td></tr>
+        <tr><td>只想看某一类问题</td><td><code>python tools/gate/governance/gates/g03_credentials.py</code></td><td>明细里的 <code>BLOCK</code> 行（哪文件哪行）</td></tr>
+        <tr><td>新加了仓 / 挪了目录</td><td><code>npm run check:projects</code></td><td><code>projects: clean（N 个成员）</code></td></tr>
+      </tbody>
+    </table>
+    <p class="muted small">门禁是<b>幂等</b>的：跑一百次结果一样，不改你的文件。放心重复跑。</p>
+
+    <h2 id="stuck">卡住了</h2>
+    <table>
+      <thead><tr><th>现象</th><th>先看这里</th></tr></thead>
+      <tbody>
+        <tr><td><code>npm run check</code> 报「缺少 package.json 脚本」</td><td>你在<b>子目录</b>里跑。回到仓根（有 <code>package.json</code> 那一层）</td></tr>
+        <tr><td>门禁红了几百条，路径看着都不认识</td><td>第 4 步的 <b>B 类</b>：加 <code>--no-machine-plaintext</code> 复核，那是机器卫生不是你的仓</td></tr>
+        <tr><td>改了文件，重跑还是同样的红</td><td>判据扫的是<b>暂存区</b>。先 <code>git add -A</code> 再跑</td></tr>
+        <tr><td>说某道门禁「SKIPPED (not a pass)」</td><td>不是通过，是<b>没有判定对象</b>（比如没有机器事实目录）。不影响你的仓</td></tr>
+        <tr><td>想知道这条规矩为什么存在</td><td><code>tools/gate/governance/RULES.md</code>，每道一页，写了「它抓什么 / 为什么 / 怎么改」</td></tr>
+        <tr><td>想加一条自己的规矩</td><td>这已经超出「用」的范围了，去 <a href="dev.html">开发册</a></td></tr>
+        <tr><td><code>init</code> 报「目标目录不是 git 仓」</td><td>先 <code>git init</code>。门禁需要工作树才能判</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="terms">你不需要懂什么</h2>
+    <p>这一节是「防迷路」用的：下面这些词你会在输出里看到，但<b>现在不用懂</b>。</p>
+    <table>
+      <thead><tr><th>词</th><th>一句话</th><th>什么时候才需要懂</th></tr></thead>
+      <tbody>
+        <tr><td><b>门禁</b> / gate</td><td>一条检查。红了=这条规矩被破了</td><td>现在就用得上，这就是全部概念</td></tr>
+        <tr><td><b>基线</b> / baseline</td><td>「已知的旧问题」清单，冻结它，只拦新增</td><td>想知道为什么老问题不拦你时</td></tr>
+        <tr><td><b>内核</b></td><td>你第 2 步装的那个包</td><td>升级它的时候</td></tr>
+        <tr><td><b>判据引擎</b></td><td>内核背后真正做判定的东西（<code>govrule</code>）</td><td>想改判定口径时——那是开发册的事</td></tr>
+        <tr><td><b>agent</b></td><td>总入口：把所有判据一把跑齐、把结果串成一条链</td><td>想一次管多个仓、或要看交付流水时</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>不用懂的东西（真的不用）：</b>20 道门禁分别叫什么、判据是用什么语言写的、
+      四个仓谁依赖谁、规则文件长什么样。这些是维护者的事，你只需要看红绿。
+    </div>
+
+    <div class="ok">
+      <b>你要改这套体系本身？</b>比如加一条判据、修一个门禁、发个版本——
+      去 <a href="dev.html">开发册</a>。它会告诉你四个仓的边界，以及一次改动的完整链路。
+    </div>
+  </main>
+</div>
+
+<footer>
+  本页由 <code>agent guide build</code> 从 <code>docs/guide/use.html.in</code> 生成（勿手改产物）。
+  agent 1.0.0 · 内核 2.5.20 · 判据引擎 1.31.11 ·
+  <a href="index.html">回入口</a> · <a href="dev.html">开发册</a>
+</footer>
+
+<script>
+document.querySelectorAll(".copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var code = btn.parentElement.querySelector("pre").innerText;
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = "已复制"; btn.classList.add("done");
+      setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>四仓治理 · 新人指南</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="dot"></span>四仓治理 · 新人指南</div>
+  <nav class="nav">
+    <a href="index.html" aria-current="page">入口</a>
+    <a href="use.html">我要用它</a>
+    <a href="dev.html">我要改它</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <aside class="toc">
+    <h4>这一页</h4>
+    <ol>
+      <li><a href="#pick">先选一条路</a></li>
+      <li><a href="#what">这套东西是什么</a></li>
+      <li><a href="#shape">两种形态</a></li>
+      <li><a href="#rules">三条铁规</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <div class="kicker">START HERE</div>
+      <h1>你只需要先回答一个问题</h1>
+      <p class="lead">你是想<b>用</b>这套东西管自己的项目，还是想<b>改</b>这套东西本身？</p>
+      <p class="muted small">两条路的入口、命令、要懂的东西都不一样。选错不会炸，但会绕远路。</p>
+    </div>
+
+    <h2 id="pick">先选一条路</h2>
+    <div class="choices">
+      <a class="choice" href="use.html">
+        <div class="t">我要用它</div>
+        <div class="d">我有一个自己的项目（Python 为主），想让它有一套自动跑的规矩：
+          不许写死盘符、不许把密钥提交进去、文档不许有死链。</div>
+        <div class="go">30 分钟 · 三步 · 不需要懂原理 →</div>
+      </a>
+      <a class="choice" href="dev.html">
+        <div class="t">我要改它</div>
+        <div class="d">我要动这四个仓里的代码或判据：加一条规则、修一个门禁、
+          改 agent 的编排，或者发一个版本。</div>
+        <div class="go">需要看四仓边界 · 有完整改动示例 →</div>
+      </a>
+      <a class="choice" href="use.html#stuck">
+        <div class="t">我卡住了</div>
+        <div class="d">门禁红了看不懂、装不上、命令没反应、不知道该改哪份文件。</div>
+        <div class="go">按症状查 →</div>
+      </a>
+    </div>
+
+    <h2 id="what">这套东西是什么</h2>
+    <p>一句话：<b>它是一组「会自动判红」的检查，加一套把检查结果记下来的账。</b></p>
+    <p>你在自己的仓里敲一条命令，几十秒后它告诉你：这个仓现在有哪几条规矩被破了，
+       每条破在第几个文件的第几行，以及该改哪里。它不联网、不上传、不改你的业务代码——
+       只往你的仓里加一个 <code>tools/gate/</code> 目录和一份 <code>workspace.json</code>。</p>
+    <div class="note">
+      <b>它不会替你写代码，也不会替你决定什么算对。</b>
+      它只负责两件事：把「你们约好的规矩」变成能跑的检查；把「谁在什么时候验过什么」记成可复核的流水。
+    </div>
+
+    <h2 id="shape">两种形态（这是最容易迷路的地方）</h2>
+    <p>同一套东西，<b>用</b>的时候是三个仓，<b>开发</b>的时候是四个仓。差别只有一个：那个公共核在不在台面上。</p>
+
+    <div class="card">
+      <h3 style="margin-top:0">使用形态 · 三仓</h3>
+      <table>
+        <thead><tr><th>仓</th><th>在你这里的角色</th><th>你需要知道多少</th></tr></thead>
+        <tbody>
+          <tr><td><code>agent</code></td><td>总入口：一条命令跑齐所有判据，出问题能说清在哪一环</td><td>会用 <code>agent check</code> 就够</td></tr>
+          <tr><td><code>allin</code></td><td>内核 + 账本：门禁本体在它里面（<code>allin-governance</code> 以它的内核形式出现，不单独存在），月账、机器事实也归它</td><td>知道 <code>npm run check</code> 是它给的就够</td></tr>
+          <tr><td><code>govrule</code></td><td>判据引擎：把规矩翻译成判定，供 <code>agent</code> 调用</td><td>知道它存在、在跑，就够——<b>不用读规则文件</b></td></tr>
+        </tbody>
+      </table>
+      <p class="small muted">使用册只讲这三个仓，一个字都不提 <code>allin-governance</code> 的内部——
+        因为你在使用形态里根本见不到它。</p>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">开发形态 · 四仓</h3>
+      <p>要把公共核拿出来单独改（加判据、改判定口径、发版），它才成为第四个仓：
+        <code>agent</code> · <code>allin</code> · <code>allin-governance</code> · <code>govrule</code>。</p>
+      <p class="small muted">开发册讲四仓边界、改动链路、发版顺序。它假设你已经在用形态里跑通过一次。</p>
+    </div>
+
+    <h2 id="rules">三条铁规（两条路都适用）</h2>
+    <table>
+      <thead><tr><th>规矩</th><th>为什么</th></tr></thead>
+      <tbody>
+        <tr><td><b>不跨仓装包</b></td><td>每个仓有自己的虚拟环境。把 A 仓的包装进 B 仓的环境，版本一对不上，判据跑出来的结论就没人说得清是哪一版。<span class="muted">（调用别仓能力要用它的解释器，不是把包搬过来。）</span></td></tr>
+        <tr><td><b>红就是红，别 <code>--no-verify</code></b></td><td>跳过钩子等于把红色改成看不见。真觉得判据错了，改判据并记账；不要绕过。</td></tr>
+        <tr><td><b>先看再落</b></td><td>所有会写盘的操作都有 <code>--dry-run</code> 或 <code>--check</code>。先跑那个，看清楚要改什么，再真跑。</td></tr>
+      </tbody>
+    </table>
+
+    <div class="ok">
+      <b>读完了。</b>现在去 <a href="use.html">使用册</a>，或者 <a href="dev.html">开发册</a>。
+      两册都在页脚写了版本号；如果你看到的版本和 <code>agent guide versions</code> 输出不一致，说明这份 HTML 该重建了。
+    </div>
+  </main>
+</div>
+
+<footer>
+  本页由 <code>agent guide build</code> 从 <code>docs/guide/index.html.in</code> 生成（勿手改产物）。
+  agent 1.0.0 · 内核 2.5.20 · 判据引擎 1.31.11 ·
+  <a href="use.html">使用册</a> · <a href="dev.html">开发册</a>
+</footer>
+
+<script>
+document.querySelectorAll(".copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var code = btn.parentElement.querySelector("pre").innerText;
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = "已复制"; btn.classList.add("done");
+      setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>

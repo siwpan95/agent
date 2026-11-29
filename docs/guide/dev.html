@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>开发册 · 四仓怎么协同改</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="dot"></span>四仓治理 · 新人指南</div>
+  <nav class="nav">
+    <a href="index.html">入口</a>
+    <a href="use.html">我要用它</a>
+    <a href="dev.html" aria-current="page">我要改它</a>
+  </nav>
+</header>
+
+<div class="wrap">
+  <aside class="toc">
+    <h4>开发册</h4>
+    <ol>
+      <li><a href="#map">四仓地图</a></li>
+      <li><a href="#s1">1 · 环境</a></li>
+      <li><a href="#s2">2 · 边界</a></li>
+      <li><a href="#s3">3 · 一次改动</a></li>
+      <li><a href="#s4">4 · 判据自检</a></li>
+      <li><a href="#s5">5 · 发版</a></li>
+      <li><a href="#s6">6 · 记账与交接</a></li>
+      <li><a href="#pits">十个真坑</a></li>
+      <li><a href="#cmd">命令索引</a></li>
+    </ol>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <div class="kicker">开发册 · 四仓形态</div>
+      <h1>改这套东西之前，先知道自己在改谁的什么</h1>
+      <p class="lead">四仓不是四个功能模块，是<b>四种权力</b>。改错仓不会报错，只会让「谁说了算」变模糊——那才是最难查的 bug。</p>
+      <p><span class="pill">需要已在「用」的形态跑通过一次</span> <span class="pill gray">命令都会被真跑</span></p>
+    </div>
+
+    <h2 id="map">四仓地图</h2>
+    <table>
+      <thead><tr><th>仓</th><th>角色（契约原文）</th><th>拥有</th><th>禁止</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>agent</code></td>
+          <td>总入口（需求发起、装配、门禁编排）</td>
+          <td>需求与装配 / 知识库索引 / 接线自检 / 交接</td>
+          <td>判据解释 / 机器事实 / 能力实现</td>
+        </tr>
+        <tr>
+          <td><code>allin</code></td>
+          <td>各机事实源的持有者（分区、月账、registry）</td>
+          <td>各机事实源 / 项目登记观测态 / 消费方契约</td>
+          <td>会话总控 / 判据 DSL / 通用扫描能力实现</td>
+        </tr>
+        <tr>
+          <td><code>allin-governance</code></td>
+          <td>面向 allin 的能力层（scan / facts / 门禁）</td>
+          <td>通用发现与体检能力 / 门禁规则实现</td>
+          <td>机器事实 / 人工语义 / 会话总控</td>
+        </tr>
+        <tr>
+          <td><code>govrule</code></td>
+          <td>桥接层（判据 DSL / 审批 / 交付）</td>
+          <td>判据 DSL / 影子证据 / 发行版交付</td>
+          <td>会话总控 / 判据的执行实现 / 运行时事实状态</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="note">
+      <b>一句话记住边界：</b>事实在 <code>allin</code>，能力在 <code>governance</code>，
+      判据的<b>语言</b>在 <code>govrule</code>，编排在 <code>agent</code>。
+      「谁拥有」写在各仓根下的 <code>agent.contract.yml</code>，改边界要改契约，不是改注释。
+    </div>
+
+    <h2 id="s1">1 · 环境：四个仓并排，四套环境</h2>
+    <p class="step-goal">目标：一条命令能同时看到四个仓的真实状态。做不到就先别改代码。</p>
+
+    <p>目录约定：四个仓是<b>兄弟目录</b>（<code>repos/agent</code>、<code>repos/allin</code>、…）。
+      <code>agent</code> 靠这个布局找兄弟仓，放别处它就只能靠环境变量猜。</p>
+    <div class="cmd">
+      <pre data-run="repo" data-cwd="agent" data-expect="pass">python -m agent check</pre>
+      <button class="copy">复制</button>
+    </div>
+    <div class="out-label">你会看到四行 <b>pass</b>（每仓一次 <code>govrule run</code>）：</div>
+    <pre class="out">govrule 1.31.11  规则 ...\govrule\rules
+解释器 ...\govrule\.venv\Scripts\python.exe（cwd ...\govrule）
+仓                verdict   blocking  证据
+agent             pass      0         == ...\agent | 10 rule(s) | blocking 0 |
+allin             pass      0         == ...\allin | 10 rule(s) | blocking 0 |
+allin-governance  pass      0         == ...\allin-governance | 10 rule(s) |
+govrule           pass      0         == ...\govrule | 10 rule(s) | blocking 0 |</pre>
+
+    <div class="warn">
+      <b>不要跨仓装包。</b>每个仓有自己的 venv，<code>agent check</code> 用的是
+      <b>govrule 自己的 venv</b>（不是你的）。把 <code>govrule</code> 装进 <code>agent</code> 的环境
+      会得到「跑的是哪一版判据」说不清的结果——这属于严重错误，不是便利。
+    </div>
+
+    <details>
+      <summary>各仓自己的环境怎么备（一次性）</summary>
+      <table>
+        <thead><tr><th>仓</th><th>准备</th><th>验证</th></tr></thead>
+        <tbody>
+          <tr><td><code>agent</code></td><td>无依赖，直接用系统 Python 跑</td><td><code>python -m agent --help</code></td></tr>
+          <tr><td><code>allin</code></td><td><code>python -m venv .venv</code> + <code>pip install -r requirements-dev.txt</code></td><td><code>npm run check</code></td></tr>
+          <tr><td><code>allin-governance</code></td><td><code>python -m venv .venv</code> + <code>pip install -e ".[dev]"</code></td><td><code>python -m allin_governance --version</code></td></tr>
+          <tr><td><code>govrule</code></td><td><code>python -m venv .venv</code> + <code>pip install -e ".[dev]"</code></td><td><code>python -m govrule --version</code></td></tr>
+        </tbody>
+      </table>
+    </details>
+
+    <h2 id="s2">2 · 边界：改之前先问「这归谁」</h2>
+    <table>
+      <thead><tr><th>你想改的东西</th><th>归谁</th><th>别改在</th></tr></thead>
+      <tbody>
+        <tr><td>一条判据的<b>语义</b>（什么算违规）</td><td><code>govrule</code> 的 <code>rules/*.rule</code>（声明式）<br>+ <code>governance</code> 的 <code>gates/gXX.py</code>（参照实现）</td><td>两边都要改，只改一边 = 影子比对会红</td></tr>
+        <tr><td>某个仓<b>特有的</b>排除（历史存档、生成物）</td><td>那个仓自己的 <code>.govrule.yml</code></td><td>不要写进共享规则</td></tr>
+        <tr><td>「哪些仓归我管」</td><td><code>allin</code> 的 <code>workspace.json</code> / <code>registry</code></td><td>不要硬编码进脚本</td></tr>
+        <tr><td>编排顺序、跨仓校验、知识库</td><td><code>agent</code></td><td>不要塞进 <code>governance</code></td></tr>
+        <tr><td>机器事实（几台机、什么版本）</td><td><code>allin</code> 的 <code>docs/事实源/机器/</code></td><td>不要写进代码常量</td></tr>
+      </tbody>
+    </table>
+    <div class="note">
+      判断方法：<b>看契约的 <code>owns</code> / <code>forbids</code></b>。两者冲突时，<code>forbids</code> 优先——
+      「禁止」是踩过坑才写上去的。
+    </div>
+
+    <h2 id="s3">3 · 一次改动：五个动作，一个都不能省</h2>
+    <p class="step-goal">目标：知道一次改动从「想改」到「能交付」要过几道门。</p>
+    <table>
+      <thead><tr><th>#</th><th>动作</th><th>命令 / 产物</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>定位归属</td><td>按上一节的表；写不清就先别动手</td></tr>
+        <tr><td>2</td><td>改最小的一处</td><td>一处语义 = 一处改动。顺手重构会把「红的真因」埋掉</td></tr>
+        <tr><td>3</td><td>跑本仓判据</td><td><code>{py} -m govrule run --rules rules --root .</code>（govrule）<br><code>npm run check</code>（allin）<br><code>python -m pytest -q</code>（有测试的仓）</td></tr>
+        <tr><td>4</td><td>跑跨仓校验</td><td><code>python -m agent check</code> + <code>python -m agent wiring</code></td></tr>
+        <tr><td>5</td><td>记账</td><td><code>CHANGELOG.md</code>（改了什么）/ <code>REQUIREMENTS.md</code>（需求是否关闭）/ <code>docs/设计决策.md</code>（为什么这样选）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>为什么第 3、4 步要分开跑</h3>
+    <p>第 3 步答「这个仓自己合不合格」，第 4 步答「四个仓拼在一起还说不说得通」。
+      前者绿后者红，说明改的东西<b>越界了</b>——比如判据改了但快照没更新、契约改了但接线断了。</p>
+
+    <h3>一个真实的小改动长什么样</h3>
+    <p>给 <code>g01</code>（写死盘符路径）加一条「生成物整份豁免」：</p>
+    <table>
+      <thead><tr><th>改哪</th><th>为什么</th><th>怎么验</th></tr></thead>
+      <tbody>
+        <tr><td><code>govrule/govrule/facts.py</code>：<code>Item.generated</code></td><td>判定需要「这份文件是不是生成物」这个事实</td><td rowspan="4">
+          <code>{py} -m govrule run --rules rules --root .</code><br>
+          <code>{py} -m govrule selftest --cases selftest/cases.yml</code><br>
+          <code>{py} -m govrule conformance --suite conformance --rules rules</code><br>
+          <code>{py} -m govrule check --rules rules</code>
+        </td></tr>
+        <tr><td><code>govrule/govrule/evaluator.py</code>：<code>generated()</code> 谓词</td><td>规则要用它</td></tr>
+        <tr><td><code>govrule/rules/g01-dead-root.rule</code>：<code>exempt generated</code></td><td>声明式表达</td></tr>
+        <tr><td><code>govrule/conformance/…/generated-exempt.yml</code> + 单测</td><td>证明它真的会豁免，也真的不会滥豁免</td></tr>
+      </tbody>
+    </table>
+    <p class="muted small">注意第 2 行：<b>新谓词要同时进 <code>PREDICATE_ARITY</code></b>（唯一一份谓词表）。
+      漏了它，<code>check</code> 会把规则判成「未知函数」，几十个 selftest 用例一起红。</p>
+
+    <h2 id="s4">4 · 判据自检：四条命令各管一段</h2>
+    <p class="step-goal">目标：改完判据，知道该用哪条命令证明它没坏。</p>
+    <table>
+      <thead><tr><th>命令</th><th>证明什么</th><th>红了说明</th></tr></thead>
+      <tbody>
+        <tr><td><code>govrule check --rules rules</code></td><td>规则写得<b>合法</b>（域/名/型/码）</td><td>语法或类型错，还没到判定</td></tr>
+        <tr><td><code>govrule selftest</code></td><td>每条判据在<b>坏输入</b>下真的会红</td><td>判据变哑了（漏报）</td></tr>
+        <tr><td><code>govrule conformance</code></td><td>同一批夹具，DSL 与<b>参照实现</b>结论一致</td><td>两套实现分叉了</td></tr>
+        <tr><td><code>govrule run</code></td><td>在<b>真实仓</b>上的四值 + 证据</td><td>仓里有真问题，或判据过严</td></tr>
+      </tbody>
+    </table>
+    <div class="cmd">
+      <pre data-run="repo" data-cwd="govrule" data-expect="0 problem">python -m govrule check --rules rules</pre>
+      <button class="copy">复制</button>
+    </div>
+    <div class="cmd">
+      <pre data-run="repo" data-cwd="govrule" data-expect="失败 0" data-slow="1">python -m govrule conformance --suite conformance --rules rules</pre>
+      <button class="copy">复制</button>
+    </div>
+    <div class="cmd">
+      <pre data-run="repo" data-cwd="govrule" data-expect="verdict pass" data-slow="1">python -m govrule run --rules rules --root . --quiet</pre>
+      <button class="copy">复制</button>
+    </div>
+    <p class="small muted">上面三条用的是 govrule 自己的 venv（<code>{py}</code> 会解析到 <code>govrule/.venv</code>）。</p>
+
+    <h2 id="s5">5 · 发版：顺序是硬的</h2>
+    <p class="step-goal">目标：知道「改了代码」和「别人能用上」之间还差几步。</p>
+    <div class="card">
+      <p><b>只有 <code>governance</code> 和 <code>govrule</code> 会发到 PyPI</b>（它们是别人要装的）。
+        <code>agent</code> / <code>allin</code> 不发版，靠 git 同步。</p>
+      <ol>
+        <li><b>改版本号</b>：只改 <code>govrule/_version.py</code> 或 governance 的 <code>VERSION</code>/<code>pyproject</code>（单一事实源，别处不许写死）；</li>
+        <li><b>写 CHANGELOG</b>：按「现象 → 根因 → 处置 → 影响」四段，读者是三个月后的自己；</li>
+        <li><b>清 <code>dist/</code> 再 build</b>：混着旧版本会把旧包一起传上去；</li>
+        <li><b>上传</b>：<code>twine upload</code>（凭据在本机 keyring，不在仓库里）；</li>
+        <li><b>等索引</b>：上传成功 ≠ 能装。CDN 滞后 20–60 秒；<b>别重复上传同一版本</b>（版本号不可重传）；</li>
+        <li><b>抬下游 pin</b>：<code>allin/requirements-dev.txt</code> 的 <code>govrule==</code> / <code>allin-governance==</code>，并在该仓 venv 里重装；</li>
+        <li><b>推 + 核对</b>：<code>git push</code> 后跑 <code>python -m agent hosts</code>，四仓三端必须全 <code>same</code>。</li>
+      </ol>
+    </div>
+    <div class="warn">
+      <b>两个不可逆点：</b>PyPI 上的版本号不能重传；Gitee/GitHub 上删掉的仓没有重定向。
+      动手前先 <code>git bundle create --all</code> 留档。
+    </div>
+
+    <h2 id="s6">6 · 记账与交接</h2>
+    <table>
+      <thead><tr><th>写在哪</th><th>写什么</th><th>不写会怎样</th></tr></thead>
+      <tbody>
+        <tr><td><code>agent/REQUIREMENTS.md</code></td><td>「四仓现在做不到的事」+ 验收标准</td><td>下一个人从零重新发现一遍</td></tr>
+        <tr><td>各仓 <code>CHANGELOG.md</code></td><td>现象 / 根因 / 处置 / 影响</td><td>三个月后没人敢动这块</td></tr>
+        <tr><td><code>govrule/docs/设计决策.md</code></td><td>为什么选 A 不选 B，代价是什么</td><td>同一个坑会被重新讨论五次</td></tr>
+        <tr><td><code>allin/docs/事实源/机器/&lt;机器&gt;/月账/</code></td><td>这台机上发生过什么</td><td>跨机交接时状态说不清</td></tr>
+        <tr><td>会话交接文档</td><td>冻结 SHA、未结项、恢复顺序</td><td>换会话就丢上下文</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="pits">十个真坑（全部踩过）</h2>
+    <table>
+      <thead><tr><th>现象</th><th>真因</th><th>处置</th></tr></thead>
+      <tbody>
+        <tr><td><code>cd repos &amp;&amp; python -m govrule</code> 报 <code>EXTRACTORS</code> 找不到</td><td>仓根目录成了命名空间包，<code>govrule.facts</code> 先命中仓根的 <code>facts/</code> 数据目录</td><td>已在 1.31.9 自愈；新代码别依赖 cwd</td></tr>
+        <tr><td>本机绿，CI 红（同一条判据）</td><td>判据判「父目录是否存在」，结论天生依赖在哪台机跑；注释里写了盘符示例就会这样</td><td>示例路径写 <code>&lt;发布区&gt;</code> 占位；用「形状」判据补一条</td></tr>
+        <tr><td>子进程读中文 JSON 报解码错</td><td><code>text=True</code> 按 locale 解码，英文 Windows 是 cp1252</td><td>显式 <code>encoding="utf-8"</code>，并给子进程 <code>PYTHONUTF8=1</code></td></tr>
+        <tr><td><code>twine upload dist/*</code> 传了旧版本</td><td>dist 里混着历史产物</td><td>上传前清空 dist，或只列具体文件名</td></tr>
+        <tr><td>上传成功但 <code>pip install</code> 说找不到</td><td>CDN 滞后</td><td>等 20–60 秒；查 <code>/pypi/&lt;pkg&gt;/&lt;ver&gt;/json</code> 与项目端点<b>两个</b></td></tr>
+        <tr><td>只改了几行，diff 却是整个文件</td><td>行尾混写（CRLF/LF）</td><td>跟随文件既有行尾；<code>.gitattributes</code> 声明 <code>eol=lf</code></td></tr>
+        <tr><td>「明明装了却 import 不到」</td><td>装进了别的仓的 venv</td><td>用目标仓的解释器验证：<code>&lt;仓&gt;/.venv/.../python -c "import x;print(x.__file__)"</code></td></tr>
+        <tr><td>钩子红了，<code>--no-verify</code> 过去</td><td>把红色改成看不见</td><td>改判据或改代码，并记账</td></tr>
+        <tr><td><code>git push</code> 显示成功，远端却没有</td><td>pushurl 与 remote 不一致（双远端）</td><td><code>python -m agent hosts</code> 按 pushurl 判；不看 <code>remote -v</code></td></tr>
+        <tr><td>回执/证据在自己的机器上被判死根</td><td>里面记的是产出机的真实路径</td><td>判据侧排除 <code>evidence/**</code>；示例路径去符盘</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="cmd">命令索引</h2>
+    <table>
+      <thead><tr><th>想做什么</th><th>命令</th><th>仓</th></tr></thead>
+      <tbody>
+        <tr><td>一把跑齐四仓判据</td><td><code>python -m agent check</code></td><td>agent</td></tr>
+        <tr><td>看接线断没断</td><td><code>python -m agent wiring</code></td><td>agent</td></tr>
+        <tr><td>看四仓三端（gitee/GitHub/PyPI）一致</td><td><code>python -m agent hosts</code></td><td>agent</td></tr>
+        <tr><td>逐条探活能力目录</td><td><code>python -m agent capabilities --check</code></td><td>agent</td></tr>
+        <tr><td>核对三仓契约</td><td><code>python -m agent verify</code></td><td>agent</td></tr>
+        <tr><td>重建 / 校验知识库</td><td><code>python -m agent kb build</code> / <code>kb check</code></td><td>agent</td></tr>
+        <tr><td>本册自身是否过期</td><td><code>python -m agent guide check</code></td><td>agent</td></tr>
+        <tr><td>跑一遍本册里的命令</td><td><code>python -m agent guide run --full</code></td><td>agent</td></tr>
+        <tr><td>判据四条自检</td><td><code>govrule check / selftest / conformance / run</code></td><td>govrule</td></tr>
+        <tr><td>仓体检（健康分）</td><td><code>python -m allin_governance repocheck . --self</code></td><td>allin-governance</td></tr>
+        <tr><td>全量门禁（allin）</td><td><code>npm run check</code></td><td>allin</td></tr>
+      </tbody>
+    </table>
+
+    <div class="ok">
+      <b>只是想把仓管起来？</b>那你不需要这一册——回 <a href="use.html">使用册</a>。
+      这一册的每一行都在讲「维护者要付什么代价」。
+    </div>
+  </main>
+</div>
+
+<footer>
+  本页由 <code>agent guide build</code> 从 <code>docs/guide/dev.html.in</code> 生成（勿手改产物）。
+  agent 1.0.0 · 内核 2.5.20 · 判据引擎 1.31.11 ·
+  <a href="index.html">回入口</a> · <a href="use.html">使用册</a>
+</footer>
+
+<script>
+document.querySelectorAll(".copy").forEach(function (btn) {
+  btn.addEventListener("click", function () {
+    var code = btn.parentElement.querySelector("pre").innerText;
+    navigator.clipboard.writeText(code).then(function () {
+      btn.textContent = "已复制"; btn.classList.add("done");
+      setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1200);
+    });
+  });
+});
+</script>
+</body>
+</html>
