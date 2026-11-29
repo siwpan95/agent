@@ -15,7 +15,9 @@ REPOS = ROOT.parent                                # 发布区根（仓的并排
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="agent")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub = ap.add_subparsers(dest="cmd", required=False)
+    ck = sub.add_parser("check", help="四仓例行判据：逐个跑 govrule，任一 fail 即 exit 1")
+    ck.add_argument("--json", action="store_true")
     entry = sub.add_parser("entry", help="总入口：选路到被治理仓")
     entry.add_argument("--repo", choices=MANAGED, help="要进入的仓")
     entry.add_argument("--list", action="store_true", help="列出被治理仓与入口")
@@ -49,6 +51,14 @@ def main(argv: list[str] | None = None) -> int:
     doc.add_argument("--repo", choices=MANAGED, help="只查一个仓")
     doc.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+
+    if not args.cmd:
+        from .home import main as home_main
+        return home_main(REPOS)
+
+    if args.cmd == "check":
+        from .check import run as check_run
+        return check_run(REPOS, as_json=args.json)
 
     if args.cmd == "audit":
         from .audit import main as audit_main
