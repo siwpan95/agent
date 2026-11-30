@@ -66,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     hs = sub.add_parser("hosts", help="四仓在 gitee/GitHub/PyPI 的位置与拓扑缺口（只读）")
     hs.add_argument("--json", action="store_true")
     ro = sub.add_parser("rollout", help="掌权比例状态机（判定/状态/锁全内嵌）")
-    ro.add_argument("--config", default="state/rollout.yml")
+    ro.add_argument("--config", default="config/rollout.yml")
     ro.add_argument("action", nargs="?", default="validate",
                     choices=["show", "advance", "guard", "reverse", "validate"])
     ro.add_argument("--rule", help="被掌权的 rule_id（validate 不需要）")

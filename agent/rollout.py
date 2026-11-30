@@ -9,7 +9,7 @@
 一旦把接口发布成依赖，就被锁进更慢的变更周期。
 
 所以现在判定逻辑**内嵌**：档位、sha256 稳定分桶、drop-to-0 熔断线、
-反向影子方向都在本文件；状态真身 `state/rollout.yml`、并发锁、CLI 也都在本仓。
+反向影子方向都在本文件；状态真身 `config/rollout.yml`、并发锁、CLI 也都在本仓。
 一处实现，没有两份漂移。
 
 状态归属仍守得住：agent.contract.yml 的 owns 含「装配」，forbids 是
@@ -35,7 +35,7 @@ from pathlib import Path
 #: 配置 schema 版本。字段结构变了必须升版本；版本不符报错而不是静默降级
 #: （否则「5% 放量」被读成 0%，等于悄悄关掉灰度却无人知晓）。
 ROLLOUT_CONFIG_VERSION = 1
-DEFAULT_ROLLOUT_CONFIG = "state/rollout.yml"
+DEFAULT_ROLLOUT_CONFIG = "config/rollout.yml"
 
 EXIT_BLOCKING = 1
 EXIT_TOOL_ERROR = 2

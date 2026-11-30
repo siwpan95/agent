@@ -68,7 +68,7 @@ govrule = 总线桥接 / 判据解释 / 审批交付 / 时间戳
   **2026-11-30 已清理**：`govrule/ledger.py` 与 `monthly` CLI 一并删除；月账草稿统一走
   `allin-governance ledger draft`，落账走 `agent ledger tick`。
 - `rollout` 状态机 2026-11-30 **全内嵌**到本仓：判定（档位/分桶/熔断/方向）+ 状态真身
-  `state/rollout.yml` + 锁 + CLI + 夜间编排都在 `agent/rollout.py` 与 `tools/ci/nightly.py`。
+  `config/rollout.yml` + 锁 + CLI + 夜间编排都在 `agent/rollout.py` 与 `tools/ci/nightly.py`。
   曾短暂让本仓 subprocess 调 `govrule rollout-plan`，但那份状态机已停止演进，
   作为依赖会锁死后续开发——故整体内嵌，govrule 侧实现与 CI step 同步删除，零跨仓依赖。
 
