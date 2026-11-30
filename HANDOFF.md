@@ -65,6 +65,10 @@ govrule = 总线桥接 / 判据解释 / 审批交付 / 时间戳
 - 对象链 order→run→flow→receipt；签名 + RFC3161；`identity rotate` 双签 + 链校验；
 - `audit` / `timestamp` / `consume-verify`；治理快照已同步到 `2.5.9`；
 - `monthly` 是原型，**不再扩展**；跨机合并已在 `1.31.1` 撤回。
+  **2026-11-30 已清理**：`govrule/ledger.py` 与 `monthly` CLI 一并删除；月账草稿统一走
+  `allin-governance ledger draft`，落账走 `agent ledger tick`。
+- `rollout` 状态机（状态/锁/CLI）2026-11-30 迁来本仓：状态真身 `state/rollout.yml`，
+  判定仍经 `govrule rollout-plan`（纯函数，无状态）——govrule 契约 forbids 运行时事实状态。
 
 ## 五、未结事项（按优先级，暂停期间不动）
 

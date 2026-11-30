@@ -1,0 +1,11 @@
+# 掌权比例状态（REC-048 §6 / REC-049）——控制面装配态，住在 agent 仓
+#
+# 谁在写：agent rollout advance / guard / reverse（原子写，按 rule 排序）。
+# 谁在读：CI 的 guarded rollout 步骤；agent rollout show。
+# 空 rules 表示全员 0%（影子态）——最保守的默认值。
+#
+# schema 版本由 agent.rollout.ROLLOUT_CONFIG_VERSION 固定；版本不符直接报错，
+# 不静默降级（否则「5% 放量」被读成 0% 就等于悄悄关掉灰度）。
+# 判定语义（档位/分桶/熔断线/方向）仍单点在 govrule rollout-plan，本文件只存状态。
+version: 1
+rules: {}

@@ -54,7 +54,6 @@ groups:
       - { id: selftest,     args: ["selftest", "--help"],     what: "坏输入必红（防假绿）" }
       - { id: shadow,       args: ["shadow", "--help"],       what: "影子运行：与参照实现比对记账" }
       - { id: ledger,       args: ["ledger", "--help"],       what: "影子台账放行判据" }
-      - { id: rollout,      args: ["rollout", "--help"],      what: "掌权比例 + guarded 回滚" }
       - { id: baseline,     args: ["baseline-write", "--help"], what: "存量封存（纯增长拒绝）" }
       - { id: order,        args: ["order", "--help"],        what: "订单状态机 open/move/list" }
       - { id: flow,         args: ["flow", "--help"],         what: "制品流水（consume/produce，幂等）" }
@@ -62,7 +61,7 @@ groups:
       - { id: identity,     args: ["identity", "--help"],     what: "执行身份 Ed25519 init/show/verify" }
       - { id: timestamp,    args: ["timestamp", "--help"],    what: "RFC3161 时间戳 request/verify" }
       - { id: kb,           args: ["kb", "--help"],           what: "知识库 build/search/list" }
-      - { id: monthly,      args: ["monthly", "--help"],      what: "月账草稿（原型，不再扩展）" }
+      - { id: rollout-plan, args: ["rollout-plan", "--help"], what: "灰度纯判定：升档/熔断/方向（无状态）" }
       - { id: map,          args: ["map", "--help"],          what: "规则↔参照映射/可比性/阈值" }
       - { id: exposure,     args: ["exposure", "--help"],     what: "跨仓曝光量与命中率" }
       - { id: smoke,        args: ["smoke", "--help"],        what: "异构语料冒烟（每仓声明假设）" }
@@ -87,6 +86,7 @@ groups:
       - { id: flow,      args: ["flow", "--help"],    what: "allin 全流程巡检（转发 auto_flow，绝不 push）" }
       - { id: hosts,     args: ["hosts", "--help"],   what: "四仓在 gitee/GitHub/PyPI 的位置 + 拓扑缺口" }
       - { id: guide,     args: ["guide", "--help"],   what: "新人指南：build/check/run（docs/guide）" }
+      - { id: rollout,   args: ["rollout", "--help"], what: "掌权比例状态机（状态在本仓，判定委派 govrule）" }
 
   - id: allin
     repo: allin

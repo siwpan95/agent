@@ -65,6 +65,15 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--json", action="store_true")
     hs = sub.add_parser("hosts", help="四仓在 gitee/GitHub/PyPI 的位置与拓扑缺口（只读）")
     hs.add_argument("--json", action="store_true")
+    ro = sub.add_parser("rollout", help="掌权比例状态机（状态在本仓，判定委派 govrule）")
+    ro.add_argument("--config", default="state/rollout.yml")
+    ro.add_argument("action", nargs="?", default="validate",
+                    choices=["show", "advance", "guard", "reverse", "validate"])
+    ro.add_argument("--rule", help="被掌权的 rule_id（validate 不需要）")
+    ro.add_argument("--new-divergence", action="store_true")
+    ro.add_argument("--void-rate", type=float, default=0.0)
+    ro.add_argument("--ref-unavailable", action="store_true")
+    ro.add_argument("--json", action="store_true")
     fl = sub.add_parser("flow", help="allin 全流程巡检（转发 auto_flow；绝不 push）")
     fl.add_argument("--quick", action="store_true", help="只做同步核对 + 状态汇总")
     fl.add_argument("--no-fetch", action="store_true", help="跳过 git fetch（离线）")
@@ -100,6 +109,17 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "ledger":
         from .ledger import main as ledger_main
         return ledger_main(REPOS, args)
+
+    if args.cmd == "rollout":
+        from .rollout import main as rollout_main
+        return rollout_main(REPOS, [
+            "--config", args.config, args.action,
+            *(["--rule", args.rule] if args.rule else []),
+            *(["--new-divergence"] if args.new_divergence else []),
+            "--void-rate", str(args.void_rate),
+            *(["--ref-unavailable"] if args.ref_unavailable else []),
+            *(["--json"] if args.json else []),
+        ])
 
     if args.cmd == "audit":
         from .audit import main as audit_main
