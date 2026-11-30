@@ -378,9 +378,15 @@ def main(repos: Path, args) -> int:
 
 
 def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    """统一 git 调用：非 UTF-8 的 hook 输出不能把无人值守任务打挂。"""
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
-                          text=True, errors="replace")
+    """统一 git 调用：非 UTF-8 的 hook 输出不能把无人值守任务打挂。
+
+    -c core.quotepath=false：git 默认把非 ASCII 路径输出成 `"docs/\\344\\272…"`（字面
+    双引号 + 八进制转义）。2026-11-30 实测：push 的纯月账提交检查拿这个转义串去比
+    PUSH_ALLOWED_PREFIX，恒不命中 → 真·纯月账提交被 [BLOCK] 误杀（4cd6d17f）。
+    关掉 quotePath，路径按原样 UTF-8 出来，前缀判定才成立。
+    """
+    return subprocess.run(["git", "-C", str(repo), "-c", "core.quotepath=false", *args],
+                          capture_output=True, text=True, errors="replace")
 
 
 def weekly_push(repos: Path, *, require_monday: bool = True,
@@ -477,7 +483,10 @@ def weekly_push(repos: Path, *, require_monday: bool = True,
                        2, "env")
         after[remote] = proc.stdout.strip()
     result["after"] = after
-    if any(value != "0 0" for value in after.values()):
+    # rev-list --left-right --count 的分隔符是制表符（"0\t0"），不是空格——
+    # 2026-11-30 实测：字面比 != "0 0" 会把已对齐误报成 [ENV] 推送后仍未对齐。
+    # 按空白切分比较，不依赖分隔符形态。
+    if any(value.split() != ["0", "0"] for value in after.values()):
         return out(f"[ENV] 推送后仍未对齐：{after}", 2, "env")
     return out(f"[OK] 已推送 {len(commits)} 笔月账提交到 "
                f"{', '.join(PUSH_REMOTES)}；三端一致于 {commits[-1][:8]}。")
