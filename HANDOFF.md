@@ -27,6 +27,30 @@ govrule = 总线桥接 / 判据解释 / 审批交付 / 时间戳
 推进顺序：`agent 带动需求 → allin 需求带动生产 → governance 生产带动 govrule 更新`。
 禁止反过来靠修补驱动。
 
+### 2.1 治理大脑已物理迁入本仓（2026-11-30）
+
+「agent + 知识库 = 大脑」从定调落成物理事实：大脑四件套已从 `allin` 迁来
+（全哥定调「大脑必须丢进 agent 总入口」；allin 的 `agent.contract.yml` 本来就把
+「会话总控」列为 forbids，大脑放 allin 一直是历史违例）：
+
+| 迁入物 | 落点 | 作用 |
+|---|---|---|
+| DSH 部署包 + GOVERNANCE 手改真身 + 渲染器 | `preset/allin/` | 治理人格唯一手改源；`refresh-gov-block.py` 渲染四形态副本 |
+| WorkBuddy 形态 | `.workbuddy/skills/allin-governance-agent/` | 人格的 WorkBuddy 投影（渲染产物） |
+| 路由台账 | `tools/orchestration/routes.yaml` | 17 个专项 skill 的机器可读唯一事实源 |
+| 对账门禁 g21 | `tools/gate/agent_parity.py` | 台账 ⇄ 双形态锚点 ⇄ 两仓真身目录 ⇄ SPEC-204 声明数 |
+
+**跨仓形态（迁移后的既定事实，不是缺陷）**：
+- 专项技能**真身仍在 allin**（`.workbuddy/skills/` 17 个目录）——控制面编排执行知识。
+- 架构叙事 `SPEC-204` 仍在 allin——被治理仓的制度。
+- 故 `agent_parity.py` 双仓读取：`ALLIN_ROOT = ROOT.parent / "allin"`，`skill_dirs()` 取两仓并集，
+  `resolve_entry()` 两仓探测。**跑它对仓要求：allin 与本仓同发布区。**
+- `agent_parity.py` 的 `DECLARED_SITES` 跨仓读 `allin:docs/规范/SPEC-204-系统架构.md`。
+- 常驻回归：`tests/test_brain_parity.py`（parity + 渲染同步；allin 缺失时显式 skip，不假装绿）。
+
+**本仓语义提醒**：人格文本里的「本仓」指它治理的 allin 工作区，不是 agent 仓——
+文件位置换了，治理对象不变。
+
 ## 三、接线（`agent wiring`，9 条边）
 
 | 从 | 到 | 类型 | 断言 | 当前 |
