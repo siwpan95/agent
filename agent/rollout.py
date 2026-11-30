@@ -1,20 +1,20 @@
-"""掌权比例状态机（控制面）：状态、锁、CLI 归本仓，判定委派 govrule。
+"""掌权比例状态机（控制面）：判定、状态、锁、CLI 全部内嵌在本仓。
 
-为什么状态必须住在这里
------------------------
-agent.contract.yml 的 owns 是「需求与装配 / 接线自检 / 交接」，forbids 是
-「判据解释 / 机器事实 / 能力实现」；govrule.contract.yml 的 forbids 明确写着
-「运行时事实状态」。掌权比例、熔断原因、上次升档时点都是**装配状态**，
-不是判据、也不是机器事实——放 govrule 就是越界（实测见过它长出
-load_state/save_state/state_lock 一整条状态链）。
+为什么不依赖 govrule
+---------------------
+曾经的版本让本仓每次 advance/guard 都 subprocess 调 `govrule rollout-plan`，
+把一份**已经停止演进的状态机**变成了跨仓运行时依赖：govrule 不更新，
+这边就永远推不动；CI 还要额外要求 govrule venv 可达。Fowler 的
+「Publish as little as you can as late as you can」说的正是这件事——
+一旦把接口发布成依赖，就被锁进更慢的变更周期。
 
-因此这里只做三件事：
-1. 读写 `state/rollout.yml`（原子写 + 跨进程锁，防丢更新）；
-2. 把当前状态与观察信号交给 `govrule rollout-plan` 拿**判定**；
-3. 把判定结果落回状态文件，并按退出码回报 CI。
+所以现在判定逻辑**内嵌**：档位、sha256 稳定分桶、drop-to-0 熔断线、
+反向影子方向都在本文件；状态真身 `state/rollout.yml`、并发锁、CLI 也都在本仓。
+一处实现，没有两份漂移。
 
-判据语义单点在 govrule：档位序列、sha256 稳定分桶、void 熔断线、反向影子方向
-都不在本文件重算。govrule 不可达时不假装通过——直接 exit 2。
+状态归属仍守得住：agent.contract.yml 的 owns 含「装配」，forbids 是
+「判据解释 / 机器事实 / 能力实现」；比例状态是装配状态，不是机器事实，
+也不是被治理仓的门禁判据——本仓的状态机只回答「这一档放给谁」。
 """
 
 from __future__ import annotations
@@ -23,19 +23,89 @@ import argparse
 import contextlib
 import datetime as _dt
 import errno
+import hashlib
 import json
 import os
-import subprocess
+import re
 import sys
 import time as _time
 from dataclasses import dataclass
 from pathlib import Path
 
-import re
+#: 配置 schema 版本。字段结构变了必须升版本；版本不符报错而不是静默降级
+#: （否则「5% 放量」被读成 0%，等于悄悄关掉灰度却无人知晓）。
+ROLLOUT_CONFIG_VERSION = 1
+DEFAULT_ROLLOUT_CONFIG = "state/rollout.yml"
+
+EXIT_BLOCKING = 1
+EXIT_TOOL_ERROR = 2
+EXIT_OK = 0
+
+# --- 状态机判定语义（内嵌，不再跨仓调用） ------------------------------------
+#: 比例阶梯：顺序即推进顺序，不得跳档（LaunchDarkly progressive rollout 口径）。
+ROLLOUT_STEPS = (1, 5, 10, 25, 50, 100)
+
+#: 参照侧 void 率熔断线。任一触发先降到 0 再诊断，禁止「先看看再说」。
+VOID_GUARD_THRESHOLD = 0.20
 
 
-# 状态文件是固定两层映射（version + rules.<id>.六个标量），不需要通用 YAML。
-# 不引 PyYAML、不复制 govrule 的 445 行 yamlite——那会把判据解析器变成两份实现。
+def _bucket(rule: str, actor: str) -> int:
+    """稳定分桶 0..99。
+
+    用 sha256 而非内置 hash：内置 hash 带随机种子，跨进程不稳定——
+    同一 actor 两次运行落到不同桶，等于没有 sticky 会话。
+    """
+    digest = hashlib.sha256(f"{rule}\x00{actor}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:4], "big") % 100
+
+
+def in_rollout(rule: str, actor: str, percent: int) -> bool:
+    """这个 actor 是否归新实现掌权。0% 全员影子 / 100% 全员掌权。"""
+    if percent <= 0:
+        return False
+    if percent >= 100:
+        return True
+    return _bucket(rule, actor) < percent
+
+
+def next_step(percent: int) -> int:
+    """推进到下一档；已到 100% 封顶不再升。"""
+    for step in ROLLOUT_STEPS:
+        if step > percent:
+            return step
+    return 100
+
+
+def guard_action(percent: int, *, new_divergence: bool = False,
+                 void_rate: float = 0.0, ref_unavailable: bool = False) -> int:
+    """指标触发的降比例判定：任一信号成立 → 0，否则保持。"""
+    if ref_unavailable or new_divergence or void_rate > VOID_GUARD_THRESHOLD:
+        return 0
+    return percent
+
+
+def guard_reasons(*, new_divergence: bool = False,
+                  void_rate: float = 0.0,
+                  ref_unavailable: bool = False) -> list[str]:
+    """审计理由串——与实际判定同源，不在别处另拼阈值文案。"""
+    out: list[str] = []
+    if ref_unavailable:
+        out.append("ref_unavailable")
+    if new_divergence:
+        out.append("new_divergence")
+    if void_rate > VOID_GUARD_THRESHOLD:
+        out.append(f"void_rate={void_rate:.2f}>{VOID_GUARD_THRESHOLD:.2f}")
+    return out
+
+
+def reverse_pair(direction: str, rule: str) -> dict[str, str] | None:
+    """是否跑反向影子；forward 返回 None，reverse 明确写出谁是 control。"""
+    if direction != "reverse":
+        return None
+    return {"control": "dsl", "candidate": "ref", "rule": rule}
+
+
+# --- 状态文件读写（专用解析器，不引 PyYAML、不复制别仓解析器） ----------------
 def _unquote(value: str) -> str:
     value = value.strip()
     if value.startswith('"') and value.endswith('"'):
@@ -49,7 +119,7 @@ def _unquote(value: str) -> str:
 
 
 def _parse_state_text(text: str) -> dict:
-    """只读本仓写出的形态；任何不认识的键/缩进一律报错，不猜。"""
+    """只读本仓写出的固定两层映射；不认识的键/缩进一律报错，不猜。"""
     version: int | None = None
     rules: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None
@@ -94,16 +164,6 @@ def _parse_state_text(text: str) -> dict:
 def _yaml_str(value: str) -> str:
     """JSON 字符串是 YAML 1.2 的合法双引号标量；压成单行防破坏缩进。"""
     return json.dumps(str(value).replace("\n", " "), ensure_ascii=False)
-
-#: 配置 schema 版本。字段结构变了必须升版本；版本不符报错而不是静默降级
-#: （否则「5% 放量」被读成 0%，等于悄悄关掉灰度却无人知晓）。
-ROLLOUT_CONFIG_VERSION = 1
-DEFAULT_ROLLOUT_CONFIG = "state/rollout.yml"
-
-#: 相等即「未触发」的哨兵；guard 理由来自 govrule，不在本仓拼阈值文案。
-EXIT_BLOCKING = 1
-EXIT_TOOL_ERROR = 2
-EXIT_OK = 0
 
 
 @dataclass
@@ -238,48 +298,13 @@ def update_state(path: Path, rule: str, mutate, *, now: str = "") -> RolloutStat
         return st
 
 
-# --- 判定委派：govrule 负责语义，本仓只搬运结果 ------------------------------
-def _govrule_python(repos: Path) -> str:
-    """优先 govrule 仓内 venv，退回当前解释器。"""
-    root = repos / "govrule"
-    for rel in ("Scripts/python.exe", "bin/python"):
-        cand = root / ".venv" / rel
-        if cand.is_file():
-            return str(cand)
-    return sys.executable
-
-
-def plan(state: RolloutState, repos: Path, *, new_divergence: bool = False,
-         void_rate: float = 0.0, ref_unavailable: bool = False) -> dict:
-    """调 govrule 拿纯判定；不可达/输出坏 → 报错，不假装通过。"""
-    cmd = [_govrule_python(repos), "-m", "govrule", "rollout-plan",
-           "--percent", str(state.percent), "--direction", state.direction,
-           "--rule", state.rule,
-           "--void-rate", str(void_rate)]
-    if new_divergence:
-        cmd.append("--new-divergence")
-    if ref_unavailable:
-        cmd.append("--ref-unavailable")
-    proc = subprocess.run(cmd, cwd=str(repos / "govrule"), capture_output=True,
-                          text=True, encoding="utf-8", errors="replace")
-    if proc.returncode != 0:
-        raise RuntimeError(f"govrule rollout-plan 失败（exit {proc.returncode}）："
-                           f"{(proc.stderr or proc.stdout or '').strip()[:300]}")
-    try:
-        result = json.loads((proc.stdout or "").strip().splitlines()[-1])
-    except (ValueError, IndexError) as exc:
-        raise RuntimeError(f"govrule rollout-plan 输出不可解析：{exc}") from exc
-    return result
-
-
-def advance(path: Path, rule: str, repos: Path, *, now: str = "") -> RolloutState:
-    """PROMOTE 后升一档；下一档位由 govrule 给出，不在此重算阶梯。"""
+def advance(path: Path, rule: str, *, now: str = "") -> RolloutState:
+    """PROMOTE 后升一档；档位序列在本文件内嵌定义。"""
     stamp = now or _now_iso()
 
     def _mutate(states: dict[str, RolloutState]) -> RolloutState:
         st = states.get(rule, RolloutState(rule=rule))
-        verdict = plan(st, repos)
-        st.percent = int(verdict["next"])
+        st.percent = next_step(st.percent)
         st.last_step_at = stamp
         st.updated_at = stamp
         st.guard_reason = ""
@@ -288,18 +313,18 @@ def advance(path: Path, rule: str, repos: Path, *, now: str = "") -> RolloutStat
     return update_state(path, rule, _mutate, now=now)
 
 
-def apply_guard(path: Path, rule: str, repos: Path, *, new_divergence: bool = False,
+def apply_guard(path: Path, rule: str, *, new_divergence: bool = False,
                 void_rate: float = 0.0, ref_unavailable: bool = False,
                 now: str = "") -> tuple[RolloutState, bool]:
-    """指标守卫：任一触发 → 落盘 0% + 留审计原因（理由串来自 govrule）。"""
+    """指标守卫：任一触发 → 落盘 0% + 审计原因；理由串与判定同源。"""
     def _mutate(states: dict[str, RolloutState]) -> RolloutState:
         st = states.get(rule, RolloutState(rule=rule))
-        verdict = plan(st, repos, new_divergence=new_divergence,
-                       void_rate=void_rate, ref_unavailable=ref_unavailable)
-        reasons = list(verdict.get("guard") or [])
+        reasons = guard_reasons(new_divergence=new_divergence,
+                                void_rate=void_rate, ref_unavailable=ref_unavailable)
         if reasons:
             before = st.percent
-            st.percent = int(verdict["percent"])   # 判据给的 0
+            st.percent = guard_action(st.percent, new_divergence=new_divergence,
+                                      void_rate=void_rate, ref_unavailable=ref_unavailable)
             st.guard_reason = ";".join(reasons)
             st.updated_at = now or _now_iso()
             apply_guard.changed = before != st.percent
@@ -311,8 +336,8 @@ def apply_guard(path: Path, rule: str, repos: Path, *, new_divergence: bool = Fa
     return st, apply_guard.changed
 
 
-def enable_reverse(path: Path, rule: str, repos: Path, *, now: str = "") -> RolloutState:
-    """切换完成进入反向影子：方向语义由 govrule 定义，本仓只记状态。"""
+def enable_reverse(path: Path, rule: str, *, now: str = "") -> RolloutState:
+    """切换完成进入反向影子：方向语义在本文件内嵌定义。"""
     def _mutate(states: dict[str, RolloutState]) -> RolloutState:
         st = states.get(rule, RolloutState(rule=rule))
         st.direction = "reverse"
@@ -322,39 +347,28 @@ def enable_reverse(path: Path, rule: str, repos: Path, *, now: str = "") -> Roll
     return update_state(path, rule, _mutate, now=now)
 
 
-def validate(path: Path, repos: Path) -> tuple[bool, list[str]]:
-    """机检状态文件：档位/方向合法。档位序列从 govrule 子进程取，不在本仓手抄。"""
+def validate(path: Path) -> tuple[bool, list[str]]:
+    """机检状态文件：档位/方向合法——档位序列来自本文件，不再跨仓取。"""
     try:
         states = load_state(path)
     except (ValueError, OSError) as exc:
         return False, [f"解析失败：{exc}"]
-    py = _govrule_python(repos)
-    proc = subprocess.run([py, "-m", "govrule", "rollout-plan", "--emit-steps"],
-                          cwd=str(repos / "govrule"), capture_output=True,
-                          text=True, encoding="utf-8", errors="replace")
-    if proc.returncode != 0:
-        return False, [f"govrule 不可达，无法校验档位（不假装通过）：{(proc.stderr or '').strip()[:200]}"]
-    try:
-        steps = tuple(int(x) for x in json.loads(proc.stdout.strip().splitlines()[-1])["steps"])
-    except (ValueError, KeyError, IndexError) as exc:
-        return False, [f"govrule 档位输出不可解析：{exc}"]
     problems: list[str] = []
     for rid, st in states.items():
-        if st.percent not in steps and st.percent != 0:
-            problems.append(f"{rid}: percent {st.percent} 不在档位序列 {steps}")
+        if st.percent not in ROLLOUT_STEPS and st.percent != 0:
+            problems.append(f"{rid}: percent {st.percent} 不在档位序列 {ROLLOUT_STEPS}")
         if st.direction not in ("forward", "reverse"):
             problems.append(f"{rid}: direction {st.direction!r} 非法")
     return not problems, problems
 
 
 # --- CLI ---------------------------------------------------------------------
-def main(repos: Path, argv: list[str] | None = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="agent rollout",
-                                 description="掌权比例状态机（状态在本仓，判定委派 govrule）")
+                                 description="掌权比例状态机（判定/状态/锁全内嵌，无跨仓依赖）")
     ap.add_argument("--config", type=Path, default=Path(DEFAULT_ROLLOUT_CONFIG))
-    ap.add_argument("action", nargs="?",
-                    choices=["show", "advance", "guard", "reverse", "validate"],
-                    default="validate")
+    ap.add_argument("action", nargs="?", default="validate",
+                    choices=["show", "advance", "guard", "reverse", "validate"])
     ap.add_argument("--rule", help="被掌权的 rule_id（validate 不需要）")
     ap.add_argument("--new-divergence", action="store_true")
     ap.add_argument("--void-rate", type=float, default=0.0)
@@ -364,7 +378,7 @@ def main(repos: Path, argv: list[str] | None = None) -> int:
 
     cfg = args.config
     if args.action == "validate":
-        ok, problems = validate(cfg, repos)
+        ok, problems = validate(cfg)
         for q in problems:
             print(f"INVALID {cfg}: {q}", file=sys.stderr)
         if not ok:
@@ -389,16 +403,14 @@ def main(repos: Path, argv: list[str] | None = None) -> int:
 
     try:
         if args.action == "advance":
-            st = advance(cfg, args.rule, repos)
+            st = advance(cfg, args.rule)
             print(f"{args.rule}: {st.percent}% (stepped up, direction={st.direction})")
             return EXIT_OK
         if args.action == "reverse":
-            st = enable_reverse(cfg, args.rule, repos)
-            verdict = plan(st, repos)
-            pair = verdict.get("reverse_pair")
-            print(f"{args.rule}: reverse shadow {pair}")
+            st = enable_reverse(cfg, args.rule)
+            print(f"{args.rule}: reverse shadow {reverse_pair(st.direction, st.rule)}")
             return EXIT_OK
-        st, changed = apply_guard(cfg, args.rule, repos,
+        st, changed = apply_guard(cfg, args.rule,
                                   new_divergence=args.new_divergence,
                                   void_rate=args.void_rate,
                                   ref_unavailable=args.ref_unavailable)
@@ -407,6 +419,6 @@ def main(repos: Path, argv: list[str] | None = None) -> int:
             return EXIT_BLOCKING
         print(f"GUARD {args.rule}: 指标正常，保持 {st.percent}%")
         return EXIT_OK
-    except (RuntimeError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"ROLLOUT FAIL: {exc}", file=sys.stderr)
         return EXIT_TOOL_ERROR

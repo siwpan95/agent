@@ -65,7 +65,7 @@ def main(argv: list[str] | None = None) -> int:
     lg.add_argument("--json", action="store_true")
     hs = sub.add_parser("hosts", help="四仓在 gitee/GitHub/PyPI 的位置与拓扑缺口（只读）")
     hs.add_argument("--json", action="store_true")
-    ro = sub.add_parser("rollout", help="掌权比例状态机（状态在本仓，判定委派 govrule）")
+    ro = sub.add_parser("rollout", help="掌权比例状态机（判定/状态/锁全内嵌）")
     ro.add_argument("--config", default="state/rollout.yml")
     ro.add_argument("action", nargs="?", default="validate",
                     choices=["show", "advance", "guard", "reverse", "validate"])
@@ -112,7 +112,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "rollout":
         from .rollout import main as rollout_main
-        return rollout_main(REPOS, [
+        return rollout_main([
             "--config", args.config, args.action,
             *(["--rule", args.rule] if args.rule else []),
             *(["--new-divergence"] if args.new_divergence else []),

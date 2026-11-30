@@ -6,6 +6,6 @@
 #
 # schema 版本由 agent.rollout.ROLLOUT_CONFIG_VERSION 固定；版本不符直接报错，
 # 不静默降级（否则「5% 放量」被读成 0% 就等于悄悄关掉灰度）。
-# 判定语义（档位/分桶/熔断线/方向）仍单点在 govrule rollout-plan，本文件只存状态。
+# 状态机判定（档位/分桶/熔断线/方向）与状态真身均内嵌在本仓，无跨仓运行时依赖。
 version: 1
 rules: {}

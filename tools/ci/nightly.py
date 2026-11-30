@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """夜间影子编排（控制面）：夹具比对 → 按结果喂 agent rollout guard。
 
-边界：本脚本住在 agent 仓（控制面），不解释判据——
-conformance / selftest 仍由 govrule 执行，guard 的判定也经 `govrule rollout-plan`
-给出；本脚本只做「观察 → 把信号喂给状态机」的编排。
+边界：本脚本住在 agent 仓（控制面），不解释门禁判据——
+conformance / selftest 仍由 govrule 执行；**灰度状态机已全内嵌 agent**，
+guard 不再跨仓调用。本脚本只做「观察 → 把信号喂给状态机」的编排。
 
 rollout.yml 是 source of truth：脚本**不决定**比例，只把本轮观察
 （有没有新分歧）交给 `agent rollout guard`，由守卫决定降不降。
@@ -75,7 +75,7 @@ def main() -> int:
     if new_divergence:
         print("== 观察到分歧（夹具退出非 0）→ guard 输入 new_divergence=True")
 
-    # 状态在 agent 仓；判定由 govrule rollout-plan 给出，见 agent/rollout.py。
+    # 状态机全内嵌在 agent/rollout.py，不依赖 govrule 可达性。
     from agent import rollout as control          # noqa: PLC0415
     cfg = AGENT_ROOT / control.DEFAULT_ROLLOUT_CONFIG
     states = control.load_state(cfg)
