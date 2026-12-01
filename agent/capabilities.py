@@ -24,9 +24,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent          # agent 仓根
-REPOS = ROOT.parent
-CATALOG = ROOT / "capabilities.yml"
+from .roots import DATA_ROOT, REPOS
+CATALOG = DATA_ROOT / "capabilities.yml"     # 数据面：源码锚点，不随 wheel（见 roots.py）
 
 
 def _python(repo: Path) -> str:

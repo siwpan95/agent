@@ -41,7 +41,9 @@ import sys
 import tomllib
 from pathlib import Path
 
-GUIDE_DIR = Path(__file__).resolve().parents[1] / "docs" / "guide"
+from .roots import DATA_ROOT, REPOS
+
+GUIDE_DIR = DATA_ROOT / "docs" / "guide"
 SOURCES = ("index.html.in", "use.html.in", "dev.html.in")
 PLACEHOLDER = re.compile(r"\{\{([A-Z_]+)\}\}")
 HREF = re.compile(r'href="([^"]+)"')
@@ -286,7 +288,7 @@ def run(repos: Path, *, full: bool = False, scope: str = "repo") -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="agent guide", description="新人指南：构建 / 校验 / 跑命令")
     ap.add_argument("action", choices=["build", "check", "run", "versions"], nargs="?", default="check")
-    ap.add_argument("--repos", default=str(Path(__file__).resolve().parents[2]))
+    ap.add_argument("--repos", default=str(REPOS))
     ap.add_argument("--full", action="store_true", help="run 时包含慢命令")
     ap.add_argument("--scope", choices=["repo", "cleanroom"], default="repo",
                     help="run 时读哪一册：repo=开发册（四仓），cleanroom=使用册（临时仓）")

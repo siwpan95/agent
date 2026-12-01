@@ -315,6 +315,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="wiring", description="四仓接线自检（分层断言）")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    data = check(Path(__file__).resolve().parent.parent.parent)
+    from .roots import REPOS
+    data = check(REPOS)
     print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else render(data))
     return 0 if data["ok"] else 1

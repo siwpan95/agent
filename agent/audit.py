@@ -168,8 +168,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="检查停摆：最近一次成功 audit 超过 N 天即失败")
     args = ap.parse_args(argv)
 
-    root = Path(__file__).resolve().parent.parent
-    trust = (root / args.trust) if not Path(args.trust).is_absolute() else Path(args.trust)
+    from .roots import DATA_ROOT
+    trust = (DATA_ROOT / args.trust) if not Path(args.trust).is_absolute() else Path(args.trust)
     if not trust.exists():
         print(f"信任根不存在：{trust}", file=sys.stderr)
         return 2

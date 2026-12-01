@@ -88,8 +88,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--strict", action="store_true", help="交叉校验有不一致即 exit 1")
     args = ap.parse_args(argv)
 
-    root = Path(__file__).resolve().parent.parent
-    repos = root.parent
+    from .roots import REPOS
+    repos = REPOS
     extra = (["--json"] if args.json else []) + (["--strict"] if args.strict else [])
 
     try:

@@ -49,8 +49,8 @@ def _knowledge(repos: Path, topic: str, budget: int) -> dict:
     检索口径，而口径重排过一次就会和 `govrule kb search` 说的不一样。
     """
     from . import kb as kb_mod
-    root = Path(__file__).resolve().parent.parent
-    idx_dir = root / "facts"
+    from .roots import DATA_ROOT
+    idx_dir = DATA_ROOT / "facts"
     idx = idx_dir / "kb.json"
     govrule = repos / "govrule"
     if not idx.is_file():
@@ -111,8 +111,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="机读：一份 payload 拿全四段")
     args = ap.parse_args(argv)
 
-    root = Path(__file__).resolve().parent.parent
-    repos = root.parent
+    from .roots import REPOS
+    repos = REPOS
 
     from . import facts as facts_mod
     fx, ferr = facts_mod.payload(repos)

@@ -157,10 +157,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
-    root = Path(__file__).resolve().parent.parent
-    repos_root = root.parent
-    govrule = repos_root / "govrule"
-    facts = root / "facts"
+    from .roots import DATA_ROOT, REPOS
+    govrule = REPOS / "govrule"
+    facts = DATA_ROOT / "facts"
 
     if args.action == "check":
         ok, detail = check(govrule, repos_root, facts)

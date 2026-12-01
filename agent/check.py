@@ -183,8 +183,9 @@ def run(repos: Path, *, as_json: bool = False) -> int:
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
+    from .roots import REPOS
     ap = argparse.ArgumentParser(prog="agent check", description="四仓例行判据（govrule）")
-    ap.add_argument("--repos", default=str(Path(__file__).resolve().parents[2]))
+    ap.add_argument("--repos", default=str(REPOS))
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     return run(Path(args.repos), as_json=args.json)

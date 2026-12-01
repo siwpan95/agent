@@ -8,9 +8,9 @@ import sys
 from pathlib import Path
 
 from .assembly import MANAGED, assemble
+from .roots import REPOS
 
-ROOT = Path(__file__).resolve().parent.parent     # agent 仓根
-REPOS = ROOT.parent                                # 发布区根（仓的并排位置）
+# 根定位见 roots.py（单一事实来源）；REPOS 已含 AGENT_REPOS_ROOT 安装态回退。
 
 
 def _build_parser() -> argparse.ArgumentParser:

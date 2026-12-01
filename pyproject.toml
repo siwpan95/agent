@@ -11,4 +11,7 @@ license = {text = "MIT No Attribution"}
 dependencies = []
 
 [tool.setuptools]
-packages = ["agent"]
+packages = ["agent", "agent.bridges", "agent.contracts"]
+
+[project.scripts]
+agent = "agent.__main__:main"
