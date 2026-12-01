@@ -6,7 +6,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from agent import audit as audit_mod
 from agent.audit import ca_review
+from agent.roots import DATA_ROOT, REPOS
 
 
 def _repo(tmp_path: Path, entries: list[dict]) -> Path:
@@ -45,3 +47,35 @@ def test_sorted_by_days(tmp_path):
     ])
     res = ca_review(repo, 30)
     assert [r["days"] for r in res["soon"]] == [5, 20]
+
+
+def test_main_resolves_root_for_all_entry_flags(monkeypatch, capsys):
+    """9c0019f 回归：main() 曾引用未定义的 root，三种入口全崩。
+
+    只测 ca_review() 之类的内部函数拦不住装配层错误，这里打 main()。
+    """
+    seen = {}
+
+    def fake_ca_review(repo, days):
+        seen["ca"] = repo
+        return {"ok": True, "reason": "fixture", "overdue": [], "missing": [],
+                "soon": [], "fine": []}
+
+    def fake_freshness(repo, days):
+        seen["fresh"] = repo
+        return True, "fixture"
+
+    def fake_run(govrule_repo, trust_dir, limit):
+        seen["govrule"] = govrule_repo
+        return {"trust": str(trust_dir), "checked": 0, "failed": [],
+                "unsigned": [], "targets": []}
+
+    monkeypatch.setattr(audit_mod, "ca_review", fake_ca_review)
+    monkeypatch.setattr(audit_mod, "freshness", fake_freshness)
+    monkeypatch.setattr(audit_mod, "run", fake_run)
+
+    rc = audit_mod.main(["--ca-review-days", "30", "--freshness-days", "7", "--json"])
+    out = capsys.readouterr().out
+    assert rc == 0, out
+    assert seen == {"ca": DATA_ROOT, "fresh": DATA_ROOT,
+                    "govrule": REPOS / "govrule"}

@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent import kb
+from agent.roots import DATA_ROOT, REPOS
 
 
 def test_merge_dedup_and_tag(tmp_path, monkeypatch):
@@ -30,3 +31,26 @@ def test_merge_dedup_and_tag(tmp_path, monkeypatch):
     data = fake_build(fake, repos, tmp_path / "facts")
     ids = [r["id"] for r in data["records"]]
     assert len(ids) == 2
+
+
+def test_main_check_and_build_resolve_repos_root(monkeypatch, capsys):
+    """9c0019f 回归：main() 曾引用未定义的 repos_root，check/build 入口全崩。"""
+    seen = {}
+
+    def fake_check(govrule_repo, repos_root, facts):
+        seen["check"] = (govrule_repo, repos_root, facts)
+        return True, "fixture"
+
+    def fake_build(govrule_repo, repos_root, facts, **kwargs):
+        seen["build"] = (govrule_repo, repos_root, facts)
+        return {"count": 0, "by_repo": {}}
+
+    monkeypatch.setattr(kb, "check", fake_check)
+    monkeypatch.setattr(kb, "build", fake_build)
+
+    assert kb.main(["check"]) == 0
+    assert kb.main(["build", "--json"]) == 0
+    capsys.readouterr()
+    expected = (REPOS / "govrule", REPOS, DATA_ROOT / "facts")
+    assert seen["check"] == expected
+    assert seen["build"] == expected

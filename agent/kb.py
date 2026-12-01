@@ -158,7 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from .roots import DATA_ROOT, REPOS
-    govrule = REPOS / "govrule"
+    # 9c0019f 删掉旧的 root/repos_root 局部变量后，check/build/search 分支
+    # 仍在引用 repos_root —— 真实入口一跑就 NameError。根只从 roots.py 取。
+    repos_root = REPOS
+    govrule = repos_root / "govrule"
     facts = DATA_ROOT / "facts"
 
     if args.action == "check":

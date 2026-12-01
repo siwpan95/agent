@@ -169,7 +169,11 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     from .roots import DATA_ROOT
-    trust = (DATA_ROOT / args.trust) if not Path(args.trust).is_absolute() else Path(args.trust)
+    # 9c0019f 把 root 推导收进 roots.py 时漏改了本函数的调用点，导致
+    # --ca-review-days / --freshness-days / 默认审计全在 NameError 上崩。
+    # 数据锚点只有 DATA_ROOT 一个，这里显式取名，避免再出现"凭空变量"。
+    root = DATA_ROOT
+    trust = (root / args.trust) if not Path(args.trust).is_absolute() else Path(args.trust)
     if not trust.exists():
         print(f"信任根不存在：{trust}", file=sys.stderr)
         return 2
