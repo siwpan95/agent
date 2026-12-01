@@ -39,7 +39,15 @@ def test_reports_env_instead_of_passing_when_interpreter_is_broken(tmp_path, mon
 def test_json_keeps_interpreter_for_diagnosis(tmp_path, monkeypatch, capsys):
     (tmp_path / "govrule" / "rules").mkdir(parents=True)
     for name in check.MANAGED:                   # 四个仓都在，才谈得上「全部通过」
-        (tmp_path / name).mkdir(exist_ok=True)
+        d = tmp_path / name
+        d.mkdir(exist_ok=True)
+        # 2026-12-01 起 run() 还会做**本仓契约自检**（manifest.yml 的 version ↔ 打包版本）。
+        # 假仓是空目录 ⇒ 契约判定判红 ⇒ run() 返回 1，本测试的 `== 0` 断言随之失败。
+        # 这里给每个假仓补上**能被判过**的最小契约内容（版本号取同一个字面值），
+        # 保持本测试的原意不变：只验「用什么解释器、在哪个 cwd 跑」。
+        (d / "manifest.yml").write_text("version: 0.0.0\n", encoding="utf-8")
+        (d / "pyproject.toml").write_text(
+            '[project]\nname = "fixture"\nversion = "0.0.0"\n', encoding="utf-8")
     monkeypatch.setattr(check, "_govrule_python", lambda home: sys.executable)
     monkeypatch.setattr(check, "_govrule_version", lambda py, home: "govrule 9.9.9")
 
