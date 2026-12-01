@@ -7,6 +7,32 @@
 > 上下文文件），导致「谁在总控」随会话摇摆，事实源也被控制逻辑污染。
 > **总控必须有一个唯一、可版本化、可被别仓引用的家**。
 
+## 消费形态（三选一，2026-12-01 起三线并列）
+
+| 形态 | 适用 | 命令 |
+| --- | --- | --- |
+| **PyPI / uv** | 日常消费（推荐） | 见下 |
+| **离线 bundle** | 目标机无网 / 锁版交付 | Release 附件 zip + 包内 `install.ps1`（五步 fail-loud，自检不绿即安装失败） |
+| **源码锚点** | 开发本机 | `python -m agent`（仓根），判据数据就近读源码 |
+
+PyPI（发行名 `siwpan-agent`，import 包名 `agent`）：
+
+```bash
+uvx --from siwpan-agent agent --version          # 临时跑一次（跑完即弃）
+uv tool install siwpan-agent                     # 常驻（按工具粒度隔离）
+uv tool install "siwpan-agent==1.0.3" --force    # 锁版本 / 回滚
+uv tool upgrade siwpan-agent                     # 升级
+pip install siwpan-agent==1.0.3                  # pip 亦通
+```
+
+**安装态必设 `AGENT_REPOS_ROOT`**（指向四仓源码锚点根，如 `E:\projects\repos`）——
+agent 的判据数据（各仓 `agent.contract.yml`、govrule `rules/`、证据与信任根）**永远在源码，
+不随 wheel**；安装包只覆盖代码面。未设时回退源码并排位置（仅开发形态有效）。
+对照 Ansible 的 `ANSIBLE_COLLECTIONS_PATH`：同一「数据留源码、路径用环境变量指路」模式。
+
+安装自检三判据（应全绿，与源码形态一致）：`agent check`（五项）/ `agent wiring`
+（0 fail）/ `agent capabilities --check`（61/61）。
+
 ## 四仓分工
 
 | 仓 | 职责 | 不做什么 |
