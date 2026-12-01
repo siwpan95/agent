@@ -20,14 +20,17 @@ from __future__ import annotations
 import argparse
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
 
-#: (仓目录名, 是否本地包)。agent 自身也出包——它的代码面就是入口。
+#: (仓目录名, 规范化 dist 名, 是否本地包)。agent 自身也出包——它的代码面就是入口。
 LOCAL_REPOS = ("agent", "govrule", "allin-governance")
+DIST_NAMES = {"agent": "agent_control", "govrule": "govrule",
+              "allin-governance": "allin_governance"}
 DEFAULT_INDEX = "https://mirrors.cloud.tencent.com/pypi/simple"
 
 
@@ -51,6 +54,43 @@ def _wheel_meta(path: Path) -> tuple[str, str]:
     return name.replace("_", "-").lower(), version
 
 
+def _local_version(repo: Path) -> str:
+    """读仓内组件版本（口径同 allin tools/gate/product_version._read_version_file）。"""
+    text = (repo / "pyproject.toml").read_text(encoding="utf-8")
+    m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.M)
+    if m:
+        return m.group(1)
+    for vf in sorted(repo.glob("*/_version.py")):
+        mv = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']',
+                       vf.read_text(encoding="utf-8"), re.M)
+        if mv:
+            return mv.group(1)
+    vfile = repo / "VERSION"
+    if vfile.is_file():
+        return vfile.read_text(encoding="utf-8").strip().splitlines()[0].strip()
+    raise SystemExit(f"[build] 读不到组件版本：{repo}")
+
+
+def _local_wheel(repo: Path, out: Path, py: str, index: str) -> Path:
+    """取本地包发行 wheel：优先复用 dist/（发版线刚构建/上传的那份）与
+    dist_wheel/（BOM --bump 采集的那份），都没有才现场构建。
+    2026-12-01 一致性修订：wheel 构建不可复现（同源两次哈希不同），
+    重建产物会与 BOM wheel_sha256 发行事实不符——bundle 必须复用发行产物，
+    使 PyPI 附件 / BOM / bundle 三方哈希对齐，--verify-wheels 才能全绿。"""
+    dist_name = DIST_NAMES[repo.name]
+    version = _local_version(repo)
+    for d in (repo / "dist", repo / "dist_wheel"):
+        for cand in sorted(d.glob(f"{dist_name}-{version}-*.whl")):
+            dst = out / cand.name
+            shutil.copy2(cand, dst)
+            return dst
+    _run([py, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(out), "./"], cwd=repo)
+    got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
+    if not got:
+        raise SystemExit(f"[build] 构建后仍找不到 {dist_name}-{version}-*.whl")
+    return got[-1]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="build_bundle", description="路线 A 安装包构建器")
     ap.add_argument("--repos", default=os.environ.get("AGENT_REPOS_ROOT", ""),
@@ -70,13 +110,13 @@ def main(argv: list[str] | None = None) -> int:
 
     py = sys.executable
 
-    # 1. 三本地包各出 wheel（--no-deps，保证本地包一定来自本仓源码）
+    # 1. 三本地包各取发行 wheel（复用 dist/ 与 dist_wheel/ 既有产物，缺则现场构建）
     for repo in LOCAL_REPOS:
         repo_dir = repos_root / repo
         if not (repo_dir / "pyproject.toml").is_file():
             raise SystemExit(f"[build] 缺 pyproject：{repo_dir}")
-        _run([py, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(wheels), "./"], cwd=repo_dir)
-    print(f"[build/1] 三本地包 wheel 完成：{sorted(p.name for p in wheels.glob('*.whl'))}")
+        w = _local_wheel(repo_dir, wheels, py, args.index)
+        print(f"[build/1] {repo}: {w.name}")
 
     # 2. 全量闭包：以三本地 wheel 为需求再解析一轮，传递依赖一并落 wheels/
     local_wheels = sorted(wheels.glob("*.whl"))
