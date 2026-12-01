@@ -13,7 +13,13 @@ ROOT = Path(__file__).resolve().parent.parent     # agent 仓根
 REPOS = ROOT.parent                                # 发布区根（仓的并排位置）
 
 
-def main(argv: list[str] | None = None) -> int:
+def _build_parser() -> argparse.ArgumentParser:
+    """把 parser 造出来，而不是在 main() 里顺手造。
+
+    分开的理由不是好看：能力目录要能**反查真实子命令**（capabilities 的 C4，
+    「活着的都登记了吗」）。反查必须问 parser 本身，不能正则扫源码——
+    扫源码会漏掉变量拼出来的子命令，也会把注释里的 `sub.add_parser(` 算进去。
+    """
     ap = argparse.ArgumentParser(prog="agent")
     sub = ap.add_subparsers(dest="cmd", required=False)
     ck = sub.add_parser("check", help="四仓例行判据：逐个跑 govrule，任一 fail 即 exit 1")
@@ -32,9 +38,13 @@ def main(argv: list[str] | None = None) -> int:
     au.add_argument("--ca-review-days", type=int, default=0)
     wr = sub.add_parser("wiring", help="四仓接线静态自检（契约/证据/目标）")
     wr.add_argument("--json", action="store_true")
-    br = sub.add_parser("brief", help="一段式上下文：知识 + 链条 + 契约（只读）")
-    br.add_argument("--topic", required=True)
+    br = sub.add_parser("brief", help="一段式上下文：事实 + 知识 + 链条 + 契约（只读）")
+    br.add_argument("--topic", help="知识检索主题（不给则跳过知识段）")
     br.add_argument("--budget", type=int, default=1200)
+    br.add_argument("--json", action="store_true", help="机读：一份 payload 拿全四段")
+    fx = sub.add_parser("facts", help="三处事实源的联邦读（转发 allin，不搬运/不缓存）")
+    fx.add_argument("--json", action="store_true", help="机读（payload 原样透传）")
+    fx.add_argument("--strict", action="store_true", help="交叉校验有不一致即 exit 1")
     kb = sub.add_parser("kb", help="agent 大脑：跨仓知识库 build/check/search/stats")
     kb.add_argument("action", nargs="?", default="search",
                     choices=["build", "check", "search", "stats"])
@@ -85,6 +95,25 @@ def main(argv: list[str] | None = None) -> int:
     gd.add_argument("--full", action="store_true", help="run 时包含慢命令")
     gd.add_argument("--scope", choices=["repo", "cleanroom"], default="repo",
                     help="run 时读哪一册：repo=开发册，cleanroom=使用册")
+    return ap
+
+
+def subcommands() -> list[str]:
+    """真实注册的子命令名（能力目录 C4 反查用）。
+
+    用鸭子类型找 `_SubParsersAction`（它的 `choices` 就是 `{名字: parser}`），
+    不去碰 `argparse._SubParsersAction` 这个私有名——它在 3.11 与 3.13 都存在，
+    但私有名不是契约，`choices` 是。
+    """
+    for act in _build_parser()._actions:                 # noqa: SLF001
+        choices = getattr(act, "choices", None)
+        if isinstance(choices, dict):
+            return sorted(choices)
+    return []
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = _build_parser()
     args = ap.parse_args(argv)
 
     if not args.cmd:
@@ -145,7 +174,14 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "brief":
         from .brief import main as brief_main
-        return brief_main(["--topic", args.topic, "--budget", str(args.budget)])
+        return brief_main((["--topic", args.topic] if args.topic else [])
+                          + ["--budget", str(args.budget)]
+                          + (["--json"] if args.json else []))
+
+    if args.cmd == "facts":
+        from .facts import main as facts_main
+        return facts_main((["--json"] if args.json else [])
+                          + (["--strict"] if args.strict else []))
 
     if args.cmd == "kb":
         from .kb import main as kb_main

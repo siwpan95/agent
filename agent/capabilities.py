@@ -1,14 +1,20 @@
 """能力目录：把「四仓有什么」变成可查、可探活的清单。
 
-三个回答：
+四个回答：
 1. **有哪些** —— 按仓/组列出到子命令一级（`capabilities.yml`，不写在散文里）；
 2. **怎么调** —— 每条都是原样 argv，可直接复制执行；
-3. **还在不在** —— `--check` 逐条跑 `--help`，退出码非 0 即 FAIL。
+3. **还在不在** —— `--check` 逐条跑 `--help`，退出码非 0 即 FAIL（C3：声明→实物）；
+4. **漏没漏** —— `--check` 反查本仓真实子命令，未登记的报出来（C4：实物→声明）。
 
 为什么不是纯文档：内部平台的纪律是「目录必须能被证据反查」——手写 yaml 不算可信，
 能跑通才算。这条与 g17（未登记仓）同源：**登记了但跑不通 = 假登记**。
 
-零依赖：只用标准库 + 子进程。退出码 0 全在 / 1 有缺失 / 2 用法错 / 3 目录本身坏。
+为什么还要 C4：C3 与 C4 是**两种错法**，不是同一件事的强弱版。只有 C3 时，
+「新加子命令忘了登记」不会让任何检查变红，目录只是安静地少一条；2026-12-01
+实测就撞上了这个形态——`check`（本仓最常跑的命令）从上目录那天起就没登记过。
+单向检查永远只能证明它证明的那一半，这与门禁三层防漂移的 C3/C4 是同一个道理。
+
+零依赖：只用标准库 + 子进程。退出码 0 全在 / 1 有缺失或漏登记 / 2 用法错 / 3 目录本身坏。
 """
 from __future__ import annotations
 
@@ -104,6 +110,25 @@ def _argv(group: dict, cap: dict) -> list[str]:
     raise ValueError(f"group {group['id']} 没有 how.module / how.script")
 
 
+def undeclared(only: str | None = None) -> list[str]:
+    """C4：真实子命令 → 目录声明（「活着的都登记了吗」）。
+
+    覆盖面是**本仓自己那一组**：只有 `how.module` 指向本包、且 `repo` 就是本仓时，
+    才能在同一进程里问 argparse。别的仓要另起进程、还要猜分组，本函数不做——
+    **报能报的，不假装全查**（漏报成「已查过且没问题」比不查更坏）。
+    """
+    from .__main__ import subcommands
+    for g in load()["groups"]:
+        if only and g["id"] != only:
+            continue
+        how = g.get("how") or {}
+        if how.get("module") != "agent" or g.get("repo") != "agent":
+            continue
+        declared = {c["id"] for c in g["capabilities"]}
+        return [s for s in subcommands() if s not in declared]
+    return []
+
+
 def check(only: str | None = None) -> dict:
     groups = load()["groups"]
     rows = []
@@ -129,7 +154,10 @@ def check(only: str | None = None) -> dict:
             except Exception as exc:                    # noqa: BLE001
                 rows.append({**cap, "group": g["id"], "repo": g["repo"],
                              "status": "fail", "detail": f"跑不起来：{exc}"})
-    return {"rows": rows, "ok": all(r["status"] == "ok" for r in rows)}
+    miss = undeclared(only)
+    return {"rows": rows,
+            "ok": all(r["status"] == "ok" for r in rows) and not miss,
+            "undeclared": miss}
 
 
 def render(data: dict, groups: list[dict]) -> str:
@@ -148,13 +176,22 @@ def render(data: dict, groups: list[dict]) -> str:
         lines.append(f"| {g['id']} | {g['repo']} | {len(items)} | {probe} |")
     total = len(rows)
     ok = sum(1 for r in rows if r["status"] == "ok")
+    miss = data.get("undeclared") or []
     tail = "（未探活，加 --check）" if all(r["status"] == "unchecked" for r in rows) else f"，探活通过 **{ok}**"
+    if miss:
+        tail += f"，**漏登记 {len(miss)}**"
     lines += ["", f"合计 **{total}** 条能力{tail}。", ""]
     bad = [r for r in rows if r["status"] not in ("ok", "unchecked")]
     if bad:
         lines.append("## 探活失败")
         for r in bad:
             lines.append(f"- `{r['group']}/{r['id']}` — {r.get('detail', '')}")
+        lines.append("")
+    if miss:
+        lines.append("## 未登记（C4：活着但没登记）")
+        lines.append("登记漏一条，读目录的人就会以为它不存在——新加子命令必须在这里加一行。")
+        for m in miss:
+            lines.append(f"- `agent {m}`")
         lines.append("")
     lines.append("## 明细")
     for g in groups:
@@ -187,7 +224,7 @@ def main(argv: list[str] | None = None) -> int:
                  "args": c.get("args", []), "what": c.get("what", ""), "status": "unchecked"}
                 for g in groups if not args.group or g["id"] == args.group
                 for c in g["capabilities"]]
-        data = {"rows": rows, "ok": True}
+        data = {"rows": rows, "ok": True, "undeclared": undeclared(args.group)}
     else:
         data = check(args.group)
     if args.json:

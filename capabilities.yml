@@ -10,7 +10,9 @@
 # 所以每条都带 `probe`：`--help` 退出码 0 才算这条能力存在。
 #
 # 维护纪律：新增子命令时在这里加一条；不加就等于「没登记的能力」，
-# 与 g17「未登记仓」同一个道理。
+# 与 g17「未登记仓」同一个道理。这条纪律现在**由检查兜底**：
+# `agent capabilities --check` 会反查本仓真实子命令（C4），漏登记直接报出来。
+# 只有 C3（登记的还活着）不够——它能证明「登记的都是真的」，证明不了「真的都登记了」。
 
 version: 1
 
@@ -72,11 +74,13 @@ groups:
     how: { module: agent }
     note: 总入口：需求发起、装配、编排
     capabilities:
-      - { id: entry,     args: ["entry", "--help"],   what: "选路到被治理仓" }
+      - { id: check,     args: ["check", "--help"],  what: "四仓例行判据（逐个跑 govrule，任一 fail 即 exit 1）" }
+      - { id: entry,     args: ["entry", "--help"],  what: "选路到被治理仓" }
       - { id: verify,    args: ["verify", "--help"],  what: "核对契约（委派 govrule 判）" }
       - { id: wiring,    args: ["wiring", "--help"],  what: "接线自检：分层断言 + 方向" }
       - { id: audit,     args: ["audit", "--help"],   what: "验签 / 停摆 / CA 复审 / legacy 钥" }
-      - { id: brief,     args: ["brief", "--help"],   what: "一段式上下文（知识 + 链条 + 契约）" }
+      - { id: brief,     args: ["brief", "--help"],   what: "一段式上下文（事实 + 知识 + 链条 + 契约）" }
+      - { id: facts,     args: ["facts", "--help"],   what: "三处事实源的联邦读（转发 allin，不搬运）" }
       - { id: kb,        args: ["kb", "--help"],      what: "跨仓知识库 build/check/search/stats" }
       - { id: status,    args: ["status", "--help"],  what: "链条视图 order→run→flow→receipt" }
       - { id: doctor,    args: ["doctor", "--help"],  what: "各仓 venv 体检（委派 governance）" }
