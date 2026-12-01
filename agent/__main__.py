@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .assembly import MANAGED, assemble
 from .roots import REPOS
+from . import __version__
 
 # 根定位见 roots.py（单一事实来源）；REPOS 已含 AGENT_REPOS_ROOT 安装态回退。
 
@@ -20,7 +21,11 @@ def _build_parser() -> argparse.ArgumentParser:
     「活着的都登记了吗」）。反查必须问 parser 本身，不能正则扫源码——
     扫源码会漏掉变量拼出来的子命令，也会把注释里的 `sub.add_parser(` 算进去。
     """
-    ap = argparse.ArgumentParser(prog="agent")
+    ap = argparse.ArgumentParser(
+        prog="agent",
+        description="四仓治理联邦总入口（控制面，不持有事实、不写被治理仓）")
+    ap.add_argument("--version", action="version",
+                    version=f"%(prog)s {__version__}", help="打印版本并退出")
     sub = ap.add_subparsers(dest="cmd", required=False)
     ck = sub.add_parser("check", help="四仓例行判据：逐个跑 govrule，任一 fail 即 exit 1")
     ck.add_argument("--json", action="store_true")
