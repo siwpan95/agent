@@ -29,7 +29,7 @@ from pathlib import Path
 
 #: (仓目录名, 规范化 dist 名, 是否本地包)。agent 自身也出包——它的代码面就是入口。
 LOCAL_REPOS = ("agent", "govrule", "allin-governance")
-DIST_NAMES = {"agent": "agent_control", "govrule": "govrule",
+DIST_NAMES = {"agent": "siwpan_agent", "govrule": "govrule",
               "allin-governance": "allin_governance"}
 DEFAULT_INDEX = "https://mirrors.cloud.tencent.com/pypi/simple"
 

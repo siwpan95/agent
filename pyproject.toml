@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "agent-control"
+name = "siwpan-agent"
 version = "1.0.2"
 description = "四仓分工的总控入口：选路与契约校验，不持有事实、不做判据"
 requires-python = ">=3.11"

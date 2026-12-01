@@ -17,7 +17,7 @@ powershell -ExecutionPolicy Bypass -File installer\bundle\install.ps1 -ReposRoot
 
 | 文件 | 作用 |
 |---|---|
-| `wheels/*.whl` | 全量闭包：agent-control + govrule + allin-governance 三本地包 + 全部传递依赖（目标平台标签） |
+| `wheels/*.whl` | 全量闭包：siwpan-agent + govrule + allin-governance 三本地包 + 全部传递依赖（目标平台标签） |
 | `requirements-lock.txt` | **hash-checking mode** 锁文件，每行 `name==ver --hash=sha256:...` |
 | `SHA256SUMS` | 同哈希的 sha256sum 兼容清单（安装前逐个复核） |
 | `install.ps1` | 安装脚本（纯 ASCII——PS 5.1 对无 BOM UTF-8 会乱码，勿加中文） |
