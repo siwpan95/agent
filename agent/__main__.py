@@ -117,7 +117,31 @@ def subcommands() -> list[str]:
     return []
 
 
+def _pin_utf8_stdio() -> None:
+    """把 stdout/stderr 钉到 UTF-8（errors=replace）。
+
+    为什么：`brief` / `check` / `capabilities` 等子命令用 `ensure_ascii=False` 输出
+    中文与事实原文，而**中文 Windows 的默认编码是 GBK**（Python 3.15 起 Windows 默认
+    UTF-8，PEP 686；3.13/3.14 仍按 locale 编码）⇒ 输出里只要有一个 GBK 编不了的字符
+    （U+FFFD 等替换字符最常见），`print` 就抛 `UnicodeEncodeError` 直接崩。
+
+    实测（2026-12-01）：同一份代码在宿主 Python 3.14 绿、在 VM 的 Python 3.13.17 上
+    `agent brief` 崩，`tests/test_facts_brief.py::test_brief_with_topic_returns_knownledge_pointers`
+    随之红 ⇒ **同一份代码在两个 Python 版本上结论不同**，比"跑不过"更糟。
+
+    手法与 allin-governance 的 `check_gate_drift.py` 一致：**由具体脚本自己 reconfigure
+    stdio**，不动全局 `PYTHONIOENCODING`（那会连子进程一起改，旧测试按 cp1252 解码 UTF-8
+    会崩在别处）。`errors="replace"` 保证再遇到编不了的字符也只是替换而非抛异常。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):      # 非 TextIO（如被替换成二进制流）
+            pass
+
+
 def main(argv: list[str] | None = None) -> int:
+    _pin_utf8_stdio()
     ap = _build_parser()
     args = ap.parse_args(argv)
 
