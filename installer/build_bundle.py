@@ -72,25 +72,29 @@ def _local_version(repo: Path) -> str:
 
 
 def _local_wheel(repo: Path, out: Path, py: str, index: str) -> Path:
-    """取本地包发行 wheel，优先级：
-    1. dist/（发版线刚构建/上传的那份）与 dist_wheel/（BOM 采集产物）；
-    2. PyPI 实传下载（CI Trusted Publishing 通道的产物只在 PyPI 上；
-       wheel 不可复现，现场重建会与 BOM/PyPI 哈希错账——2026-12-01 裁定）；
-    3. 现场构建（最后兜底，仅离线且从未发行过时可达）。
-    目标：PyPI 附件 / BOM / bundle 三方哈希对齐，--verify-wheels 全绿。"""
+    """取本地包发行 wheel，优先级（与 allin tools/gate/product_version._wheel_fact 同序）：
+    1. **PyPI 实传下载**——在线事实唯一权威（CI/本地两通道的最终一致点）；
+    2. 本地 dist/ 与 dist_wheel/（PyPI 无此版本时：从未发行或镜像延迟）；
+    3. 现场构建（离线兜底，仅从未发行时可达）。
+    目标：PyPI / BOM / bundle 三方哈希对齐，--verify-wheels 全绿。"""
     dist_name = DIST_NAMES[repo.name]
     version = _local_version(repo)
+    # 1. PyPI 实传（官方源：CI 刚发布的版本在镜像端有同步延迟）
+    try:
+        _run([py, "-m", "pip", "download", "--no-deps", "-q",
+              "-d", str(out), "-i", "https://pypi.org/simple", f"{dist_name}=={version}"])
+    except SystemExit:
+        pass
+    got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
+    if got:
+        return got[-1]
+    # 2. 本地发行产物
     for d in (repo / "dist", repo / "dist_wheel"):
         for cand in sorted(d.glob(f"{dist_name}-{version}-*.whl")):
             dst = out / cand.name
             shutil.copy2(cand, dst)
             return dst
-    # PyPI 实传下载（官方源：CI 刚发布的版本在镜像端有同步延迟）
-    _run([py, "-m", "pip", "download", "--no-deps", "-q",
-          "-d", str(out), "-i", "https://pypi.org/simple", f"{dist_name}=={version}"])
-    got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
-    if got:
-        return got[-1]
+    # 3. 现场构建
     _run([py, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(out), "./"], cwd=repo)
     got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
     if not got:
