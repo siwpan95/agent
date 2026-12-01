@@ -27,6 +27,50 @@ from pathlib import Path
 MANAGED = ("agent", "allin", "allin-governance", "govrule")
 
 
+#: 本仓自身声明的版本（`manifest.yml` 的 `version:`）与打包版本必须硬相等。
+#: 2026-12-01 实测撞到：manifest 写 1.0.0、pyproject 写 1.0.2，落差两个版本而无人发现——
+#: manifest 是**对外契约**（别人照它判断「我装的是哪个 agent」），它错了比 pyproject 错了更糟。
+def _contract_version_problems(home: Path) -> list[str]:
+    """本仓契约版本 ↔ 打包版本，逐处比对（缺一处也算问题，不许「缺席即通过」）。"""
+    import re
+
+    problems: list[str] = []
+    manifest = home / "manifest.yml"
+    pyproject = home / "pyproject.toml"
+
+    m_ver = ""
+    if manifest.is_file():
+        m = re.search(r"(?m)^version:\s*([0-9][\w.+-]*)\s*$",
+                      manifest.read_text(encoding="utf-8", errors="replace"))
+        m_ver = m.group(1) if m else ""
+        if not m_ver:
+            problems.append("manifest.yml 里没有 version 字段")
+    else:
+        problems.append("缺 manifest.yml（契约文件不在 = 无法核对）")
+
+    p_ver = ""
+    if pyproject.is_file():
+        text = pyproject.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r'(?m)^version\s*=\s*"([^"]+)"', text)
+        if m:
+            p_ver = m.group(1)
+        else:
+            # dynamic = ["version"] 的仓：版本真身在包内，读 __version__
+            for cand in sorted(home.glob("*/_version.py")) + sorted(home.glob("*/__init__.py")):
+                m2 = re.search(r'(?m)^__version__\s*=\s*"([^"]+)"',
+                               cand.read_text(encoding="utf-8", errors="replace"))
+                if m2:
+                    p_ver = m2.group(1)
+                    break
+    if not p_ver:
+        problems.append("读不到打包版本（pyproject 既无静态 version，包内也无 __version__）")
+
+    if m_ver and p_ver and m_ver != p_ver:
+        problems.append(f"manifest.yml={m_ver} ≠ 打包版本={p_ver}")
+    return problems
+
+
+
 def _rules_dir(repos: Path) -> Path:
     env = os.environ.get("GOVRULE_RULES")
     return Path(env) if env else repos / "govrule" / "rules"
@@ -106,6 +150,17 @@ def run(repos: Path, *, as_json: bool = False) -> int:
         verdict = {0: "pass", 1: "fail"}.get(proc.returncode, "unknown")
         rows.append({"repo": name, "verdict": verdict, "blocking": blocking,
                      "detail": last.strip()})
+
+    # 先查本仓自己的契约版本（与 govrule 无关、离线可判）。
+    # 它排在最前：如果「我是哪个版本」都说不清，后面的四仓判定也失去意义。
+    contract_problems = _contract_version_problems(repos / "agent")
+    rows.append({
+        "repo": "agent-contract",
+        "verdict": "fail" if contract_problems else "pass",
+        "blocking": len(contract_problems),
+        "detail": "；".join(contract_problems) if contract_problems
+                  else "manifest.yml 版本 = 打包版本",
+    })
 
     failed = [r for r in rows if r["verdict"] != "pass"]
     if as_json:
