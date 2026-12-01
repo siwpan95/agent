@@ -135,7 +135,22 @@ def test_commit_survives_non_utf8_hook_output(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(subprocess, "run", fake_run)
     repos = tmp_path
     ledger = repos / "allin" / "docs" / "事实源" / "机器" / "M" / "月账" / "2026-11.md"
-    assert _commit(repos, ledger, 1, "M") == "已本地提交（未推送）"
+    assert _commit(repos, [ledger], 1, "M") == "已本地提交（未推送）"
+
+
+def test_prev_month_and_tick_months():
+    """月末盲区回归：默认 tick 必须带上上一月，否则每月最后一天永远漏结。
+
+    实测背景（2026-11-30 → 12-01）：11-30 在当月 tick 里是「今天」不结，
+    到 12-01 的本月 tick 又不在扫描范围——两头都不管，账就静默地悬着。
+    """
+    from agent.ledger import prev_month, tick_months
+
+    assert prev_month("2026-12") == "2026-11"
+    assert prev_month("2026-01") == "2025-12"      # 跨年归位
+    assert tick_months("2026-12", targeted=False) == ["2026-11", "2026-12"]
+    # 显式 --month / --ledger 是定向操作，不扩散到上一月
+    assert tick_months("2026-12", targeted=True) == ["2026-12"]
 
 
 def test_flow_reports_env_error_when_script_missing(tmp_path: Path):

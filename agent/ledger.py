@@ -20,6 +20,9 @@
 * **幂等**：按 `## YYYY-MM-DD` 去重；同一天跑十次也只落一条。
 * **不覆盖**：只追加，绝不改写既有条目；文件不存在时才建表头。
 * **当天不落**：今天的会话还在写，默认只结昨天及更早（`--today` 可强制）。
+* **月末不漏**：默认 tick 同时扫上一月——每月最后一天在当月 tick 里是「今天」不结，
+  到次月又不在扫描范围，会永远漏结（2026-11-30 实测漏账，2026-12-01 人工发现）。
+  条目仍按日期归属月写入各自的账本文件。
 """
 from __future__ import annotations
 
@@ -50,6 +53,27 @@ def host_name() -> str:
 
 def month_of(day: _dt.date | None = None) -> str:
     return (day or _dt.date.today()).strftime("%Y-%m")
+
+
+def prev_month(month: str) -> str:
+    """YYYY-MM 的上一个自然月（跨年归位：2026-01 → 2025-12）。"""
+    year, mon = int(month[:4]), int(month[5:7])
+    if mon == 1:
+        year, mon = year - 1, 12
+    else:
+        mon -= 1
+    return f"{year:04d}-{mon:02d}"
+
+
+def tick_months(month: str, *, targeted: bool) -> list[str]:
+    """tick 要扫的月份，条目按日期归属月写入各自账本。
+
+    默认带上上一月：月末最后一天在当月 tick 里是「今天」不结（当天不落纪律），
+    到次月又不在扫描范围——两头都不管，就永远漏结。2026-11-30 实测：
+    有会话记忆、账上无条目，12-01 的本月 tick 对它视而不见。
+    显式 --month / --ledger 是定向操作，不扩散。
+    """
+    return [month] if targeted else [prev_month(month), month]
 
 
 def ledger_path(repos: Path, host: str, month: str) -> Path:
@@ -253,18 +277,23 @@ def append_entries(ledger: Path, host: str, month: str, blocks: list[str]) -> in
     return len(fresh)
 
 
-def _commit(repos: Path, ledger: Path, count: int, host: str) -> str:
+def _commit(repos: Path, ledgers: list[Path], count: int, host: str) -> str:
     allin = repos / "allin"
-    try:
-        rel = ledger.relative_to(allin).as_posix()
-    except ValueError:
+    rels: list[str] = []
+    for ledger in ledgers:
+        try:
+            rels.append(ledger.relative_to(allin).as_posix())
+        except ValueError:
+            continue
+    if not rels:
         return "跳过提交：月账不在 allin 仓内"
     # pre-commit 的 PowerShell 步骤会吐 GBK 字节（本机实测 0xb2）；text=True 默认
     # 严格 UTF-8 解码会在读取线程里抛 UnicodeDecodeError，把提交结果整个吞掉——
     # 账落了、提交没落，自动化每天留一堆未提交改动。errors="replace" 只影响
     # 我们展示的日志摘要，不影响 git 自身的退出码与提交行为。
-    subprocess.run(["git", "-C", str(allin), "add", "--", rel], check=False,
-                   capture_output=True, text=True, errors="replace")
+    for rel in rels:
+        subprocess.run(["git", "-C", str(allin), "add", "--", rel], check=False,
+                       capture_output=True, text=True, errors="replace")
     msg = (f"chore(ledger): 本机月账落账 {count} 天（agent ledger tick）\n\n"
            f"自会话记忆按日追加（append-only、幂等）；未改任何既有条目。\n\n"
            f"Machine: {host}\n")
@@ -303,6 +332,8 @@ def _print_status(st: dict, *, as_json: bool) -> None:
         print("  尚无入账")
     if st["unbooked"]:
         print("  未入账：" + " ".join(d[5:] for d in st["unbooked"]))
+    if st.get("unbooked_prev"):
+        print("  上月未入账：" + " ".join(st["unbooked_prev"]))
     if st["pending_today"]:
         print(f"  今天（{st['pending_today'][0]}）待明天结账")
     if not st["exists"]:
@@ -340,6 +371,14 @@ def main(repos: Path, args) -> int:
         except RuntimeError as exc:
             print(f"[ENV] 扫描会话记忆失败：{exc}", file=sys.stderr)
             return 2
+        # 月末盲区安全网：上月未结的日子只看本月永远不可见——本月 status 恒显
+        # 「未入账 0 天」，漏账就成了静默的（2026-11-30 实测）。上月有漏就并进来。
+        try:
+            st_prev = status(repos, month=prev_month(month), host=host, source=source)
+        except RuntimeError:
+            st_prev = None
+        st["unbooked_prev"] = sorted(st_prev["unbooked"]) if st_prev else []
+        st["ok"] = not st["unbooked"] and not st["unbooked_prev"]
         _print_status(st, as_json=args.json)
         # 落后即 exit 1：给「无人值守的提醒」留一个可判的出口，不靠人记得看。
         return 0 if st["ok"] else 1
@@ -348,32 +387,50 @@ def main(repos: Path, args) -> int:
         print(f"[ENV] 本机分区不存在：docs/事实源/机器/{host}/（先建分区，工具不代建）",
               file=sys.stderr)
         return 2
-    try:
-        data = _scan(repos, month, host, source, ledger)
-    except RuntimeError as exc:
-        print(f"[ENV] 扫描会话记忆失败：{exc}", file=sys.stderr)
-        return 2
-    todo = plan(data.get("days", []), covered_dates(ledger),
-                _dt.date.today().isoformat(), include_today=args.today)[: max(0, args.max)]
-    if not todo:
-        print(f"ledger: 无待落账（{month} 已入账 {len(covered_dates(ledger))} 天）")
+    today = _dt.date.today()
+    ledgers: dict[str, Path] = {}
+    todo_by_month: dict[str, list[dict]] = {}
+    for m in tick_months(month, targeted=bool(args.month or args.ledger)):
+        led = Path(args.ledger) if args.ledger else ledger_path(repos, host, m)
+        ledgers[m] = led
+        try:
+            data = _scan(repos, m, host, source, led)
+        except RuntimeError as exc:
+            print(f"[ENV] 扫描会话记忆失败（{m}）：{exc}", file=sys.stderr)
+            return 2
+        todo = plan(data.get("days", []), covered_dates(led),
+                    today.isoformat(), include_today=args.today)[: max(0, args.max)]
+        if todo:
+            todo_by_month[m] = todo
+    if not todo_by_month:
+        tally = " · ".join(f"{m} 已入账 {len(covered_dates(led))} 天"
+                           for m, led in sorted(ledgers.items()))
+        print(f"ledger: 无待落账（{tally}）")
         return 0
     # 陈旧的日子只留存根（1 条 + 证据）：一个月后回看，需要的是一行「那天在做什么」，
     # 不是四条被截断的细节。近 7 天的才展开——那时细节还有用（同 LOG.md 的「短条目」纪律）。
-    today = _dt.date.today()
-    blocks = [render_day(day, host,
-                         limit=4 if (today - _dt.date.fromisoformat(day["date"])).days <= 7 else 1)
-              for day in todo]
+    written_total = 0
+    spans: list[str] = []
+    commit_ledgers: list[Path] = []
+    for m, todo in sorted(todo_by_month.items()):
+        blocks = [render_day(day, host,
+                             limit=4 if (today - _dt.date.fromisoformat(day["date"])).days <= 7 else 1)
+                  for day in todo]
+        if args.dry_run:
+            print(f"ledger: 将追加 {len(blocks)} 天（{todo[0]['date']} … {todo[-1]['date']}）"
+                  f" → {ledgers[m]}\n")
+            print("\n\n".join(blocks))
+            continue
+        written = append_entries(ledgers[m], host, m, blocks)
+        written_total += written
+        if written:
+            spans.append(f"{m}：{todo[0]['date']} … {todo[-1]['date']}")
+            commit_ledgers.append(ledgers[m])
     if args.dry_run:
-        print(f"ledger: 将追加 {len(blocks)} 天（{todo[0]['date']} … {todo[-1]['date']}）"
-              f" → {ledger}\n")
-        print("\n\n".join(blocks))
         return 0
-    written = append_entries(ledger, host, month, blocks)
-    span = f"{todo[0]['date']} … {todo[-1]['date']}" if written else "-"
-    print(f"ledger: 追加 {written} 天（{span}）→ {ledger}")
-    if written and args.commit:
-        print("  " + _commit(repos, ledger, written, host))
+    print(f"ledger: 追加 {written_total} 天（{'；'.join(spans) or '-'}）")
+    if written_total and args.commit:
+        print("  " + _commit(repos, commit_ledgers, written_total, host))
     return 0
 
 
