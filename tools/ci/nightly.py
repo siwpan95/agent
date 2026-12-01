@@ -15,6 +15,7 @@ rollout.yml 是 source of truth：脚本**不决定**比例，只把本轮观察
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import sys
@@ -29,7 +30,12 @@ GOVRULE = REPOS / "govrule"
 # 那是换机差异，不是判据退步——与 shadow-classes 的差异类同一性质。
 # 判定条件是「断言的根路径在本机不存在」，不是硬编码机器名。
 ENV_BOUND_CASES = {"g20-self-anchor-ok-byname", "g20-self-anchor-ok-byhost"}
-ENV_BOUND_ROOT = Path("D:/projects/repos")  # 描述他机布局的常量，非本机路径断言
+# 他机（SIWPAN）发布区根由环境变量描述，不在源码里写死盘符（g01 铁律）：
+# SIWPAN 侧 nightly 设 AGENT_ENV_BOUND_ROOT=<其发布区根>；未设的机器视为
+# 「本机没有那块盘」——判定条件是「断言的根路径在本机不存在」，不是硬编码机器名。
+ENV_BOUND_ROOT_ENV = "AGENT_ENV_BOUND_ROOT"
+ENV_BOUND_ROOT: str | None = os.environ.get(ENV_BOUND_ROOT_ENV)
+ENV_BOUND_ROOT_PRESENT = ENV_BOUND_ROOT is not None and Path(ENV_BOUND_ROOT).exists()
 STEPS: list[tuple[str, list[str]]] = [
     ("conformance", [sys.executable, "-m", "govrule", "conformance",
                      "--suite", "conformance", "--rules", "rules"]),
@@ -57,11 +63,11 @@ def main() -> int:
                               encoding="utf-8", errors="replace")
         if name == "selftest" and proc.returncode not in (0,):
             failed_ids = set(re.findall(r"FAIL\s+(\S+)", proc.stdout or ""))
-            if failed_ids and failed_ids <= ENV_BOUND_CASES and not ENV_BOUND_ROOT.exists():
+            if failed_ids and failed_ids <= ENV_BOUND_CASES and not ENV_BOUND_ROOT_PRESENT:
                 # 全部失败都落在环境绑定用例上，且本机确实没有那块盘：
                 # 判「换机差异」，不算新分歧——否则夜里必红，守卫永远触发。
                 print("== [env-bound] selftest 失败全部属于环境绑定用例"
-                      f"（{ENV_BOUND_ROOT} 不在本机），不计入分歧")
+                      f"（{ENV_BOUND_ROOT or ENV_BOUND_ROOT_ENV + ' 未设'} 不在本机），不计入分歧")
                 env_bound_only = True
                 proc = subprocess.CompletedProcess(cmd, 0, stdout=proc.stdout,
                                                    stderr=proc.stderr)
