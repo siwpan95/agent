@@ -72,11 +72,12 @@ def _local_version(repo: Path) -> str:
 
 
 def _local_wheel(repo: Path, out: Path, py: str, index: str) -> Path:
-    """取本地包发行 wheel：优先复用 dist/（发版线刚构建/上传的那份）与
-    dist_wheel/（BOM --bump 采集的那份），都没有才现场构建。
-    2026-12-01 一致性修订：wheel 构建不可复现（同源两次哈希不同），
-    重建产物会与 BOM wheel_sha256 发行事实不符——bundle 必须复用发行产物，
-    使 PyPI 附件 / BOM / bundle 三方哈希对齐，--verify-wheels 才能全绿。"""
+    """取本地包发行 wheel，优先级：
+    1. dist/（发版线刚构建/上传的那份）与 dist_wheel/（BOM 采集产物）；
+    2. PyPI 实传下载（CI Trusted Publishing 通道的产物只在 PyPI 上；
+       wheel 不可复现，现场重建会与 BOM/PyPI 哈希错账——2026-12-01 裁定）；
+    3. 现场构建（最后兜底，仅离线且从未发行过时可达）。
+    目标：PyPI 附件 / BOM / bundle 三方哈希对齐，--verify-wheels 全绿。"""
     dist_name = DIST_NAMES[repo.name]
     version = _local_version(repo)
     for d in (repo / "dist", repo / "dist_wheel"):
@@ -84,6 +85,12 @@ def _local_wheel(repo: Path, out: Path, py: str, index: str) -> Path:
             dst = out / cand.name
             shutil.copy2(cand, dst)
             return dst
+    # PyPI 实传下载（官方源：CI 刚发布的版本在镜像端有同步延迟）
+    _run([py, "-m", "pip", "download", "--no-deps", "-q",
+          "-d", str(out), "-i", "https://pypi.org/simple", f"{dist_name}=={version}"])
+    got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
+    if got:
+        return got[-1]
     _run([py, "-m", "pip", "wheel", "--no-deps", "-q", "-w", str(out), "./"], cwd=repo)
     got = sorted(out.glob(f"{dist_name}-{version}-*.whl"))
     if not got:
