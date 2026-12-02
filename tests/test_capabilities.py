@@ -37,6 +37,22 @@ def test_every_capability_has_target_module_fingerprint():
             assert c.get("fingerprint") == expected, (g["id"], c["id"])
 
 
+def test_module_fingerprint_is_line_ending_agnostic(tmp_path, monkeypatch):
+    from agent import capabilities
+
+    monkeypatch.setattr(capabilities, "REPOS", tmp_path)
+    pkg = tmp_path / "r" / "pkg"
+    pkg.mkdir(parents=True)
+    target = pkg / "__init__.py"
+    group = {"id": "g", "repo": "r", "how": {"module": "pkg"}}
+
+    target.write_bytes(b"a = 1\r\nb = 2\r\n")
+    crlf = capabilities._module_fingerprint(group)
+    target.write_bytes(b"a = 1\nb = 2\n")
+    lf = capabilities._module_fingerprint(group)
+    assert crlf == lf
+
+
 def test_every_capability_has_argv_and_what():
     for g in load()["groups"]:
         for c in g["capabilities"]:

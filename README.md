@@ -20,9 +20,9 @@ PyPI（发行名 `siwpan-agent`，import 包名 `agent`）：
 ```bash
 uvx --from siwpan-agent agent --version          # 临时跑一次（跑完即弃）
 uv tool install siwpan-agent                     # 常驻（按工具粒度隔离）
-uv tool install "siwpan-agent==1.2.0" --force    # 锁版本 / 回滚
+uv tool install "siwpan-agent==1.2.1" --force    # 锁版本 / 回滚
 uv tool upgrade siwpan-agent                     # 升级
-pip install siwpan-agent==1.2.0                  # pip 亦通
+pip install siwpan-agent==1.2.1                  # pip 亦通
 ```
 
 **安装态必设 `AGENT_REPOS_ROOT`**（指向四仓源码锚点根，如 `E:\projects\repos`）——

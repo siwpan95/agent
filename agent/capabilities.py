@@ -65,7 +65,9 @@ def _module_fingerprint(group: dict) -> str:
     h = hashlib.sha256()
     for p in files:
         rel = p.relative_to(repo).as_posix()
-        data = p.read_bytes()
+        # Git 在 Windows 可能 checkout 成 CRLF、CI(Linux) 是 LF；必须归一，
+        # 否则同一份源码会在不同平台算出两个 fingerprint（实测 CI 假红）。
+        data = p.read_bytes().replace(b"\r\n", b"\n").replace(b"\r", b"\n")
         h.update(rel.encode("utf-8"))
         h.update(b"\0")
         h.update(str(len(data)).encode("ascii"))
