@@ -111,6 +111,15 @@ def _build_parser() -> argparse.ArgumentParser:
     tk.add_argument("--reason", default="", help="finish：失败/对账理由")
     tk.add_argument("--decision", choices=["unknown", "safe-retry", "quarantine"], default="unknown")
     tk.add_argument("--json", action="store_true")
+    cd = sub.add_parser("cdp", help="allin-console 只读 CDP 控制通道（doctor/targets/call）")
+    cd.add_argument("action", nargs="?", default="doctor", choices=["doctor", "targets", "call"])
+    cd.add_argument("--host", default="127.0.0.1", help="CDP 主机；只允许 loopback")
+    cd.add_argument("--port", type=int, default=9222)
+    cd.add_argument("--timeout", type=int, default=20)
+    cd.add_argument("--target-id", default="", help="call：明确指定 page target id")
+    cd.add_argument("--method", default="", help="call：只读白名单方法")
+    cd.add_argument("--args-json", default="[]", help="call：JSON 数组参数")
+    cd.add_argument("--json", action="store_true")
     gd = sub.add_parser("guide", help="新人指南：构建 / 校验 / 跑命令（docs/guide）")
     gd.add_argument("action", nargs="?", default="check",
                     choices=["build", "check", "run", "versions"])
@@ -216,6 +225,19 @@ def main(argv: list[str] | None = None) -> int:
                 argv += ["--reason", args.reason]
         argv += ["--json"] if args.json else []
         return task_main(argv)
+
+    if args.cmd == "cdp":
+        from .cdp import main as cdp_main
+        return cdp_main([
+            args.action,
+            "--host", args.host,
+            "--port", str(args.port),
+            "--timeout", str(args.timeout),
+            *(["--target-id", args.target_id] if args.target_id else []),
+            *(["--method", args.method] if args.method else []),
+            *(["--args-json", args.args_json] if args.args_json != "[]" else []),
+            *(["--json"] if args.json else []),
+        ])
 
     if args.cmd == "ledger":
         from .ledger import main as ledger_main

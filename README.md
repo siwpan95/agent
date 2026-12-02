@@ -31,7 +31,7 @@ agent 的判据数据（各仓 `agent.contract.yml`、govrule `rules/`、证据�
 对照 Ansible 的 `ANSIBLE_COLLECTIONS_PATH`：同一「数据留源码、路径用环境变量指路」模式。
 
 安装自检三判据（应全绿，与源码形态一致）：`agent check`（五项）/ `agent wiring`
-（0 fail）/ `agent capabilities --check`（62/62）。
+（0 fail）/ `agent capabilities --check`（63/63）。
 
 ## 四仓分工
 
@@ -66,6 +66,27 @@ python -m agent hosts                        # 四仓在 gitee/GitHub/PyPI 的�
 python -m agent doctor                       # 各仓虚拟环境体检（委派 governance 能力）
 python -m agent status                       # 链条视图：order → run → flow → receipt（只读）
 ```
+
+## allin-console CDP（只读）
+
+`agent cdp` 是 agent → allin-console 的本地控制通道第一阶段，只做发现与只读调用：
+
+```bash
+python -m agent cdp doctor                 # 检查 CDP 端点与 console page target
+python -m agent cdp targets --json         # 只列 allin-console 的 page target
+python -m agent cdp call --method listProjects --json
+python -m agent cdp call --method logs --args-json '["allin", 60]' --json
+```
+
+安全边界：
+
+- 只连 loopback（`127.0.0.1` / `localhost`），拒绝 `0.0.0.0` 与局域网地址；
+- 只 attach `page` target，不碰 browser/service worker；
+- 只读白名单：`listProjects` / `runningIds` / `logs` / `pluginState` / `panelData`；
+- `start` / `stop` / `launch` / `runCli` / `runPluginCommand` 不在第一阶段范围内；
+- 调用经 `window.allin.*` 白名单与 IPC，不绕过 console 的 `contextIsolation` / `sandbox`。
+
+启用方式由 allin-console 侧显式提供 `--remote-debugging-port`；本命令不会自行拉起或暴露浏览器端口。
 
 ## 任务编排器（原语）
 
