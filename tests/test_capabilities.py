@@ -24,9 +24,13 @@ def test_catalog_parses_and_covers_four_repos():
 
 
 def test_every_capability_has_target_module_fingerprint():
-    from agent.capabilities import _module_fingerprint
+    from agent.capabilities import REPOS, _module_fingerprint
 
     for g in load()["groups"]:
+        # 单仓 CI 只 checkout agent：兄弟仓缺席时跳过指纹计算，
+        # 但 capabilities --check 仍会把缺仓判 FAIL，不会把缺席伪装成通过。
+        if not (REPOS / g["repo"]).is_dir():
+            continue
         expected = _module_fingerprint(g)
         assert expected.startswith("sha256:")
         for c in g["capabilities"]:
