@@ -91,6 +91,22 @@ def test_safe_probe_can_be_reconciled_for_retry(tmp_path: Path):
     assert st["unknown_steps"] == []
 
 
+def test_quarantine_is_terminal_and_blocks_replay(tmp_path: Path):
+    store = TaskStore(tmp_path / "tasks")
+    tid = store.open(PLAN, task_id="task-q")["task_id"]
+    lease = store.acquire(tid)["lease"]
+    store.start(tid, "wire", lease=lease)
+    store.release(tid, lease=lease)
+
+    lease2 = store.acquire(tid)["lease"]
+    st = store.reconcile(tid, lease=lease2, decision="quarantine",
+                         reason="manual review required before any replay")
+    assert st["state"] == "quarantined"
+    assert st["quarantined_steps"] == ["wire"]
+    with pytest.raises(TaskInvalid):
+        store.start(tid, "wire", lease=lease2)
+
+
 def test_tampered_event_is_rejected(tmp_path: Path):
     store = TaskStore(tmp_path / "tasks")
     tid = store.open(PLAN, task_id="task-5")["task_id"]

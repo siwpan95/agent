@@ -41,7 +41,7 @@ EXIT_BLOCKING = 1
 EXIT_TOOL_ERROR = 2
 
 ACTIVE_STATES = {"open", "running", "waiting"}
-TERMINAL_STATES = {"completed", "failed", "cancelled", "blocked"}
+TERMINAL_STATES = {"completed", "failed", "cancelled", "blocked", "quarantined"}
 SAFE_TO_REPEAT = {"read-only", "probe", "check"}
 
 
@@ -292,6 +292,9 @@ class TaskStore:
             elif typ == "outcome_unknown" and data.get("step_id") in steps:
                 steps[data["step_id"]].update(state="blocked", unknown=True,
                                               result=str(data.get("reason") or "outcome unknown"))
+            elif typ == "quarantined" and data.get("step_id") in steps:
+                steps[data["step_id"]].update(state="quarantined", unknown=True,
+                                              result=str(data.get("reason") or "quarantined"))
             elif typ == "reconciled" and data.get("step_id") in steps:
                 if data.get("retryable") is True:
                     steps[data["step_id"]].update(state="pending", unknown=False,
@@ -303,12 +306,18 @@ class TaskStore:
             raise TaskInvalid(f"任务 {task_id} 缺 task_opened 事件")
         unknown = [sid for sid, s in steps.items() if s.get("unknown")]
         failed = [sid for sid, s in steps.items() if s.get("state") == "failed"]
+        quarantined = [sid for sid, s in steps.items() if s.get("state") == "quarantined"]
         pending = [sid for sid, s in steps.items() if s.get("state") in ("pending", "running")]
-        derived = "blocked" if unknown or failed or state == "blocked" else (
-            "completed" if not pending and state not in TERMINAL_STATES else state)
+        if state == "quarantined" or quarantined:
+            derived = "quarantined"
+        elif unknown or failed or state == "blocked":
+            derived = "blocked"
+        else:
+            derived = "completed" if not pending and state not in TERMINAL_STATES else state
         return {"task_id": task_id, "schema": TASK_SCHEMA, "state": derived,
                 "objective": spec.get("objective", ""), "steps": steps,
-                "unknown_steps": unknown, "failed_steps": failed, "pending_steps": pending,
+                "unknown_steps": unknown, "failed_steps": failed,
+                "quarantined_steps": quarantined, "pending_steps": pending,
                 "events": len(events), "lease": (self._load_owner(task_id) or {}).get("lease")}
 
     def status(self, task_id: str) -> dict:
@@ -355,9 +364,10 @@ class TaskStore:
                      {"state": "running" if ok else "blocked", "step_id": step_id}, lease=lease)
         return self.status(task_id)
 
-    def reconcile(self, task_id: str, *, lease: int, decision: str = "unknown") -> dict:
-        if decision not in ("unknown", "safe-retry"):
-            raise TaskInvalid("decision 必须是 unknown 或 safe-retry")
+    def reconcile(self, task_id: str, *, lease: int, decision: str = "unknown",
+                  reason: str = "") -> dict:
+        if decision not in ("unknown", "safe-retry", "quarantine"):
+            raise TaskInvalid("decision 必须是 unknown / safe-retry / quarantine")
         st = self._state(task_id)
         started = [sid for sid, s in st["steps"].items() if s["state"] == "running"]
         if not started:
@@ -368,6 +378,14 @@ class TaskStore:
                     self._append(task_id, "outcome_unknown",
                                  {"step_id": sid, "reason": "started without durable result"}, lease=lease)
             self._append(task_id, "state_changed", {"state": "blocked", "reason": "unknown outcomes"}, lease=lease)
+        elif decision == "quarantine":
+            if len(reason) < 4:
+                raise TaskInvalid("quarantine 必须给 reason（至少 4 字符）")
+            for sid in started:
+                self._append(task_id, "quarantined",
+                             {"step_id": sid, "reason": reason[:2000]}, lease=lease)
+            self._append(task_id, "state_changed",
+                         {"state": "quarantined", "reason": reason[:2000]}, lease=lease)
         else:
             for sid in started:
                 step = st["steps"][sid]
@@ -419,7 +437,8 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--result", default="")
             p.add_argument("--reason", default="")
         if name == "reconcile":
-            p.add_argument("--decision", choices=["unknown", "safe-retry"], default="unknown")
+            p.add_argument("--decision", choices=["unknown", "safe-retry", "quarantine"],
+                           default="unknown")
 
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
@@ -443,7 +462,8 @@ def main(argv: list[str] | None = None) -> int:
             out = store.finish(args.id, args.step, lease=args.lease,
                                ok=args.ok, result=args.result, reason=args.reason)
         elif args.action == "reconcile":
-            out = store.reconcile(args.id, lease=args.lease, decision=args.decision)
+            out = store.reconcile(args.id, lease=args.lease, decision=args.decision,
+                                  reason=args.reason)
         else:  # pragma: no cover
             raise TaskInvalid(f"未知 action：{args.action}")
     except (TaskError, TaskInvalid) as exc:

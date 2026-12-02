@@ -93,7 +93,10 @@ def test_brief_runs_without_third_party_deps():
 def test_brief_json_has_all_four_sections():
     proc = _run("brief", "--json")
     data = json.loads(proc.stdout)
-    assert set(data) == {"schema", "facts", "facts_error", "knowledge", "chain", "contracts"}
+    assert set(data) == {"schema", "facts", "facts_error", "knowledge", "chain",
+                         "contracts", "sections"}
+    assert [s["id"] for s in data["sections"]] == ["facts", "knowledge", "chain", "contracts"]
+    assert all(s["digest"].startswith("sha256:") for s in data["sections"])
     assert data["knowledge"] is None, "不给 --topic 时知识段必须是 None（而不是空壳）"
     assert "counts" in data["chain"]
 

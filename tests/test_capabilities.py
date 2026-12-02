@@ -23,6 +23,16 @@ def test_catalog_parses_and_covers_four_repos():
     assert total >= 40, f"能力条数异常偏少：{total}"
 
 
+def test_every_capability_has_target_module_fingerprint():
+    from agent.capabilities import _module_fingerprint
+
+    for g in load()["groups"]:
+        expected = _module_fingerprint(g)
+        assert expected.startswith("sha256:")
+        for c in g["capabilities"]:
+            assert c.get("fingerprint") == expected, (g["id"], c["id"])
+
+
 def test_every_capability_has_argv_and_what():
     for g in load()["groups"]:
         for c in g["capabilities"]:

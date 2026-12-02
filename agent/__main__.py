@@ -58,6 +58,8 @@ def _build_parser() -> argparse.ArgumentParser:
     kb.add_argument("--json", action="store_true")
     cap = sub.add_parser("capabilities", help="能力目录：四仓清单 + 逐条探活")
     cap.add_argument("--check", action="store_true", help="逐条跑 --help，死的报 FAIL")
+    cap.add_argument("--refresh-fingerprints", action="store_true",
+                     help="重算并写回每条能力的模块哈希")
     cap.add_argument("--group", help="只查某一组")
     cap.add_argument("--json", action="store_true")
     st = sub.add_parser("status", help="链条视图：order → run → flow → receipt（只读，调子仓 CLI）")
@@ -107,7 +109,7 @@ def _build_parser() -> argparse.ArgumentParser:
     tk.add_argument("--fail", action="store_true", help="finish：失败终态")
     tk.add_argument("--result", default="", help="finish：成功结果摘要")
     tk.add_argument("--reason", default="", help="finish：失败/对账理由")
-    tk.add_argument("--decision", choices=["unknown", "safe-retry"], default="unknown")
+    tk.add_argument("--decision", choices=["unknown", "safe-retry", "quarantine"], default="unknown")
     tk.add_argument("--json", action="store_true")
     gd = sub.add_parser("guide", help="新人指南：构建 / 校验 / 跑命令（docs/guide）")
     gd.add_argument("action", nargs="?", default="check",
@@ -210,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.action == "reconcile":
             argv += ["reconcile", "--id", args.id or "", "--lease", str(args.lease),
                      "--decision", args.decision]
+            if args.reason:
+                argv += ["--reason", args.reason]
         argv += ["--json"] if args.json else []
         return task_main(argv)
 
@@ -272,6 +276,7 @@ def main(argv: list[str] | None = None) -> int:
         # 括号必须包住整个条件表达式：`A if c else [] + B` 的 `+` 只粘在 `[]` 上，
         # 于是 `--check` 一旦为真，`--group` / `--json` 全被丢掉（实测：分组探活仍跑 59 条）。
         return cap_main((["--check"] if args.check else [])
+                        + (["--refresh-fingerprints"] if args.refresh_fingerprints else [])
                         + (["--group", args.group] if args.group else [])
                         + (["--json"] if args.json else []))
 

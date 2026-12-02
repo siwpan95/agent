@@ -102,6 +102,32 @@ def _facts_lines(fx: dict | None, err: str) -> list[str]:
     return out
 
 
+def _sections(fx: dict | None, knowledge: dict | None, snap: dict,
+              contracts: list[dict]) -> list[dict]:
+    """四段的可校验投影：存在性 + 内容摘要，供 govrule 规则逐段检查。"""
+    raw = {
+        "facts": fx,
+        "knowledge": knowledge,
+        "chain": snap,
+        "contracts": contracts,
+    }
+
+    def digest(value) -> str:
+        import hashlib
+        text = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+    specs = [
+        ("facts", True, fx is not None),
+        ("knowledge", False, knowledge is not None),
+        ("chain", True, bool((snap or {}).get("counts"))),
+        ("contracts", True, bool(contracts)),
+    ]
+    return [{"id": sid, "required": required, "present": present,
+             "digest": digest(raw[sid])}
+            for sid, required, present in specs]
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(
@@ -128,11 +154,17 @@ def main(argv: list[str] | None = None) -> int:
             "knowledge": knowledge,
             "chain": snap,
             "contracts": contracts,
+            "sections": _sections(fx, knowledge, snap, contracts),
         }, ensure_ascii=False, indent=2))
         # 读不到事实就是没拿到上下文：非 0，别让调用方以为「事实为空、一切正常」
         return 0 if fx is not None else 1
 
     print(f"# brief: {args.topic or '（未给 --topic，跳过知识段）'}\n")
+
+    sections = _sections(fx, knowledge, snap, contracts)
+    print("段校验：" + " / ".join(
+        f"{s['id']}={'ok' if s['present'] else ('SKIP' if not s['required'] else 'FAIL')}"
+        f"@{s['digest'][7:13]}" for s in sections) + "\n")
 
     print("## 事实（联邦读，现场转发，不搬运）")
     for line in _facts_lines(fx, ferr):
