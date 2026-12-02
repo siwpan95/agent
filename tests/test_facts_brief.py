@@ -76,6 +76,7 @@ def test_undeclared_is_not_vacuous(monkeypatch):
 
 # ---------------------------------------------------------------- brief（零依赖）
 
+@needs_allin
 def test_brief_runs_without_third_party_deps():
     """brief 只用标准库。CI 的解释器只有 pytest，这条会在 CI 里真咬。
 
@@ -88,6 +89,7 @@ def test_brief_runs_without_third_party_deps():
     assert data["contracts"], "四仓契约不该是空的"
 
 
+@needs_allin
 def test_brief_json_has_all_four_sections():
     proc = _run("brief", "--json")
     data = json.loads(proc.stdout)
