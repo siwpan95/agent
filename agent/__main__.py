@@ -119,6 +119,9 @@ def _build_parser() -> argparse.ArgumentParser:
     cd.add_argument("--target-id", default="", help="call：明确指定 page target id")
     cd.add_argument("--method", default="", help="call：只读白名单方法")
     cd.add_argument("--args-json", default="[]", help="call：JSON 数组参数")
+    cd.add_argument("--write", action="store_true", help="call：允许写操作方法")
+    cd.add_argument("--reason", default="", help="call：写操作理由（至少 8 字符）")
+    cd.add_argument("--effect", default="", help="call：写操作 effect 声明")
     cd.add_argument("--json", action="store_true")
     gd = sub.add_parser("guide", help="新人指南：构建 / 校验 / 跑命令（docs/guide）")
     gd.add_argument("action", nargs="?", default="check",
@@ -236,6 +239,9 @@ def main(argv: list[str] | None = None) -> int:
             *(["--target-id", args.target_id] if args.target_id else []),
             *(["--method", args.method] if args.method else []),
             *(["--args-json", args.args_json] if args.args_json != "[]" else []),
+            *(["--write"] if args.write else []),
+            *(["--reason", args.reason] if args.reason else []),
+            *(["--effect", args.effect] if args.effect else []),
             *(["--json"] if args.json else []),
         ])
 

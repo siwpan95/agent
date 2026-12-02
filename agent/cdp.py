@@ -1,18 +1,23 @@
-"""agent cdp —— allin-console 的只读 CDP 控制通道。
+"""agent cdp —— allin-console 的 CDP 控制通道。
 
 阶段范围（2026-12-02）
 ----------------------
-本模块只做第一阶段：**发现 / 列目标 / 调只读白名单方法**。
+第一阶段：发现 / 列目标 / 调只读白名单方法。
 
     python -m agent cdp doctor
     python -m agent cdp targets --json
     python -m agent cdp call --method listProjects --json
 
-不做的部分（留给下一阶段，当前显式拒绝）：
-- `start` / `stop` / `launch` / `runCli` / `runPluginCommand`；
+第二阶段：写操作四件套 `--write --reason --effect --target-id`。
+
+    python -m agent cdp call --method start --args-json '["allin"]' \
+      --write --reason "release smoke 需要启停" --effect project.start --target-id T1
+
+仍不做：
 - browser target（`Target.*` / `Browser.*`）；
 - 任意 `Runtime.evaluate` 表达式；
-- 非 loopback 主机。
+- 非 loopback 主机；
+- 无显式 effect 的写操作（包括插件命令）。
 
 为什么这样收紧
 --------------
@@ -21,7 +26,7 @@ Chrome DevTools Protocol 把浏览器/页面能力暴露成 JSON 命令；官方
 等命令。CDP 端点等价于高权限本地凭据：Chrome 128+ 已基本忽略
 `--remote-debugging-address=0.0.0.0`，并要求把调试端口视为仅本机、短期、
 隔离 profile 的能力。因此 agent 侧只连 loopback，只 attach page target，
-只调用 `window.allin` 的只读方法。
+只调用 `window.allin` 的白名单方法；写操作走 effect 显式授权。
 
 allin-console 的渲染层已经是硬边界：`contextIsolation=true`、
 `nodeIntegration=false`、`sandbox=true`；preload 只暴露白名单 `window.allin`。
@@ -55,7 +60,7 @@ MAX_MESSAGE_BYTES = 8 * 1024 * 1024
 
 CONSOLE_PATH_SUFFIX = "/apps/ui/index.html"
 
-# 只读白名单：值表示该方法的参数个数范围。任何写操作方法都故意不在这里。
+# 只读白名单：值表示该方法的参数个数范围。
 READ_ONLY_METHODS: dict[str, tuple[int, int]] = {
     "listProjects": (0, 0),
     "runningIds": (0, 0),
@@ -63,6 +68,18 @@ READ_ONLY_METHODS: dict[str, tuple[int, int]] = {
     "pluginState": (0, 0),
     "panelData": (1, 1),
 }
+
+# 写操作白名单：方法 → (参数范围, 必须声明的 effect)。
+# 这些命令永远不会被默认调用：必须 `--write --reason --effect --target-id` 四件套齐备。
+WRITE_METHODS: dict[str, tuple[int, int, str]] = {
+    "start": (1, 1, "project.start"),
+    "stop": (1, 1, "project.stop"),
+    "runCli": (2, 3, "cli.run"),
+    "runPluginCommand": (1, 1, "plugin.command"),
+}
+
+# runCli 只放行只读/自检类子命令，禁止借它绕过 start/stop 的 effect 纪律。
+ALLOWED_CLI_SUBCOMMANDS = frozenset({"info", "version", "selfcheck", "logs"})
 
 
 class CdpError(RuntimeError):
@@ -325,12 +342,47 @@ def cdp_call(ws_url: str, host: str, method: str, params: dict, timeout: int,
 
 # ------------------------------------------------------------------ 白名单调用
 
-def build_eval_expression(method: str, args: list[Any]) -> str:
-    if method not in READ_ONLY_METHODS:
-        raise CdpError(f"方法不在只读白名单：{method}")
-    low, high = READ_ONLY_METHODS[method]
+def validate_call(method: str, args: list[Any], *, write: bool,
+                  reason: str, effect: str, target_id: str) -> str:
+    """校验方法/参数/effect；返回规范化 effect（只读方法返回 `read`）。"""
+    if write and method in READ_ONLY_METHODS:
+        raise CdpError(f"{method} 是只读方法，不要加 --write")
+    if not write and method not in READ_ONLY_METHODS:
+        raise CdpError(f"{method} 是写操作；必须显式 --write --reason --effect --target-id")
+
+    if method in READ_ONLY_METHODS:
+        low, high = READ_ONLY_METHODS[method]
+        if not low <= len(args) <= high:
+            raise CdpError(f"{method} 参数数量应为 {low}–{high}，实际 {len(args)}")
+        if effect:
+            raise CdpError("只读方法不接受 --effect")
+        return "read"
+
+    low, high, expected_effect = WRITE_METHODS[method]
     if not low <= len(args) <= high:
         raise CdpError(f"{method} 参数数量应为 {low}–{high}，实际 {len(args)}")
+    if len(reason) < 8:
+        raise CdpError("--reason 至少 8 字符：为什么执行这个写操作")
+    if effect != expected_effect:
+        raise CdpError(f"{method} 必须声明 --effect {expected_effect}，实际 {effect or '(空)'}")
+    if not target_id:
+        raise CdpError("写操作必须显式 --target-id，禁止自动选择 target")
+    if method == "runCli":
+        sub = str(args[1] or "")
+        if sub not in ALLOWED_CLI_SUBCOMMANDS:
+            raise CdpError(f"runCli 子命令 {sub!r} 不在白名单：{sorted(ALLOWED_CLI_SUBCOMMANDS)}")
+        extras = args[2] if len(args) == 3 else []
+        if not isinstance(extras, list) or not all(isinstance(x, str) for x in extras):
+            raise CdpError("runCli 第三个参数必须是字符串数组 extraArgs")
+    if method == "runPluginCommand":
+        # 插件命令的具体副作用无法从 commandId 推断；effect 必须显式给出，
+        # 不允许靠命令名/描述“看起来无害”来隐式放行。
+        if not str(args[0] or ""):
+            raise CdpError("runPluginCommand 需要 commandId")
+    return effect
+
+
+def build_eval_expression(method: str, args: list[Any]) -> str:
     js_method = json.dumps(method, ensure_ascii=False)
     js_args = json.dumps(args, ensure_ascii=False)
     return (
@@ -352,8 +404,11 @@ def build_eval_expression(method: str, args: list[Any]) -> str:
 
 
 def call_console_method(host: str, port: int, method: str, args: list[Any],
-                        target_id: str = "", timeout: int = DEFAULT_TIMEOUT) -> dict:
+                        target_id: str = "", timeout: int = DEFAULT_TIMEOUT,
+                        *, write: bool = False, reason: str = "", effect: str = "") -> dict:
     _validate_endpoint(host, port)
+    effect = validate_call(method, args, write=write, reason=reason,
+                           effect=effect, target_id=target_id)
     targets = raw_targets(host, port, timeout)
     target = find_target(targets, target_id)
     ws_url = str(target.get("webSocketDebuggerUrl") or "")
@@ -381,6 +436,9 @@ def call_console_method(host: str, port: int, method: str, args: list[Any],
         "target_url": str(target.get("url") or ""),
         "method": method,
         "args": args,
+        "write": write,
+        "effect": effect,
+        "reason": reason,
         "ok": ok,
         "value": value.get("value"),
         "reason": value.get("reason", ""),
@@ -405,7 +463,7 @@ def _print_json(data: Any) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="agent cdp", description="allin-console 只读 CDP 控制通道")
+    ap = argparse.ArgumentParser(prog="agent cdp", description="allin-console CDP 控制通道（写操作需显式授权）")
     ap.add_argument("action", choices=["doctor", "targets", "call"])
     ap.add_argument("--host", default=DEFAULT_HOST)
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
@@ -413,6 +471,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--target-id", default="", help="call：明确指定 page target id")
     ap.add_argument("--method", default="", help="call：只读方法名")
     ap.add_argument("--args-json", default="[]", help="call：JSON 数组作为参数")
+    ap.add_argument("--write", action="store_true", help="call：允许写操作方法")
+    ap.add_argument("--reason", default="", help="call：写操作理由（至少 8 字符）")
+    ap.add_argument("--effect", default="", help="call：写操作 effect 声明")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -464,7 +525,8 @@ def main(argv: list[str] | None = None) -> int:
                 raise CdpError("call 需要 --method")
             call_args = _parse_args_json(args.args_json)
             out = call_console_method(args.host, args.port, args.method, call_args,
-                                      args.target_id, args.timeout)
+                                      args.target_id, args.timeout,
+                                      write=args.write, reason=args.reason, effect=args.effect)
             if args.json:
                 _print_json(out)
             else:

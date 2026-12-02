@@ -28,18 +28,46 @@ def test_console_target_filter():
     assert cdp.is_console_target(bad_page) is False
 
 
-def test_read_only_method_whitelist():
+def test_read_method_requires_no_write_authorization():
     args = cdp.build_eval_expression("logs", ["allin", 60])
     assert "window.allin" in args
     assert '"logs"' in args
     assert "60" in args
 
+    assert cdp.validate_call("logs", ["allin", 60], write=False, reason="", effect="", target_id="") == "read"
     with pytest.raises(cdp.CdpError):
-        cdp.build_eval_expression("start", ["allin"])
+        cdp.validate_call("logs", [], write=False, reason="", effect="", target_id="")
     with pytest.raises(cdp.CdpError):
-        cdp.build_eval_expression("logs", [])
+        cdp.validate_call("Runtime.evaluate", ["alert(1)"], write=False,
+                          reason="", effect="", target_id="")
+
+
+def test_write_gate_requires_four_parts():
+    ok = dict(write=True, reason="release smoke 需要启停", effect="project.start", target_id="T1")
+    assert cdp.validate_call("start", ["allin"], **ok) == "project.start"
+
     with pytest.raises(cdp.CdpError):
-        cdp.build_eval_expression("Runtime.evaluate", ["alert(1)"])
+        cdp.validate_call("start", ["allin"], write=False, reason="", effect="", target_id="T1")
+    with pytest.raises(cdp.CdpError):
+        cdp.validate_call("start", ["allin"], write=True, reason="short",
+                          effect="project.start", target_id="T1")
+    with pytest.raises(cdp.CdpError):
+        cdp.validate_call("start", ["allin"], write=True, reason="reason long enough",
+                          effect="project.stop", target_id="T1")
+    with pytest.raises(cdp.CdpError):
+        cdp.validate_call("start", ["allin"], write=True, reason="reason long enough",
+                          effect="project.start", target_id="")
+
+
+def test_write_gate_rejects_implicit_plugin_effects():
+    with pytest.raises(cdp.CdpError):
+        cdp.validate_call("runPluginCommand", ["gate.reds"], write=True,
+                          reason="run plugin command", effect="", target_id="T1")
+    with pytest.raises(cdp.CdpError):
+        cdp.validate_call("runCli", ["allin", "launch"], write=True,
+                          reason="launch from cdpl", effect="cli.run", target_id="T1")
+    assert cdp.validate_call("runCli", ["allin", "selfcheck"], write=True,
+                             reason="check console cli", effect="cli.run", target_id="T1") == "cli.run"
 
 
 def test_find_target_requires_explicit_id_when_ambiguous():

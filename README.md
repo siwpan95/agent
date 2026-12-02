@@ -20,9 +20,9 @@ PyPI（发行名 `siwpan-agent`，import 包名 `agent`）：
 ```bash
 uvx --from siwpan-agent agent --version          # 临时跑一次（跑完即弃）
 uv tool install siwpan-agent                     # 常驻（按工具粒度隔离）
-uv tool install "siwpan-agent==1.2.1" --force    # 锁版本 / 回滚
+uv tool install "siwpan-agent==1.3.0" --force    # 锁版本 / 回滚
 uv tool upgrade siwpan-agent                     # 升级
-pip install siwpan-agent==1.2.1                  # pip 亦通
+pip install siwpan-agent==1.3.0                  # pip 亦通
 ```
 
 **安装态必设 `AGENT_REPOS_ROOT`**（指向四仓源码锚点根，如 `E:\projects\repos`）——
@@ -67,9 +67,9 @@ python -m agent doctor                       # 各仓虚拟环境体检（委派
 python -m agent status                       # 链条视图：order → run → flow → receipt（只读）
 ```
 
-## allin-console CDP（只读）
+## allin-console CDP
 
-`agent cdp` 是 agent → allin-console 的本地控制通道第一阶段，只做发现与只读调用：
+`agent cdp` 是 agent → allin-console 的本地控制通道：默认只读，写操作需四件套显式授权：
 
 ```bash
 python -m agent cdp doctor                 # 检查 CDP 端点与 console page target
@@ -83,8 +83,17 @@ python -m agent cdp call --method logs --args-json '["allin", 60]' --json
 - 只连 loopback（`127.0.0.1` / `localhost`），拒绝 `0.0.0.0` 与局域网地址；
 - 只 attach `page` target，不碰 browser/service worker；
 - 只读白名单：`listProjects` / `runningIds` / `logs` / `pluginState` / `panelData`；
-- `start` / `stop` / `launch` / `runCli` / `runPluginCommand` 不在第一阶段范围内；
+- 写操作白名单：`start` / `stop` / `runCli` / `runPluginCommand`，必须同时给
+  `--write --reason --effect --target-id`；`runCli` 只放行 `info/version/selfcheck/logs`，
+  插件命令也必须显式声明 `plugin.command` effect；
 - 调用经 `window.allin.*` 白名单与 IPC，不绕过 console 的 `contextIsolation` / `sandbox`。
+
+示例：
+
+```bash
+python -m agent cdp call --method start --args-json '["allin"]' \
+  --write --reason "release smoke 需要启停" --effect project.start --target-id <id>
+```
 
 启用方式由 allin-console 侧显式提供 `--remote-debugging-port`；本命令不会自行拉起或暴露浏览器端口。
 
