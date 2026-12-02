@@ -20,9 +20,9 @@ PyPI（发行名 `siwpan-agent`，import 包名 `agent`）：
 ```bash
 uvx --from siwpan-agent agent --version          # 临时跑一次（跑完即弃）
 uv tool install siwpan-agent                     # 常驻（按工具粒度隔离）
-uv tool install "siwpan-agent==1.0.6" --force    # 锁版本 / 回滚
+uv tool install "siwpan-agent==1.1.0" --force    # 锁版本 / 回滚
 uv tool upgrade siwpan-agent                     # 升级
-pip install siwpan-agent==1.0.6                  # pip 亦通
+pip install siwpan-agent==1.1.0                  # pip 亦通
 ```
 
 **安装态必设 `AGENT_REPOS_ROOT`**（指向四仓源码锚点根，如 `E:\projects\repos`）——
@@ -31,7 +31,7 @@ agent 的判据数据（各仓 `agent.contract.yml`、govrule `rules/`、证据�
 对照 Ansible 的 `ANSIBLE_COLLECTIONS_PATH`：同一「数据留源码、路径用环境变量指路」模式。
 
 安装自检三判据（应全绿，与源码形态一致）：`agent check`（五项）/ `agent wiring`
-（0 fail）/ `agent capabilities --check`（61/61）。
+（0 fail）/ `agent capabilities --check`（62/62）。
 
 ## 四仓分工
 
