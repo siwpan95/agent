@@ -94,6 +94,21 @@ def _build_parser() -> argparse.ArgumentParser:
     fl.add_argument("--no-fetch", action="store_true", help="跳过 git fetch（离线）")
     fl.add_argument("--with-platform", action="store_true", help="门禁额外跑 platform check/test/harness")
     fl.add_argument("--json", action="store_true")
+    tk = sub.add_parser("task", help="任务编排器：账本 + 租约 + 未知结果阻断")
+    tk.add_argument("--root", help="任务账本目录（默认 DATA_ROOT/.tasks）")
+    tk.add_argument("action", nargs="?", default="list",
+                    choices=["open", "status", "list", "acquire", "start", "finish",
+                             "reconcile", "release"])
+    tk.add_argument("--plan", help="open：JSON plan 路径")
+    tk.add_argument("--id", help="任务 ID")
+    tk.add_argument("--step", help="step ID")
+    tk.add_argument("--lease", type=int, default=0, help="fencing token")
+    tk.add_argument("--ok", action="store_true", help="finish：成功终态")
+    tk.add_argument("--fail", action="store_true", help="finish：失败终态")
+    tk.add_argument("--result", default="", help="finish：成功结果摘要")
+    tk.add_argument("--reason", default="", help="finish：失败/对账理由")
+    tk.add_argument("--decision", choices=["unknown", "safe-retry"], default="unknown")
+    tk.add_argument("--json", action="store_true")
     gd = sub.add_parser("guide", help="新人指南：构建 / 校验 / 跑命令（docs/guide）")
     gd.add_argument("action", nargs="?", default="check",
                     choices=["build", "check", "run", "versions"])
@@ -163,6 +178,40 @@ def main(argv: list[str] | None = None) -> int:
                          + (["--no-fetch"] if args.no_fetch else [])
                          + (["--with-platform"] if args.with_platform else [])
                          + (["--json"] if args.json else []))
+
+    if args.cmd == "task":
+        from .tasks import main as task_main
+        argv = []
+        if args.root:
+            argv += ["--root", args.root]
+        if args.action == "open":
+            argv += ["open", "--plan", args.plan or ""]
+            if args.id:
+                argv += ["--id", args.id]
+        elif args.action == "status":
+            argv += ["status", "--id", args.id or ""]
+        elif args.action == "list":
+            argv += ["list"]
+        elif args.action == "acquire":
+            argv += ["acquire", "--id", args.id or ""]
+        elif args.action == "release":
+            argv += ["release", "--id", args.id or "", "--lease", str(args.lease)]
+        elif args.action == "start":
+            argv += ["start", "--id", args.id or "", "--step", args.step or "",
+                     "--lease", str(args.lease)]
+        elif args.action == "finish":
+            argv += ["finish", "--id", args.id or "", "--step", args.step or "",
+                     "--lease", str(args.lease)]
+            argv += ["--ok"] if args.ok else ["--fail"]
+            if args.result:
+                argv += ["--result", args.result]
+            if args.reason:
+                argv += ["--reason", args.reason]
+        elif args.action == "reconcile":
+            argv += ["reconcile", "--id", args.id or "", "--lease", str(args.lease),
+                     "--decision", args.decision]
+        argv += ["--json"] if args.json else []
+        return task_main(argv)
 
     if args.cmd == "ledger":
         from .ledger import main as ledger_main

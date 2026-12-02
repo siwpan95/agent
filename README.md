@@ -67,6 +67,24 @@ python -m agent doctor                       # 各仓虚拟环境体检（委派
 python -m agent status                       # 链条视图：order → run → flow → receipt（只读）
 ```
 
+## 任务编排器（原语）
+
+`agent task` 只提供编排原语，不执行模型循环、不起服务、不重造 CI：
+
+```bash
+python -m agent task --help
+python -m agent task list
+python -m agent task status --id <task-id>
+```
+
+任务账本位于 `DATA_ROOT/.tasks/`，追加 JSONL 事件并用 sha256 串链。核心纪律：
+
+- **租约 + fencing**：同一任务不能被两个活着的 owner 同时写；接管产生新 lease，旧 lease 迟到写入被拒。
+- **outcome_unknown 阻断**：外部动作 `start` 后没有 `finish/fail` 的任务，恢复时只判 BLOCKED，绝不自动重放。
+- **安全分类**：`mode: read-only|probe|check` 才允许 `reconcile --decision safe-retry`；`write` 必须人工裁决。
+
+这是“总控入口 → 任务编排器”的可行性底座；真正的命令执行仍由 `capabilities.yml` 登记的四仓能力承担。
+
 `hosts` 与 `doctor` 调子仓 CLI 做**现场核对**，不做缓存；`status` 看链条通不通（永远 exit 0）。
 
 ## 事实与简报

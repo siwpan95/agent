@@ -90,6 +90,7 @@ groups:
       - { id: hosts,     args: ["hosts", "--help"],   what: "四仓在 gitee/GitHub/PyPI 的位置 + 拓扑缺口" }
       - { id: guide,     args: ["guide", "--help"],   what: "新人指南：build/check/run（docs/guide）" }
       - { id: rollout,   args: ["rollout", "--help"], what: "掌权比例状态机（判定/状态/锁全内嵌）" }
+      - { id: task,      args: ["task", "--help"],     what: "任务编排器：事件账本 + 租约围栏 + 未知结果阻断" }
 
   - id: allin
     repo: allin

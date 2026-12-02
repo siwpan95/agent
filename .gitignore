@@ -14,6 +14,8 @@ Desktop.ini
 
 # 本地运行产物
 *.log
+# 任务编排器本地账本（可重生/运行态，不入库）
+.tasks/
 # g21 对账的 JSONL 留痕（可重生，判据产物不入库；台账见 tools/gate/ledger/）
 tools/gate/audit/
 # WorkBuddy 工作区数据（会话记忆等本地态）
