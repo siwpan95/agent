@@ -23,7 +23,14 @@ def test_console_target_filter():
     bad_browser = {**good, "id": "B1", "type": "browser"}
     bad_page = {**good, "id": "P2", "url": "https://example.com/apps/ui/index.html"}
 
+    cordis = {
+        **good, "id": "C1", "title": "cordis-browser",
+        "url": "file:///D:/projects/repos/cordis-browser/apps/ui/index.html",
+        "webSocketDebuggerUrl": "ws://127.0.0.1:9222/devtools/page/C1",
+    }
+
     assert cdp.is_console_target(good) is True
+    assert cdp.is_console_target(cordis) is True
     assert cdp.is_console_target(bad_browser) is False
     assert cdp.is_console_target(bad_page) is False
 

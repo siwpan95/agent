@@ -154,7 +154,7 @@ def _json_array(host: str, port: int, path: str, timeout: int) -> list[dict]:
 
 
 def is_console_target(target: dict) -> bool:
-    """只认 allin-console 的 UI page target，不认 browser/其他 page。"""
+    """只认 allin-console / cordis-browser 的 UI page target，不认 browser/其他 page。"""
     if str(target.get("type") or "") != "page":
         return False
     url = str(target.get("url") or "")
