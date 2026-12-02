@@ -191,7 +191,7 @@
                   backgroundMode: continuable
               - id: tool-subagent-codex
                 name: '@deepseek-ai/dsh-tool-subagent'
-                disabled: true
+                disabled: true  # off_reason: disabled by preset policy
                 config:
                   provider: codex
                   toolName: subagent_codex
@@ -199,7 +199,7 @@
                   maxDepth: provider-managed
               - id: tool-subagent-claude-code
                 name: '@deepseek-ai/dsh-tool-subagent'
-                disabled: true
+                disabled: true  # off_reason: disabled by preset policy
                 config:
                   provider: claude-code
                   toolName: subagent_claude_code
@@ -213,7 +213,7 @@
                 name: '@deepseek-ai/dsh-tool-workflow'
               - id: tool-ralph
                 name: '@deepseek-ai/dsh-tool-ralph'
-                disabled: true
+                disabled: true  # off_reason: disabled by preset policy
                 config:
                   subagentProvider: spawn
                   maxRounds: 64
