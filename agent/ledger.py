@@ -19,6 +19,9 @@
 * **不跨机**：一台机只写自己那份（铁律 6）。`--host` 可覆盖，但不提供合并。
 * **幂等**：按 `## YYYY-MM-DD` 去重；同一天跑十次也只落一条。
 * **不覆盖**：只追加，绝不改写既有条目；文件不存在时才建表头。
+* **INDEX 同笔登记**：新账本落盘即插一行 FACT + 同步两处份数（D1/D8/D11）——
+  不登记的话 pre-commit 必把提交挡下来（2026-12-02 实测）；推送白名单同笔放行 INDEX，
+  但「只改 INDEX」仍不推。
 * **当天不落**：今天的会话还在写，默认只结昨天及更早（`--today` 可强制）。
 * **月末不漏**：默认 tick 同时扫上一月——每月最后一天在当月 tick 里是「今天」不结，
   到次月又不在扫描范围，会永远漏结（2026-11-30 实测漏账，2026-12-01 人工发现）。
@@ -42,6 +45,11 @@ PUSH_REMOTES = ("origin", "github")
 PUSH_BRANCH = "master"
 #: 自动推送只允许带这些前缀的文件；其它改动宁可卡住，也不顺手替人推上线。
 PUSH_ALLOWED_PREFIX = "docs/事实源/机器/"
+#: 每月首笔落账要同笔登记 INDEX，否则 D1/D8 把提交挡在 pre-commit。
+#: 只在「同笔另有月账文件」时才放行，INDEX 单独一笔仍不推。
+INDEX_REL = "docs/INDEX.md"
+#: INDEX 事实源登记行（口径与 allin 的 `tools/gate/version_surface.py` 相同）。
+FACT_ROW = re.compile(r"^\|\s*FACT-(\d+)\s*\|", re.M)
 
 #: 太泛的节标题：单独当条目标题没有信息量，退回用首个要点。
 _GENERIC = {"本轮产出", "校验", "结论", "背景", "目标", "状态", "结果", "计划", "复盘", "小结"}
@@ -277,7 +285,79 @@ def append_entries(ledger: Path, host: str, month: str, blocks: list[str]) -> in
     return len(fresh)
 
 
-def _commit(repos: Path, ledgers: list[Path], count: int, host: str) -> str:
+def _doc_gates(allin: Path) -> tuple[object, object]:
+    """加载 allin 的 INDEX 判据与份数口径——**不复制第二份计数逻辑**。
+
+    2026-12-01 的 `--bump` 根治（`tools/gate/version_surface.py`）已经立下口径：
+    `doc_counts()` 直接复用 `docs_index.iter_docs_files()`，与 D8 同源。
+    这里照同一条路走，而不是在 agent 里另写一套「数文件」的规则。
+    """
+    gate = allin / "tools" / "gate"
+    if not (gate / "version_surface.py").is_file():
+        raise RuntimeError(f"缺 INDEX 登记依赖：{gate / 'version_surface.py'}")
+    if str(gate) not in sys.path:
+        sys.path.insert(0, str(gate))
+    import docs_index  # noqa: E402  （装包/裸 clone 两条回退路由它自己处理）
+    import version_surface  # noqa: E402
+    return docs_index, version_surface
+
+
+def register_ledger_in_index(allin: Path, host: str, month: str, day: str) -> list[str]:
+    """账本落盘后立刻登记 INDEX.md 并同步两处份数；已登记则原样返回 []。
+
+    实测背景（2026-12-02）：首次落账只写月账文件，pre-commit 的 D1（未登记）+
+    D8（自述份数不符）必红，提交被挡；人工补登两次才收口。登记是机械动作，
+    不该每月靠人记得做。只增一行 + 改两个数字，既有登记行一字不动。
+    """
+    docs = allin / "docs"
+    index = docs / "INDEX.md"
+    rel = f"事实源/机器/{host}/月账/{month}.md"
+    if not index.is_file():
+        raise RuntimeError("INDEX.md 不存在，无法登记月账")
+    raw = index.read_bytes()
+    had_bom = raw.startswith(b"\xef\xbb\xbf")
+    text = raw.decode("utf-8-sig")
+    if f"]({rel})" in text:                       # 按链接判重，不按 FACT 号（历史有重复号）
+        return []
+    di, vs = _doc_gates(allin)
+    rows = list(FACT_ROW.finditer(text))
+    if not rows:
+        raise RuntimeError("INDEX.md 里没有 FACT- 登记行，无法插入")
+    next_no = max(int(m.group(1)) for m in rows) + 1
+    row = (
+        f"| FACT-{next_no} | [{host} 月账 · {month}]({rel}) | {day} | "
+        f"**本机月度工作记录**（`agent ledger tick` 自会话记忆按日追加，只增不改）："
+        f"本机自持、不跨机合并 | `机器/{host}/{host}.md` 月账归属声明 |"
+    )
+    nl = text.find("\n", rows[-1].end())
+    at = len(text) if nl < 0 else nl + 1
+    text = text[:at] + row + "\n" + text[at:]
+    changes = [f"登记 FACT-{next_no}（{rel}）"]
+
+    actual, total = vs.doc_counts(docs)
+    m = di.COUNT_LINE.search("\n".join(text.splitlines()[:20]))
+    if not m:
+        raise RuntimeError("INDEX.md 头部缺自述份数行，无法同步")
+    said = [int(x) for x in m.groups()]
+    new = [actual["root"], actual["规范"], actual["事实源"], actual["记录"], total]
+    if said != new:
+        new_line = "覆盖** 根 %d + 规范 %d + 事实源 %d + 记录 %d = **%d 份**" % tuple(new)
+        text = text.replace(m.group(0), new_line, 1)
+        changes.append(f"头部自述份数 {said} → {new}")
+    sm = vs.SECTION_COUNT.search(text)
+    if sm and int(sm.group(2)) != actual["事实源"]:
+        text = text[:sm.start(2)] + str(actual["事实源"]) + text[sm.end(2):]
+        changes.append(f"事实源段标题 {sm.group(2)} → {actual['事实源']} 份（D11）")
+
+    with index.open("wb") as fh:
+        if had_bom:
+            fh.write(b"\xef\xbb\xbf")
+        fh.write(text.encode("utf-8"))
+    return changes
+
+
+def _commit(repos: Path, ledgers: list[Path], count: int, host: str,
+            extra_files: tuple[str, ...] = ()) -> str:
     allin = repos / "allin"
     rels: list[str] = []
     for ledger in ledgers:
@@ -285,6 +365,9 @@ def _commit(repos: Path, ledgers: list[Path], count: int, host: str) -> str:
             rels.append(ledger.relative_to(allin).as_posix())
         except ValueError:
             continue
+    for extra in extra_files:
+        if extra not in rels:
+            rels.append(extra)
     if not rels:
         return "跳过提交：月账不在 allin 仓内"
     # pre-commit 的 PowerShell 步骤会吐 GBK 字节（本机实测 0xb2）；text=True 默认
@@ -429,8 +512,27 @@ def main(repos: Path, args) -> int:
     if args.dry_run:
         return 0
     print(f"ledger: 追加 {written_total} 天（{'；'.join(spans) or '-'}）")
+    # 新账本落盘后立刻登记 INDEX：漏登则 pre-commit 的 D1/D8 拦下提交（2026-12-02 实测）。
+    # 登记与落账同批，不论本次是否 --commit——否则「先 tick 不提交、下次 tick 幂等跳过」
+    # 会让新账本永远欠一条 INDEX 登记。
+    index_changes: list[str] = []
+    if written_total:
+        for m, led in sorted(ledgers.items()):
+            # 显式 --ledger 是定向操作（常是测试/临时账本），不替它污染正式 INDEX。
+            if led != ledger_path(repos, host, m) or not any(
+                    p == led for p in commit_ledgers):
+                continue
+            try:
+                index_changes += register_ledger_in_index(
+                    repos / "allin", host, m, today.isoformat())
+            except RuntimeError as exc:
+                print(f"[ENV] INDEX 登记失败（{m}）：{exc}", file=sys.stderr)
+                return 2
+        if index_changes:
+            print("  INDEX: " + "；".join(index_changes))
     if written_total and args.commit:
-        print("  " + _commit(repos, commit_ledgers, written_total, host))
+        extra = (INDEX_REL,) if index_changes else ()
+        print("  " + _commit(repos, commit_ledgers, written_total, host, extra_files=extra))
     return 0
 
 
@@ -518,8 +620,14 @@ def weekly_push(repos: Path, *, require_monday: bool = True,
         files = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", sha)
         if files.returncode != 0:
             return out(f"[ENV] 查提交文件失败：{(files.stderr or files.stdout).strip()}", 2, "env")
-        bad = [f for f in files.stdout.splitlines()
-               if f.strip() and not f.startswith(PUSH_ALLOWED_PREFIX)]
+        changed = [f.strip() for f in files.stdout.splitlines() if f.strip()]
+        bad = [f for f in changed
+               if f != INDEX_REL and not f.startswith(PUSH_ALLOWED_PREFIX)]
+        # INDEX 登记是落账的必要同笔改动（否则 D1/D8 拦提交），故随月账放行；
+        # 但「只改 INDEX」或「INDEX + 其它改动」仍不推——自动推送只认月账。
+        if INDEX_REL in changed and not any(
+                f.startswith(PUSH_ALLOWED_PREFIX) for f in changed):
+            bad.append(INDEX_REL + "（无月账同笔）")
         if bad:
             return out(f"[BLOCK] {sha[:8]} 含非月账文件：{bad}；不推送。", 1, "block")
     result["commits"] = commits

@@ -155,8 +155,8 @@ python -m agent audit --ca-review-days 30   # CA 锚 30 天内到期提示；已
 
 ```bash
 python -m agent ledger status               # 本机月账差额（有未入账即 exit 1）
-python -m agent ledger tick                 # 按日追加落账（幂等、只增不改）
-python -m agent ledger push                 # 推送月账
+python -m agent ledger tick                 # 按日追加落账（幂等、只增不改；新建账本自动登记 INDEX）
+python -m agent ledger push                 # 推送月账（含同笔 INDEX 登记）
 python -m agent ledger install-automation   # 安装定时任务
 python -m agent rollout show|advance|guard|reverse|validate   # 掌权比例状态机（判定/状态/锁全内嵌）
 python -m agent flow --quick                # allin 全流程巡检（转发 auto_flow；绝不 push）

@@ -9,7 +9,9 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
+import sys
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -136,6 +138,114 @@ def test_commit_survives_non_utf8_hook_output(tmp_path: Path, monkeypatch):
     repos = tmp_path
     ledger = repos / "allin" / "docs" / "事实源" / "机器" / "M" / "月账" / "2026-11.md"
     assert _commit(repos, [ledger], 1, "M") == "已本地提交（未推送）"
+
+
+def _index_gate_stubs(monkeypatch, docs: Path) -> None:
+    """给 INDEX 登记测试喂同源口径的桩（真实门禁在 pytest 环境里未必装了包）。"""
+    class FakeDI:
+        COUNT_LINE = re.compile(
+            r"覆盖\*\*[^\n]*?根\s*(\d+)[^\d\n]+规范\s*(\d+)[^\d\n]+事实源\s*(\d+)"
+            r"[^\d\n]+记录\s*(\d+)\s*=\s*\*\*(\d+)\s*份\*\*")
+
+    class FakeVS:
+        SECTION_COUNT = re.compile(r"(##\s*[^\n]*事实源[^\n]*?，\s*)(\d+)(\s*份)")
+
+        @staticmethod
+        def doc_counts(d: Path):
+            n = len(list((d / "事实源").rglob("*.md")))
+            return {"root": 2, "规范": 0, "事实源": n, "记录": 0}, 2 + n
+
+    monkeypatch.setitem(sys.modules, "docs_index", FakeDI)
+    monkeypatch.setitem(sys.modules, "version_surface", FakeVS)
+
+
+def test_register_ledger_in_index_adds_one_row_and_syncs_counts(tmp_path, monkeypatch):
+    """每月首笔落账必须同笔登记 INDEX——否则 D1/D8 拦提交（2026-12-02 实测）。"""
+    allin = tmp_path / "allin"
+    docs = allin / "docs"
+    gate = allin / "tools" / "gate"
+    gate.mkdir(parents=True)
+    (gate / "version_surface.py").write_text("", encoding="utf-8")
+    docs.mkdir(parents=True, exist_ok=True)
+    index = docs / "INDEX.md"
+    original = (
+        "# INDEX\n"
+        "> **时点** 2026-12-01 ｜ **覆盖** 根 2 + 规范 0 + 事实源 1 + 记录 0 = **3 份**\n"
+        "## 三、事实源（`事实源/`，1 份）\n"
+        "| FACT-1 | [旧账](事实源/机器/M/月账/2026-11.md) | 2026-11-30 | 旧 | 出处 |\n"
+    )
+    index.write_bytes(("\ufeff" + original).encode("utf-8"))
+    ledgers = docs / "事实源" / "机器" / "M" / "月账"
+    ledgers.mkdir(parents=True)
+    (ledgers / "2026-11.md").write_text("# M 月账 · 2026-11\n", encoding="utf-8")
+    (ledgers / "2026-12.md").write_text("# M 月账 · 2026-12\n", encoding="utf-8")
+    _index_gate_stubs(monkeypatch, docs)
+
+    changes = ledger.register_ledger_in_index(allin, "M", "2026-12", "2026-12-03")
+    assert any("FACT-2" in c for c in changes)
+    raw = index.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf")            # BOM 原样保留
+    text = raw.decode("utf-8-sig")
+    assert "| FACT-2 | [M 月账 · 2026-12](事实源/机器/M/月账/2026-12.md)" in text
+    assert "事实源 2" in text and "= **4 份**" in text
+    assert "（`事实源/`，2 份）" in text               # D11 两处份数一致
+    assert ledger.register_ledger_in_index(allin, "M", "2026-12", "2026-12-03") == []
+
+
+def test_commit_includes_index_when_registered(tmp_path, monkeypatch):
+    calls = []
+
+    def fake_run(cmd, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, "ok", "")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    repos = tmp_path
+    led = repos / "allin" / "docs" / "事实源" / "机器" / "M" / "月账" / "2026-12.md"
+    assert "已本地提交" in ledger._commit(repos, [led], 1, "M",
+                                          extra_files=(ledger.INDEX_REL,))
+    adds = [c for c in calls if "add" in c]
+    assert any(ledger.INDEX_REL in c for c in adds)
+    assert any(c[-1].startswith("chore(ledger)") for c in calls if "commit" in c)
+
+
+def test_tick_registers_index_and_commits_it(tmp_path, monkeypatch):
+    """tick 的闭环：写账 → 登记 INDEX → 同笔提交，而不是留下待人工补的坑。"""
+    host = "M"
+    day = _day((ledger._dt.date.today() - ledger._dt.timedelta(days=1)).isoformat())
+    monkeypatch.setattr(ledger, "_scan", lambda *a, **k: {"days": [day]})
+    seen, commits = [], []
+
+    def fake_register(allin, h, m, d):
+        seen.append((h, m, d))
+        return ["登记 FACT-9"]
+
+    def fake_commit(repos, ledgers, count, h, extra_files=()):
+        commits.append(extra_files)
+        return "ok"
+
+    monkeypatch.setattr(ledger, "register_ledger_in_index", fake_register)
+    monkeypatch.setattr(ledger, "_commit", fake_commit)
+    (tmp_path / "allin" / "docs" / "事实源" / "机器" / host).mkdir(parents=True)
+    args = SimpleNamespace(action="tick", month="2026-12", host=host,
+                           source=str(tmp_path / "src"), ledger=None, dry_run=False,
+                           max=31, today=False, commit=True, all=False, json=False)
+    assert ledger.main(tmp_path, args) == 0
+    assert seen == [(host, "2026-12", ledger._dt.date.today().isoformat())]
+    assert commits == [(ledger.INDEX_REL,)]
+
+
+def test_weekly_push_allows_index_only_with_ledger(tmp_path, monkeypatch, capsys):
+    (tmp_path / "allin" / ".git").mkdir(parents=True)
+    counts = {"HEAD...origin/master": "1 0\n", "HEAD...github/master": "1 0\n"}
+    both = "docs/事实源/机器/M/月账/2026-12.md\ndocs/INDEX.md\n"
+    _fake_git(monkeypatch, changed_files=both, counts=counts)
+    assert ledger.weekly_push(tmp_path, require_monday=False) == 0
+    assert "[OK]" in capsys.readouterr().out
+
+    _fake_git(monkeypatch, changed_files="docs/INDEX.md\n", counts=counts)
+    assert ledger.weekly_push(tmp_path, require_monday=False) == 1
+    assert "[BLOCK]" in capsys.readouterr().out
 
 
 def test_prev_month_and_tick_months():
