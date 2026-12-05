@@ -36,10 +36,11 @@
 
 ## agent
 
-入口：`-m agent --help`；子命令 18 个
+入口：`-m agent --help`；子命令 19 个
 
 | 子命令 | 选项 | 子子命令 |
 |---|---|---|
+| `ai` | --json --model --timeout --token --url | - |
 | `audit` | --ca-review-days --freshness-days --json --legacy --limit --record --trust | - |
 | `brief` | --budget --json --topic | - |
 | `capabilities` | --check --group --json --refresh-fingerprints | - |

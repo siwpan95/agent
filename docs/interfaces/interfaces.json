@@ -432,6 +432,15 @@
             "--query"
           ]
         },
+        "ai": {
+          "options": [
+            "--json",
+            "--model",
+            "--timeout",
+            "--token",
+            "--url"
+          ]
+        },
         "capabilities": {
           "options": [
             "--check",

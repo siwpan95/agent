@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -56,6 +57,16 @@ def _build_parser() -> argparse.ArgumentParser:
     kb.add_argument("--query", default="")
     kb.add_argument("--budget", type=int, default=4000)
     kb.add_argument("--json", action="store_true")
+    ai = sub.add_parser("ai", help="接 AI：调 peasy-ai 的 OpenAI 兼容端点（一次对话，零副作用）")
+    ai.add_argument("prompt", nargs="?", help="用户消息（不给则读 stdin）")
+    ai.add_argument("--url", default=os.environ.get("AGENT_AI_URL", "http://127.0.0.1:8765"),
+                    help="peasy-ai serve 地址（默认 127.0.0.1:8765 或 AGENT_AI_URL）")
+    ai.add_argument("--model", default=os.environ.get("AGENT_AI_MODEL", "mock"),
+                    help="模型名（默认 mock 或 AGENT_AI_MODEL）")
+    ai.add_argument("--token", default=os.environ.get("AGENT_AI_TOKEN", ""),
+                    help="Bearer token（非回环端点需要；默认 AGENT_AI_TOKEN）")
+    ai.add_argument("--timeout", type=float, default=60.0)
+    ai.add_argument("--json", action="store_true", help="机读：完整响应")
     cap = sub.add_parser("capabilities", help="能力目录：四仓清单 + 逐条探活")
     cap.add_argument("--check", action="store_true", help="逐条跑 --help，死的报 FAIL")
     cap.add_argument("--refresh-fingerprints", action="store_true",
@@ -177,6 +188,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.cmd:
         from .home import main as home_main
         return home_main(REPOS)
+
+    if args.cmd == "ai":
+        from .ai_bridge import run as ai_run
+        return ai_run(args)
 
     if args.cmd == "check":
         from .check import run as check_run
