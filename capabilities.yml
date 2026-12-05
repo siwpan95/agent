@@ -49,25 +49,25 @@ groups:
     how: { module: govrule }
     note: 桥接层：判据 DSL / 审批 / 交付
     capabilities:
-      - { id: run,args: ["run","--help"],what: "跑判据（四值 + 证据 + 退出码）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: check,args: ["check","--help"],what: "规则静态检查（域/名/型/码）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: list,args: ["list","--help"],what: "列出规则与判定域",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: conformance,args: ["conformance","--help"],what: "一致性用例（期望值手写）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: selftest,args: ["selftest","--help"],what: "坏输入必红（防假绿）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: shadow,args: ["shadow","--help"],what: "影子运行：与参照实现比对记账",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: ledger,args: ["ledger","--help"],what: "影子台账放行判据",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: baseline,args: ["baseline-write","--help"],what: "存量封存（纯增长拒绝）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: order,args: ["order","--help"],what: "订单状态机 open/move/list",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: flow,args: ["flow","--help"],what: "制品流水（consume/produce，幂等）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: receipt,args: ["receipt","--help"],what: "交付回执 record/list/verify",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: identity,args: ["identity","--help"],what: "执行身份 Ed25519 init/show/verify",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: timestamp,args: ["timestamp","--help"],what: "RFC3161 时间戳 request/verify",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: kb,args: ["kb","--help"],what: "知识库 build/search/list",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: map,args: ["map","--help"],what: "规则↔参照映射/可比性/阈值",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: exposure,args: ["exposure","--help"],what: "跨仓曝光量与命中率",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: smoke,args: ["smoke","--help"],what: "异构语料冒烟（每仓声明假设）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: triage,args: ["triage","--help"],what: "分层抽样待办骨架",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
-      - { id: run-list,args: ["run-list","--help"],what: "执行记录（--json 供入口层）",fingerprint: sha256:565c9de3d6d15003f0c9aed2670652981d907ea7ec5016260d1d333468de470f }
+      - { id: run,args: ["run","--help"],what: "跑判据（四值 + 证据 + 退出码）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: check,args: ["check","--help"],what: "规则静态检查（域/名/型/码）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: list,args: ["list","--help"],what: "列出规则与判定域",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: conformance,args: ["conformance","--help"],what: "一致性用例（期望值手写）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: selftest,args: ["selftest","--help"],what: "坏输入必红（防假绿）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: shadow,args: ["shadow","--help"],what: "影子运行：与参照实现比对记账",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: ledger,args: ["ledger","--help"],what: "影子台账放行判据",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: baseline,args: ["baseline-write","--help"],what: "存量封存（纯增长拒绝）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: order,args: ["order","--help"],what: "订单状态机 open/move/list",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: flow,args: ["flow","--help"],what: "制品流水（consume/produce，幂等）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: receipt,args: ["receipt","--help"],what: "交付回执 record/list/verify",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: identity,args: ["identity","--help"],what: "执行身份 Ed25519 init/show/verify",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: timestamp,args: ["timestamp","--help"],what: "RFC3161 时间戳 request/verify",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: kb,args: ["kb","--help"],what: "知识库 build/search/list",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: map,args: ["map","--help"],what: "规则↔参照映射/可比性/阈值",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: exposure,args: ["exposure","--help"],what: "跨仓曝光量与命中率",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: smoke,args: ["smoke","--help"],what: "异构语料冒烟（每仓声明假设）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: triage,args: ["triage","--help"],what: "分层抽样待办骨架",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
+      - { id: run-list,args: ["run-list","--help"],what: "执行记录（--json 供入口层）",fingerprint: sha256:dc0b7dcb4ddb13bd5b89b66f2407a80866e4e36d6b731926d805e760c7915e8d }
 
   - id: agent
     repo: agent
