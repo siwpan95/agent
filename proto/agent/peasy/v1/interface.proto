@@ -12,8 +12,8 @@ syntax = "proto3";
 
 package agent.peasy.v1;
 
-// 对话补全请求。
-message ChatRequest {
+// 对话补全请求（原 ChatRequest，按 buf lint STANDARD 更名）。
+message CompleteRequest {
   // 模型标识（peasy-ai 的路由名，如 mock / local-tiny / openai_compat）。
   string model = 1;
   // 消息序列（system/user/assistant/tool）。
@@ -34,20 +34,20 @@ message Message {
   string tool_call_id = 3;
 }
 
-// 对话补全响应。
-message ChatResponse {
+// 对话补全响应（原 ChatResponse）。
+message CompleteResponse {
   // 响应 ID（审计主键）。
   string id = 1;
   // 助手消息。
   Message message = 2;
   // 工具调用请求（模型要求执行工具时非空）。
-  repeated ToolCall tool_calls = 3;
+  repeated RunToolRequest tool_calls = 3;
   // 用量（成本可观测）。
   Usage usage = 4;
 }
 
-// 工具调用（模型发起，agent 在 gate 后执行）。
-message ToolCall {
+// 工具调用请求（模型发起，agent 在 gate 后执行；原 ToolCall）。
+message RunToolRequest {
   // 调用 ID（与 ToolResult 配对）。
   string id = 1;
   // 工具名（allowlist 内）。
@@ -56,8 +56,8 @@ message ToolCall {
   string arguments_json = 3;
 }
 
-// 工具执行结果。
-message ToolResult {
+// 工具执行结果（原 ToolResult）。
+message RunToolResponse {
   // 对应的调用 ID。
   string tool_call_id = 1;
   // 结果正文（已脱敏）。
@@ -77,9 +77,9 @@ message Usage {
 }
 
 // 对话服务（阶段 A-2 启用 gRPC 时由 buf generate 出桩）。
-service Chat {
+service ChatService {
   // 一次补全。
-  rpc Complete(ChatRequest) returns (ChatResponse);
+  rpc Complete(CompleteRequest) returns (CompleteResponse);
   // 工具执行（经 gate；语义由 govrule 判据保证）。
-  rpc RunTool(ToolCall) returns (ToolResult);
+  rpc RunTool(RunToolRequest) returns (RunToolResponse);
 }
