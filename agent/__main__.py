@@ -367,7 +367,7 @@ def main(argv: list[str] | None = None) -> int:
     if not report["ok"]:
         print(f"== agent verify: 契约版本 {report['contract_versions']}，存在不合规仓", file=sys.stderr)
         return 1
-    print(f"== agent verify: 三仓契约齐备（entry v{report['contract_versions']['entry']}）")
+    print(f"== agent verify: {len(report['repos'])} 仓契约齐备（entry v{report['contract_versions']['entry']}）")
     return 0
 
 
