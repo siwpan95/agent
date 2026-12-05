@@ -3,7 +3,13 @@
 
 > **本文件自动生成，请勿手改**——改了会被下一次生成覆盖。
 > 重新生成：`python allin-PKM/scripts/gen_index.py --repo <本仓> --write`
-> 收录 **1** 份（不含本文件与 README）。
+> 收录 **2** 份（不含本文件与 README）。
+
+## interfaces/
+
+| 文档 | 标题 | 一句话 |
+|---|---|---|
+| [`interfaces/interfaces.md`](interfaces/interfaces.md) | 七仓接口目录（生成物，禁止手改） |  |
 
 ## 记录/
 
