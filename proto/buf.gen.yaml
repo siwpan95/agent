@@ -1,0 +1,15 @@
+# buf 生成配置：Python 类型 + 文档 + mock 桩
+# 生成物入 gen/（.gitignore），不提交——「文档滞后于代码」在结构上不可能发生：
+# 文档不是手写的，是 buf generate 的产物。
+version: v2
+managed:
+  enabled: false
+plugins:
+  # Python 类型（进程内可用；将来 gRPC 也用它）
+  - remote: buf.build/protocolbuffers/python
+    out: gen/py
+  # 文档（protoc-gen-doc：从 .proto 注释生成 Markdown）
+  - remote: buf.build/community/pseudomuto-doc
+    out: gen/docs
+    opt:
+      - markdown,index.md

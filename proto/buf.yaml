@@ -1,0 +1,20 @@
+# buf workspace（统一接口标准 v0 —— 契约唯一真相）
+#
+# 布局约定（2026-12-06 立项）：
+#   proto/**/*.proto  = 唯一契约源（唯一真相；不允许实现里手写第二份消息定义）
+#   生成物（gen/）     = 不入库（.gitignore），由 CI 生成并发布
+#
+# 兼容规则（全哥定，机器执行）：
+#   新增字段（不占已有序号）= 兼容；
+#   删除 / 重命名 / 改编号 / 改类型 = 破坏 → 必须升主版本 → buf breaking 红。
+#
+# CI 流水线：buf lint → buf breaking --against '.git#branch=main' → buf generate
+version: v2
+modules:
+  - path: .
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE        # 我们对外发布类型与文档：source 兼容也在意，故选 FILE（非仅 WIRE）

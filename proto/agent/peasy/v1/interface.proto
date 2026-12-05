@@ -1,0 +1,85 @@
+// agent ↔ peasy-ai 接口契约（统一接口标准 v0 的第一份 proto，2026-12-06）
+//
+// 设计约束：
+//  * 这是**唯一契约源**——agent 侧调用、mock、文档、生成类型全部由此派生；
+//  * 语义半边（幂等/权限/审计）不在这里，在 govrule 判据与 receipt/evidence（业界缺的那层）；
+//  * 兼容规则：只增字段不改序号；删/改名/改类型 = 破坏，必须升主版本（buf breaking FILE）。
+//
+// 调用形态（阶段 A）：
+//  * 阶段 A-1 先做「类型即契约」：agent 进程内用 buf generate 出的 Python 类型调 peasy-ai；
+//  * 阶段 A-2 启用 gRPC 时，本 service 直接由 buf generate 出桩，不改契约。
+syntax = "proto3";
+
+package agent.peasy.v1;
+
+// 对话补全请求。
+message ChatRequest {
+  // 模型标识（peasy-ai 的路由名，如 mock / local-tiny / openai_compat）。
+  string model = 1;
+  // 消息序列（system/user/assistant/tool）。
+  repeated Message messages = 2;
+  // 允许的工具名（必须在 peasy 的 allowlist 内；空 = 不带工具）。
+  repeated string tools = 3;
+  // 请求级元数据（追踪 / 审计；不参与模型输入）。
+  map<string, string> metadata = 4;
+}
+
+// 单条消息。
+message Message {
+  // 角色：system / user / assistant / tool。
+  string role = 1;
+  // 正文。
+  string content = 2;
+  // tool 角色消息关联的调用 ID。
+  string tool_call_id = 3;
+}
+
+// 对话补全响应。
+message ChatResponse {
+  // 响应 ID（审计主键）。
+  string id = 1;
+  // 助手消息。
+  Message message = 2;
+  // 工具调用请求（模型要求执行工具时非空）。
+  repeated ToolCall tool_calls = 3;
+  // 用量（成本可观测）。
+  Usage usage = 4;
+}
+
+// 工具调用（模型发起，agent 在 gate 后执行）。
+message ToolCall {
+  // 调用 ID（与 ToolResult 配对）。
+  string id = 1;
+  // 工具名（allowlist 内）。
+  string name = 2;
+  // 参数（JSON 字符串；由 govrule 判据校验 schema）。
+  string arguments_json = 3;
+}
+
+// 工具执行结果。
+message ToolResult {
+  // 对应的调用 ID。
+  string tool_call_id = 1;
+  // 结果正文（已脱敏）。
+  string content = 2;
+  // 是否失败（失败不重试副作用性工具）。
+  bool is_error = 3;
+}
+
+// 用量与成本分级。
+message Usage {
+  // 提示词 token 数。
+  int32 prompt_tokens = 1;
+  // 生成 token 数。
+  int32 completion_tokens = 2;
+  // 成本分级（如 free / low / high；阶段 B 审计用）。
+  string cost_class = 3;
+}
+
+// 对话服务（阶段 A-2 启用 gRPC 时由 buf generate 出桩）。
+service Chat {
+  // 一次补全。
+  rpc Complete(ChatRequest) returns (ChatResponse);
+  // 工具执行（经 gate；语义由 govrule 判据保证）。
+  rpc RunTool(ToolCall) returns (ToolResult);
+}
