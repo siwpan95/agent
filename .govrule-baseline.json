@@ -1,0 +1,7 @@
+# written: 2026-12-06T07:32:47+08:00 commit: none reason: P0/P2 收口后基线(2026-12-06, govrule 2.2.2)
+# keys: 5
+g01.dead-root|README.md|28
+g01.dead-root|docs/记录/2026-11-29-接线自检调研.md|5
+g01.dead-root|installer/README.md|10
+g01.dead-root|installer/README.md|13
+g01.dead-root|tests/test_ledger.py|27
