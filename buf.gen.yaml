@@ -2,6 +2,8 @@
 # 生成物入 gen/（.gitignore），不提交——「文档滞后于代码」在结构上不可能发生：
 # 文档不是手写的，是 buf generate 的产物。
 version: v2
+inputs:
+  - directory: proto
 managed:
   enabled: false
 plugins:

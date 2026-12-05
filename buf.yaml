@@ -11,7 +11,7 @@
 # CI 流水线：buf lint → buf breaking --against '.git#branch=main' → buf generate
 version: v2
 modules:
-  - path: .
+  - path: proto
 lint:
   use:
     - STANDARD
