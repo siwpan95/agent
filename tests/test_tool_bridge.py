@@ -16,9 +16,9 @@ from unittest import mock
 from agent import tool_bridge
 
 TOOLS = [
-    {"name": "math_eval", "risk": "read", "policy": "allow", "description": "计算"},
-    {"name": "http_get", "risk": "net", "policy": "ask", "description": "HTTP GET"},
-    {"name": "danger", "risk": "write", "policy": "deny", "description": "拒绝"},
+    {"name": "math_eval", "risk": "read", "action": "allow", "description": "计算"},
+    {"name": "http_get", "risk": "net", "action": "ask", "description": "HTTP GET"},
+    {"name": "danger", "risk": "write", "action": "deny", "description": "拒绝"},
 ]
 
 
@@ -35,7 +35,7 @@ def _fake_run(extra, timeout=120.0):
             return 1, "", "approval required"
         return 0, json.dumps({"tool": name, "ok": True}), ""
     if extra[:2] == ["tool", "approve"]:
-        return 0, json.dumps({"token": "tok-123", "tool": extra[2]}), ""
+        return 0, "peasy1.faketoken\n", ""
     return 2, "", f"unexpected {extra}"
 
 
@@ -71,7 +71,7 @@ class TestToolGate(unittest.TestCase):
     def test_approve_returns_token(self):
         code, data = tool_bridge.approve_tool("http_get", '{"url":"https://a.b"}')
         self.assertEqual(code, 0)
-        self.assertEqual(data["token"], "tok-123")
+        self.assertEqual(data, "peasy1.faketoken")
 
     def test_cli_list_output(self):
         A = SimpleNamespace(action="list", name=None, args="{}", approval="",

@@ -79,7 +79,8 @@ def call_tool(name: str, args_json: str = "{}", approval: str = "",
     meta = _policy_of(tools, name)
     if meta is None:
         raise ToolBridgeError(f"未知工具：{name!r}（不在 peasy 工具表内，fail closed）")
-    policy = str(meta.get("policy", "deny"))
+    # peasy 的真实字段是 action（allow/ask/deny）；兼容 policy 别名
+    policy = str(meta.get("action") or meta.get("policy") or "deny")
     if policy == "deny":
         # deny 是**策略禁止**，审批令牌不能解锁（令牌只解 ask 的"待批"）
         raise ToolBridgeError(f"工具 {name!r} 被策略禁止（policy=deny），审批令牌不能解锁")
@@ -101,17 +102,23 @@ def call_tool(name: str, args_json: str = "{}", approval: str = "",
         return code, payload
 
 
-def approve_tool(name: str, args_json: str = "{}", config: str = "") -> tuple[int, dict | str]:
-    """为一次具体调用签发审批令牌（绑定工具名与参数，防重放）。"""
-    extra = ["tool", "approve", name, "--args", args_json, "--json"]
+def approve_tool(name: str, args_json: str = "{}", config: str = "") -> tuple[int, str]:
+    """为一次具体调用签发审批令牌（绑定工具名与参数，防重放）。
+
+    peasy 的 approve 没有 --json：令牌以 ``peasy1.`` 前缀打印在 stdout 末行。
+    """
+    extra = ["tool", "approve", name, "--args", args_json]
     if config:
         extra += ["--config", config]
     code, out, err = _run(extra)
-    payload = (out or err).strip()
-    try:
-        return code, json.loads(payload)
-    except json.JSONDecodeError:
-        return code, payload
+    token = ""
+    for line in reversed((out or "").strip().splitlines()):
+        if line.strip().startswith("peasy"):
+            token = line.strip()
+            break
+    if code != 0 or not token:
+        return code, (err or out).strip()[:400]
+    return 0, token
 
 
 def run(args) -> int:
@@ -124,8 +131,9 @@ def run(args) -> int:
                 return 0
             print(f"{'名称':<14}{'风险':<8}{'策略':<8}说明")
             for t in tools:
+                action = t.get("action") or t.get("policy") or "?"
                 print(f"{t.get('name', '?'):<14}{t.get('risk', '?'):<8}"
-                      f"{t.get('policy', '?'):<8}{t.get('description', '')}")
+                      f"{action:<8}{t.get('description', '')}")
             return 0
         if args.action == "call":
             if not args.name:
