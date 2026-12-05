@@ -1,0 +1,21 @@
+# 知识资产声明 —— agent 仓（PKM 拆解 S1：声明自持 + 判据住 govrule）
+# 联邦视图（allin-PKM）只引用本文件，不复制内容；本仓是这些资产的唯一权威。
+schema: pkm/entry/v0
+repo: agent
+role: 总入口：装配/编排/registry 宿主（控制面，不实现能力）
+owner: SIWPAN
+assets:
+  - path: docs/INDEX.md
+    kind: index
+    freshness: generated        # PKM gen_index.py 生成，--check 守漂移
+    expires: never
+  - path: capabilities.yml
+    kind: control
+    freshness: 30d
+    expires: on:能力清单变更时（改动须同步指纹与 pkm-index）
+  - path: agent.contract.yml
+    kind: control
+    freshness: never            # 契约不是易腐资产，改动走评审
+    expires: never
+knowledge:
+  toolkit: none                 # agent 的 kb 是控制面局部索引，不是 PKM——不再自建
