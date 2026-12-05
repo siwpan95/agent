@@ -61,3 +61,10 @@ tokens:
     domain: asset
     source: "allin-PKM@9bd2e1a545b13886e25dd4936094721ecb392ab5:DATASHEET.md"
     status: active
+  - id: "allin-PKM:catalog/repos.md#86a6ab9b45c6"
+    digest: "sha256:86a6ab9b45c6c11685520f4504f2c3558a12c1d58696500d06aa1f1df58b3e38"
+    size: 5781
+    kind: kb-record
+    domain: asset
+    source: "allin-PKM@32722b3cc9e7ae0448340adbff5df4e5aaed1f45:catalog/repos.md"
+    status: active
