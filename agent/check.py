@@ -71,6 +71,46 @@ def _contract_version_problems(home: Path) -> list[str]:
 
 
 
+def _index_fresh_row(repos: Path) -> dict:
+    """PKM 生成型 INDEX 的新鲜度（复盘 2026-12-06 P1：「只有 --check，没有门禁」）。
+
+    只查**带 PKM 生成标记**的 INDEX.md：手写 INDEX（allin/govrule 的四分类索引）
+    是仓自己的资产，不由 PKM 背书。PKM 不在场时记 fail 并说明——缺席不是通过。
+    """
+    gen = repos / "allin-PKM" / "scripts" / "gen_index.py"
+    checked: list[str] = []
+    problems: list[str] = []
+    for name in MANAGED:
+        idx = repos / name / "docs" / "INDEX.md"
+        try:
+            text = idx.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if "generated-by: allin-PKM/scripts/gen_index.py" not in text:
+            continue
+        if not gen.is_file():
+            problems.append(f"{name}: PKM 不在场，无法校验生成物")
+            continue
+        proc = subprocess.run(
+            [sys.executable, str(gen), "--repo", str(repos / name), "--check"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=120,
+        )
+        checked.append(name)
+        if proc.returncode != 0:
+            problems.append(f"{name}: 生成物过期（重跑 gen_index --write）")
+    if not checked and not problems:
+        return {"repo": "pkm-index", "verdict": "pass", "blocking": 0,
+                "detail": "无生成型 INDEX（跳过）"}
+    return {
+        "repo": "pkm-index",
+        "verdict": "fail" if problems else "pass",
+        "blocking": len(problems),
+        "detail": "；".join(problems) if problems
+                  else f"{len(checked)} 仓生成物最新（{'/'.join(checked)}）",
+    }
+
+
 def _rules_dir(repos: Path) -> Path:
     env = os.environ.get("GOVRULE_RULES")
     return Path(env) if env else repos / "govrule" / "rules"
@@ -161,6 +201,9 @@ def run(repos: Path, *, as_json: bool = False) -> int:
         "detail": "；".join(contract_problems) if contract_problems
                   else "manifest.yml 版本 = 打包版本",
     })
+
+    # PKM 生成型 INDEX 的新鲜度（P1：复盘 2026-12-06「只有 --check，没有门禁」的接线）。
+    rows.append(_index_fresh_row(repos))
 
     failed = [r for r in rows if r["verdict"] != "pass"]
     if as_json:
