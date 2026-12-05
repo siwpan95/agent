@@ -72,12 +72,15 @@ def _contract_version_problems(home: Path) -> list[str]:
 
 
 def _index_fresh_row(repos: Path) -> dict:
-    """PKM 生成型 INDEX 的新鲜度（复盘 2026-12-06 P1：「只有 --check，没有门禁」）。
+    """PKM 生成物新鲜度（P1「只有 --check，没有门禁」的接线 + S2 联邦视图）。
 
-    只查**带 PKM 生成标记**的 INDEX.md：手写 INDEX（allin/govrule 的四分类索引）
-    是仓自己的资产，不由 PKM 背书。PKM 不在场时记 fail 并说明——缺席不是通过。
+    两类生成物，同一行汇总：
+    * 各仓 docs/INDEX.md（带 PKM 生成标记的才查——手写 INDEX 是仓自己的资产）；
+    * PKM 的 catalog/federation.md（联邦视图 = f(各仓 pkm.entry.yml)，S2）。
+    PKM 不在场时记 fail 并说明——缺席不是通过。
     """
     gen = repos / "allin-PKM" / "scripts" / "gen_index.py"
+    fed = repos / "allin-PKM" / "scripts" / "gen_federation.py"
     checked: list[str] = []
     problems: list[str] = []
     for name in MANAGED:
@@ -99,6 +102,20 @@ def _index_fresh_row(repos: Path) -> dict:
         checked.append(name)
         if proc.returncode != 0:
             problems.append(f"{name}: 生成物过期（重跑 gen_index --write）")
+
+    # 联邦视图（S2）：catalog/federation.md 必须与各仓 pkm.entry.yml 同步
+    fed_out = repos / "allin-PKM" / "catalog" / "federation.md"
+    if fed.is_file():
+        proc = subprocess.run(
+            [sys.executable, str(fed), "--root", str(repos),
+             "--out", str(fed_out), "--check"],
+            capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=180,
+        )
+        checked.append("federation")
+        if proc.returncode != 0:
+            problems.append("allin-PKM: 联邦视图过期（重跑 gen_federation --write）")
+
     if not checked and not problems:
         return {"repo": "pkm-index", "verdict": "pass", "blocking": 0,
                 "detail": "无生成型 INDEX（跳过）"}
@@ -107,7 +124,7 @@ def _index_fresh_row(repos: Path) -> dict:
         "verdict": "fail" if problems else "pass",
         "blocking": len(problems),
         "detail": "；".join(problems) if problems
-                  else f"{len(checked)} 仓生成物最新（{'/'.join(checked)}）",
+                  else f"{len(checked)} 项生成物最新（{'/'.join(checked)}）",
     }
 
 
