@@ -1,0 +1,1582 @@
+{
+  "schema": "allin.interfaces/v0",
+  "entries": {
+    "govrule": {
+      "entry": "-m govrule",
+      "options": [
+        "--json",
+        "--version"
+      ],
+      "subs": {
+        "run": {
+          "options": [
+            "--allow-exec",
+            "--baseline",
+            "--ci",
+            "--format",
+            "--hostname",
+            "--identity-dir",
+            "--include-experimental",
+            "--json",
+            "--material",
+            "--max-findings",
+            "--order-id",
+            "--parent-run-id",
+            "--pass-on-stale",
+            "--platform",
+            "--produce",
+            "--quiet",
+            "--range",
+            "--reason",
+            "--record-dir",
+            "--reused",
+            "--rev",
+            "--root",
+            "--rule",
+            "--rules",
+            "--sign"
+          ]
+        },
+        "timestamp": {
+          "options": [],
+          "subs": {
+            "request": {
+              "options": [
+                "--file",
+                "--out-dir",
+                "--tsa"
+              ]
+            },
+            "verify": {
+              "options": [
+                "--attime",
+                "--cafile",
+                "--chain",
+                "--file",
+                "--token"
+              ]
+            }
+          }
+        },
+        "receipt": {
+          "options": [],
+          "subs": {
+            "record": {
+              "options": [
+                "--allow-verify-fail",
+                "--artifact",
+                "--dir",
+                "--identity-dir",
+                "--index",
+                "--no-fetch",
+                "--order-id",
+                "--orders-dir",
+                "--package",
+                "--phase",
+                "--require-order",
+                "--run-id",
+                "--sign",
+                "--tsa",
+                "--url",
+                "--verdict",
+                "--verify-cmd",
+                "--version"
+              ]
+            },
+            "list": {
+              "options": [
+                "--dir",
+                "--json"
+              ]
+            },
+            "verify": {
+              "options": [
+                "--artifacts-dir",
+                "--phase",
+                "--receipt",
+                "--trust"
+              ]
+            },
+            "consume-verify": {
+              "options": [
+                "--cafile",
+                "--index-url",
+                "--module",
+                "--python",
+                "--receipt",
+                "--token",
+                "--trust",
+                "--workdir"
+              ]
+            }
+          }
+        },
+        "release": {
+          "options": [],
+          "subs": {
+            "audit": {
+              "options": [
+                "--expect-yanked",
+                "--index",
+                "--json",
+                "--limit",
+                "--package",
+                "--repo"
+              ]
+            },
+            "yank-recipe": {
+              "options": [
+                "--index",
+                "--package",
+                "--reason",
+                "--version"
+              ]
+            }
+          }
+        },
+        "identity": {
+          "options": [
+            "--at",
+            "--ca-index",
+            "--cafile",
+            "--chain",
+            "--check-chain",
+            "--dir",
+            "--expect-purpose",
+            "--init-purpose",
+            "--name",
+            "--purpose",
+            "--record",
+            "--records-dir",
+            "--strict",
+            "--token",
+            "--trust"
+          ]
+        },
+        "run-list": {
+          "options": [
+            "--dir",
+            "--json"
+          ]
+        },
+        "kb": {
+          "options": [
+            "--budget",
+            "--include-deprecated",
+            "--index",
+            "--json",
+            "--query",
+            "--root",
+            "--walk",
+            "--walk-dirs"
+          ]
+        },
+        "dual-run": {
+          "options": [
+            "--hostname",
+            "--include-experimental",
+            "--json",
+            "--only",
+            "--root",
+            "--rules"
+          ]
+        },
+        "evidence-v2": {
+          "options": [
+            "--json",
+            "--only",
+            "--pack",
+            "--root",
+            "--rules"
+          ]
+        },
+        "token": {
+          "options": [],
+          "subs": {
+            "compute": {
+              "options": [
+                "--commit",
+                "--domain",
+                "--json",
+                "--kind",
+                "--repo",
+                "--revision"
+              ]
+            },
+            "verify": {
+              "options": [
+                "--json",
+                "--registry",
+                "--repo-root",
+                "--repos-root",
+                "--strict"
+              ]
+            },
+            "resolve": {
+              "options": [
+                "--registry"
+              ]
+            }
+          }
+        },
+        "flow": {
+          "options": [
+            "--json",
+            "--out",
+            "--reason",
+            "--receipts-dir",
+            "--runs-dir"
+          ]
+        },
+        "order": {
+          "options": [
+            "--dir",
+            "--event",
+            "--id",
+            "--json",
+            "--note",
+            "--receipt",
+            "--receipt-dir",
+            "--title",
+            "--type"
+          ]
+        },
+        "baseline-write": {
+          "options": [
+            "--allow-empty",
+            "--allow-growth",
+            "--ci",
+            "--hostname",
+            "--out",
+            "--platform",
+            "--range",
+            "--reason",
+            "--rev",
+            "--root",
+            "--rules"
+          ]
+        },
+        "shadow": {
+          "options": [
+            "--by-rule",
+            "--hostname",
+            "--ledger",
+            "--max-retries",
+            "--need-rules",
+            "--negative-control",
+            "--note",
+            "--platform",
+            "--quartet",
+            "--range",
+            "--reference-cmd",
+            "--reference-regex",
+            "--require",
+            "--retry",
+            "--rev",
+            "--root",
+            "--rule",
+            "--rules",
+            "--timeout",
+            "--timeout-category",
+            "--timeout-window-days",
+            "--verbose"
+          ]
+        },
+        "check": {
+          "options": [
+            "--json",
+            "--rules"
+          ]
+        },
+        "list": {
+          "options": [
+            "--rules"
+          ]
+        },
+        "exposure": {
+          "options": [
+            "--allow-partial",
+            "--deprecate-n",
+            "--fleet",
+            "--include-experimental",
+            "--min-examined",
+            "--min-hits",
+            "--platform",
+            "--root",
+            "--rules",
+            "--timeout"
+          ]
+        },
+        "smoke": {
+          "options": [
+            "--manifest",
+            "--platform",
+            "--rules"
+          ]
+        },
+        "triage": {
+          "options": [
+            "--fleet",
+            "--next",
+            "--platform",
+            "--root",
+            "--rule",
+            "--rules"
+          ]
+        },
+        "conformance": {
+          "options": [
+            "--json",
+            "--platform",
+            "--ref-cmd",
+            "--ref-map",
+            "--ref-timeout",
+            "--rules",
+            "--suite"
+          ]
+        },
+        "map": {
+          "options": [
+            "--map",
+            "--rules"
+          ]
+        },
+        "ledger": {
+          "options": [
+            "--cases",
+            "--json",
+            "--ledger",
+            "--min-valid-rate",
+            "--recent",
+            "--require",
+            "--require-per-rule",
+            "--rules",
+            "--show"
+          ]
+        },
+        "probe": {
+          "options": [
+            "--cases",
+            "--gate-prefix",
+            "--json",
+            "--only",
+            "--python",
+            "--rules-root",
+            "--strict"
+          ]
+        },
+        "selftest": {
+          "options": [
+            "--cases",
+            "--json",
+            "--no-require-all",
+            "--require-all",
+            "--rules-root"
+          ]
+        }
+      }
+    },
+    "agent": {
+      "entry": "-m agent",
+      "options": [
+        "--version"
+      ],
+      "subs": {
+        "check": {
+          "options": [
+            "--json"
+          ]
+        },
+        "entry": {
+          "options": [
+            "--list",
+            "--repo"
+          ]
+        },
+        "verify": {
+          "options": []
+        },
+        "audit": {
+          "options": [
+            "--ca-review-days",
+            "--freshness-days",
+            "--json",
+            "--legacy",
+            "--limit",
+            "--record",
+            "--trust"
+          ]
+        },
+        "wiring": {
+          "options": [
+            "--json"
+          ]
+        },
+        "brief": {
+          "options": [
+            "--budget",
+            "--json",
+            "--topic"
+          ]
+        },
+        "facts": {
+          "options": [
+            "--json",
+            "--strict"
+          ]
+        },
+        "kb": {
+          "options": [
+            "--budget",
+            "--json",
+            "--query"
+          ]
+        },
+        "capabilities": {
+          "options": [
+            "--check",
+            "--group",
+            "--json",
+            "--refresh-fingerprints"
+          ]
+        },
+        "status": {
+          "options": [
+            "--json"
+          ]
+        },
+        "doctor": {
+          "options": [
+            "--json",
+            "--repo"
+          ]
+        },
+        "ledger": {
+          "options": [
+            "--all",
+            "--commit",
+            "--dry-run",
+            "--host",
+            "--json",
+            "--ledger",
+            "--max",
+            "--month",
+            "--source",
+            "--today"
+          ]
+        },
+        "hosts": {
+          "options": [
+            "--json"
+          ]
+        },
+        "rollout": {
+          "options": [
+            "--config",
+            "--json",
+            "--new-divergence",
+            "--ref-unavailable",
+            "--rule",
+            "--void-rate"
+          ]
+        },
+        "flow": {
+          "options": [
+            "--json",
+            "--no-fetch",
+            "--quick",
+            "--with-platform"
+          ]
+        },
+        "task": {
+          "options": [
+            "--decision",
+            "--fail",
+            "--id",
+            "--json",
+            "--lease",
+            "--ok",
+            "--plan",
+            "--reason",
+            "--result",
+            "--root",
+            "--step"
+          ]
+        },
+        "cdp": {
+          "options": [
+            "--args-json",
+            "--effect",
+            "--host",
+            "--json",
+            "--method",
+            "--port",
+            "--reason",
+            "--target-id",
+            "--timeout",
+            "--write"
+          ]
+        },
+        "guide": {
+          "options": [
+            "--full",
+            "--scope"
+          ]
+        }
+      }
+    },
+    "allin": {
+      "entry": "allin_cli.py",
+      "options": [],
+      "subs": {
+        "tools": {
+          "options": [
+            "--name",
+            "--quick"
+          ]
+        },
+        "docs": {
+          "options": [],
+          "subs": {
+            "portfolio": {
+              "options": [
+                "--apply"
+              ]
+            },
+            "aliases": {
+              "options": []
+            },
+            "index": {
+              "options": []
+            },
+            "backlinks": {
+              "options": [
+                "--hub",
+                "--json",
+                "--limit"
+              ]
+            },
+            "audit-check": {
+              "options": [
+                "--json",
+                "--quiet"
+              ]
+            }
+          }
+        },
+        "platform": {
+          "options": [],
+          "subs": {
+            "check-repos": {
+              "options": []
+            },
+            "registry-count": {
+              "options": []
+            }
+          }
+        },
+        "preset": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": []
+            },
+            "show": {
+              "options": []
+            },
+            "apply": {
+              "options": [
+                "--yes"
+              ]
+            }
+          }
+        },
+        "status": {
+          "options": [
+            "--json",
+            "--strict"
+          ]
+        }
+      }
+    },
+    "allin-governance": {
+      "entry": "-m allin_governance",
+      "options": [
+        "--version"
+      ],
+      "subs": {
+        "deps": {
+          "options": [
+            "--fix-hint",
+            "--json",
+            "--python",
+            "--req",
+            "--root"
+          ]
+        },
+        "facts": {
+          "options": [
+            "--all",
+            "--file",
+            "--json",
+            "--out",
+            "--root",
+            "--selftest"
+          ]
+        },
+        "gitee": {
+          "options": [
+            "--desc",
+            "--license-template",
+            "--name",
+            "--owner",
+            "--repo",
+            "--token",
+            "--token-file"
+          ],
+          "subs": {
+            "whoami": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "create": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "remote": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "public": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "status": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "selfcheck": {
+              "options": [
+                "--name",
+                "--owner",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "release": {
+              "options": [
+                "--branch",
+                "--name",
+                "--notes-file",
+                "--owner",
+                "--pre",
+                "--tag",
+                "--title",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "attach": {
+              "options": [
+                "--file",
+                "--name",
+                "--owner",
+                "--tag",
+                "--token",
+                "--token-file"
+              ]
+            },
+            "upload": {
+              "options": [
+                "--dir",
+                "--name",
+                "--owner",
+                "--tag",
+                "--token",
+                "--token-file"
+              ]
+            }
+          }
+        },
+        "github": {
+          "options": [
+            "--apply",
+            "--json",
+            "--owner",
+            "--repos-root",
+            "--token",
+            "--token-file"
+          ],
+          "subs": {
+            "whoami": {
+              "options": []
+            },
+            "list": {
+              "options": []
+            },
+            "create": {
+              "options": [
+                "--desc",
+                "--name"
+              ]
+            },
+            "public": {
+              "options": [
+                "--name"
+              ]
+            },
+            "remote": {
+              "options": [
+                "--name"
+              ]
+            },
+            "push": {
+              "options": [
+                "--name"
+              ]
+            },
+            "verify": {
+              "options": []
+            },
+            "sync": {
+              "options": []
+            }
+          }
+        },
+        "init": {
+          "options": [
+            "--brownfield",
+            "--diff",
+            "--dry-run",
+            "--force",
+            "--license",
+            "--no-git",
+            "--reset-exemptions",
+            "--with-exceptions"
+          ]
+        },
+        "ledger": {
+          "options": [],
+          "subs": {
+            "draft": {
+              "options": [
+                "--clock-source",
+                "--json",
+                "--ledger",
+                "--month",
+                "--out",
+                "--source",
+                "--tz",
+                "--with-days"
+              ]
+            }
+          }
+        },
+        "materials": {
+          "options": [
+            "--check",
+            "--out",
+            "--root",
+            "--status"
+          ]
+        },
+        "ml": {
+          "options": [
+            "--version"
+          ],
+          "subs": {
+            "train": {
+              "options": [
+                "--docs",
+                "--epochs",
+                "--include-weak",
+                "--out"
+              ]
+            },
+            "eval": {
+              "options": [
+                "--docs",
+                "--include-weak",
+                "--model"
+              ]
+            },
+            "route": {
+              "options": [
+                "--min-score",
+                "--model"
+              ]
+            },
+            "corpus": {
+              "options": [
+                "--docs"
+              ]
+            },
+            "check": {
+              "options": [
+                "--docs",
+                "--json",
+                "--ml-dir"
+              ]
+            }
+          }
+        },
+        "pack": {
+          "options": [
+            "--version"
+          ],
+          "subs": {
+            "info": {
+              "options": []
+            },
+            "selfcheck": {
+              "options": []
+            },
+            "build": {
+              "options": [
+                "--add-data",
+                "--console",
+                "--dry-run",
+                "--icon",
+                "--name",
+                "--onedir",
+                "--out",
+                "--upx",
+                "--windowed"
+              ]
+            },
+            "build-all": {
+              "options": [
+                "--dry-run",
+                "--onedir",
+                "--out",
+                "--root",
+                "--upx"
+              ]
+            }
+          }
+        },
+        "publish": {
+          "options": [
+            "--repo",
+            "--upload"
+          ],
+          "subs": {
+            "check": {
+              "options": []
+            },
+            "build": {
+              "options": []
+            },
+            "verify": {
+              "options": []
+            },
+            "upload": {
+              "options": [
+                "--repository",
+                "--upload"
+              ]
+            },
+            "release": {
+              "options": [
+                "--repository",
+                "--upload"
+              ]
+            }
+          }
+        },
+        "repocheck": {
+          "options": [
+            "--collect-only",
+            "--depth",
+            "--dump-profile",
+            "--exclude",
+            "--fail-on",
+            "--format",
+            "--gates",
+            "--json",
+            "--min-severity",
+            "--no-color",
+            "--only-gates",
+            "--output",
+            "--profile",
+            "--self",
+            "--skip-rules",
+            "--tests",
+            "--version",
+            "--workers"
+          ]
+        },
+        "scan": {
+          "options": [
+            "--catalog",
+            "--deep",
+            "--dup-only",
+            "--json",
+            "--out",
+            "--root",
+            "--sim"
+          ]
+        },
+        "secrets-scan": {
+          "options": [
+            "--exclude",
+            "--format",
+            "--only",
+            "--rules"
+          ]
+        },
+        "venv": {
+          "options": [
+            "--base",
+            "--dry-run",
+            "--json",
+            "--root"
+          ]
+        },
+        "verify": {
+          "options": [
+            "--quiet"
+          ]
+        }
+      }
+    },
+    "allin-PKM": {
+      "entry": "scripts/gen_index.py",
+      "options": [
+        "--batch",
+        "--check",
+        "--dry-run",
+        "--force",
+        "--out-dir",
+        "--repo",
+        "--root",
+        "--write"
+      ]
+    },
+    "peasy-ai": {
+      "entry": "-m easy_ai",
+      "options": [
+        "--log-file",
+        "--log-level"
+      ],
+      "subs": {
+        "chat": {
+          "options": [
+            "--ai-mode",
+            "--session",
+            "--ui"
+          ]
+        },
+        "story": {
+          "options": [
+            "--ai",
+            "--data",
+            "--ui"
+          ]
+        },
+        "paotuan": {
+          "options": []
+        },
+        "trpg": {
+          "options": [],
+          "subs": {
+            "dice": {
+              "options": []
+            },
+            "npc": {
+              "options": [
+                "--count"
+              ]
+            },
+            "quest": {
+              "options": [
+                "--count"
+              ]
+            },
+            "loot": {
+              "options": [
+                "--count",
+                "--quality"
+              ]
+            },
+            "place": {
+              "options": [
+                "--count"
+              ]
+            },
+            "enemy": {
+              "options": [
+                "--count"
+              ]
+            }
+          }
+        },
+        "train": {
+          "options": []
+        },
+        "ai-knowledge": {
+          "options": []
+        },
+        "markov-demo": {
+          "options": []
+        },
+        "neural-train": {
+          "options": []
+        },
+        "demo": {
+          "options": []
+        },
+        "doctor": {
+          "options": [
+            "--config",
+            "--json"
+          ]
+        },
+        "init": {
+          "options": [
+            "--force",
+            "--path"
+          ]
+        },
+        "config": {
+          "options": [],
+          "subs": {
+            "show": {
+              "options": [
+                "--config"
+              ]
+            },
+            "validate": {
+              "options": [
+                "--config"
+              ]
+            },
+            "explain": {
+              "options": [
+                "--config"
+              ]
+            },
+            "migrate": {
+              "options": [
+                "--config",
+                "--out"
+              ]
+            }
+          }
+        },
+        "model": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "probe": {
+              "options": [
+                "--config",
+                "--live"
+              ]
+            },
+            "chat": {
+              "options": [
+                "--config",
+                "--max-tokens",
+                "--message",
+                "--provider",
+                "--strategy",
+                "--stream"
+              ]
+            }
+          }
+        },
+        "memory": {
+          "options": [
+            "--yes"
+          ],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json",
+                "--kind",
+                "--limit",
+                "--scope"
+              ]
+            },
+            "search": {
+              "options": [
+                "--config",
+                "--json",
+                "--kind",
+                "--limit",
+                "--scope"
+              ]
+            },
+            "stats": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "consolidate": {
+              "options": [
+                "--config",
+                "--scope"
+              ]
+            },
+            "export": {
+              "options": [
+                "--config",
+                "--out",
+                "--scope"
+              ]
+            },
+            "forget": {
+              "options": [
+                "--before",
+                "--config",
+                "--id",
+                "--kind",
+                "--scope",
+                "--text",
+                "--yes"
+              ]
+            },
+            "import-legacy": {
+              "options": [
+                "--config"
+              ]
+            }
+          }
+        },
+        "index": {
+          "options": [
+            "--yes"
+          ],
+          "subs": {
+            "build": {
+              "options": [
+                "--config",
+                "--force",
+                "--json",
+                "--path"
+              ]
+            },
+            "search": {
+              "options": [
+                "--config",
+                "--json",
+                "--mode",
+                "--top-k"
+              ]
+            },
+            "context": {
+              "options": [
+                "--config",
+                "--json",
+                "--max-chars",
+                "--top-k"
+              ]
+            },
+            "stats": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "drop": {
+              "options": [
+                "--config",
+                "--yes"
+              ]
+            }
+          }
+        },
+        "tool": {
+          "options": [
+            "--approval"
+          ],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "schema": {
+              "options": [
+                "--config"
+              ]
+            },
+            "call": {
+              "options": [
+                "--approval",
+                "--args",
+                "--config",
+                "--dry-run",
+                "--json"
+              ]
+            },
+            "approve": {
+              "options": [
+                "--args",
+                "--config",
+                "--ttl"
+              ]
+            }
+          }
+        },
+        "mcp": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "connect": {
+              "options": [
+                "--config",
+                "--json",
+                "--timeout"
+              ]
+            },
+            "serve": {
+              "options": [
+                "--config",
+                "--max-requests"
+              ]
+            }
+          }
+        },
+        "run": {
+          "options": [
+            "--agent",
+            "--config",
+            "--input",
+            "--json",
+            "--task",
+            "--thread",
+            "--workflow"
+          ]
+        },
+        "agent": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "show": {
+              "options": [
+                "--config"
+              ]
+            },
+            "run": {
+              "options": [
+                "--config",
+                "--json",
+                "--task",
+                "--thread"
+              ]
+            }
+          }
+        },
+        "runs": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "show": {
+              "options": [
+                "--config"
+              ]
+            },
+            "resume": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "replay": {
+              "options": [
+                "--config"
+              ]
+            }
+          }
+        },
+        "quality": {
+          "options": [],
+          "subs": {
+            "contract": {
+              "options": [
+                "--config"
+              ]
+            },
+            "manifest": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "classify": {
+              "options": [
+                "--config",
+                "--json",
+                "--model",
+                "--text"
+              ]
+            },
+            "route": {
+              "options": [
+                "--accept",
+                "--config",
+                "--escalate",
+                "--json",
+                "--text"
+              ]
+            },
+            "review": {
+              "options": [
+                "--config",
+                "--json",
+                "--path",
+                "--per-item"
+              ]
+            },
+            "select": {
+              "options": [
+                "--archive",
+                "--config",
+                "--json",
+                "--min-confidence",
+                "--out"
+              ]
+            },
+            "train": {
+              "options": [
+                "--config",
+                "--dataset",
+                "--epochs",
+                "--json",
+                "--modes"
+              ]
+            },
+            "serve": {
+              "options": [
+                "--config",
+                "--max-requests"
+              ]
+            }
+          }
+        },
+        "guard": {
+          "options": [],
+          "subs": {
+            "check": {
+              "options": [
+                "--citations",
+                "--config",
+                "--json",
+                "--source",
+                "--stage",
+                "--text"
+              ]
+            }
+          }
+        },
+        "trace": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json",
+                "--limit",
+                "--path"
+              ]
+            },
+            "show": {
+              "options": [
+                "--config",
+                "--path"
+              ]
+            },
+            "doctor": {
+              "options": [
+                "--config",
+                "--json",
+                "--path"
+              ]
+            }
+          }
+        },
+        "eval": {
+          "options": [],
+          "subs": {
+            "run": {
+              "options": [
+                "--baseline",
+                "--config",
+                "--dataset",
+                "--json",
+                "--min-accuracy",
+                "--min-agreement",
+                "--out"
+              ]
+            },
+            "compare": {
+              "options": [
+                "--baseline",
+                "--candidate",
+                "--json",
+                "--max-drop"
+              ]
+            },
+            "report": {
+              "options": [
+                "--path"
+              ]
+            }
+          }
+        },
+        "serve": {
+          "options": [
+            "--config",
+            "--host",
+            "--port",
+            "--token"
+          ]
+        },
+        "plugin": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--config",
+                "--json"
+              ]
+            },
+            "show": {
+              "options": [
+                "--config"
+              ]
+            },
+            "load": {
+              "options": [
+                "--config",
+                "--trust"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ai-dacao": {
+      "entry": "main.py",
+      "options": [],
+      "subs": {
+        "trace": {
+          "options": [
+            "--detail",
+            "--limit",
+            "--path"
+          ]
+        },
+        "status": {
+          "options": []
+        },
+        "check": {
+          "options": [
+            "--level"
+          ]
+        },
+        "generate": {
+          "options": [
+            "--seed"
+          ]
+        },
+        "pipeline": {
+          "options": [
+            "--list-stages",
+            "--resume",
+            "--seed",
+            "--stage"
+          ]
+        },
+        "audit": {
+          "options": [],
+          "subs": {
+            "list": {
+              "options": [
+                "--limit"
+              ]
+            },
+            "accept": {
+              "options": [
+                "--id"
+              ]
+            },
+            "negative": {
+              "options": [
+                "--id"
+              ]
+            }
+          }
+        },
+        "feedback": {
+          "options": [
+            "--limit",
+            "--role"
+          ]
+        },
+        "eval": {
+          "options": []
+        },
+        "ledger": {
+          "options": []
+        },
+        "route": {
+          "options": [
+            "--text"
+          ]
+        },
+        "bench": {
+          "options": [
+            "--data",
+            "--pretrain"
+          ]
+        }
+      }
+    }
+  }
+}
