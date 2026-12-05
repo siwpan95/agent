@@ -432,6 +432,15 @@
             "--query"
           ]
         },
+        "tool": {
+          "options": [
+            "--approval",
+            "--args",
+            "--config",
+            "--dry-run",
+            "--json"
+          ]
+        },
         "ai": {
           "options": [
             "--json",

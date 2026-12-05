@@ -57,6 +57,14 @@ def _build_parser() -> argparse.ArgumentParser:
     kb.add_argument("--query", default="")
     kb.add_argument("--budget", type=int, default=4000)
     kb.add_argument("--json", action="store_true")
+    tool = sub.add_parser("tool", help="工具执行通道：list/call/approve（转发 peasy，agent 侧守 gate）")
+    tool.add_argument("action", choices=["list", "call", "approve"])
+    tool.add_argument("name", nargs="?", help="工具名（peasy 工具表内）")
+    tool.add_argument("--args", default="{}", help="参数 JSON")
+    tool.add_argument("--approval", default="", help="审批令牌（policy=ask/deny 的工具需要）")
+    tool.add_argument("--config", default="", help="peasy 配置（tools.enabled=true 才可用）")
+    tool.add_argument("--dry-run", action="store_true", help="只走策略不执行")
+    tool.add_argument("--json", action="store_true")
     ai = sub.add_parser("ai", help="接 AI：调 peasy-ai 的 OpenAI 兼容端点（一次对话，零副作用）")
     ai.add_argument("prompt", nargs="?", help="用户消息（不给则读 stdin）")
     ai.add_argument("--url", default=os.environ.get("AGENT_AI_URL", "http://127.0.0.1:8765"),
@@ -188,6 +196,10 @@ def main(argv: list[str] | None = None) -> int:
     if not args.cmd:
         from .home import main as home_main
         return home_main(REPOS)
+
+    if args.cmd == "tool":
+        from .tool_bridge import run as tool_run
+        return tool_run(args)
 
     if args.cmd == "ai":
         from .ai_bridge import run as ai_run

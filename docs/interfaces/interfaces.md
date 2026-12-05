@@ -36,7 +36,7 @@
 
 ## agent
 
-入口：`-m agent --help`；子命令 19 个
+入口：`-m agent --help`；子命令 20 个
 
 | 子命令 | 选项 | 子子命令 |
 |---|---|---|
@@ -57,6 +57,7 @@
 | `rollout` | --config --json --new-divergence --ref-unavailable --rule --void-rate | - |
 | `status` | --json | - |
 | `task` | --decision --fail --id --json --lease --ok --plan --reason --result --root --step | - |
+| `tool` | --approval --args --config --dry-run --json | - |
 | `verify` | - | - |
 | `wiring` | --json | - |
 
