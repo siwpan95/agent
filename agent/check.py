@@ -24,7 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-MANAGED = ("agent", "allin", "allin-governance", "govrule")
+MANAGED = ("agent", "allin", "allin-governance", "govrule", "allin-PKM")
 
 
 #: 本仓自身声明的版本（`manifest.yml` 的 `version:`）与打包版本必须硬相等。

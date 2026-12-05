@@ -47,3 +47,17 @@ tokens:
     domain: release
     source: "allin-governance@e00d32651ae3e4664a18158dcc00bb52ca5400bd:VERSION"
     status: active
+  - id: "allin-PKM:MANIFEST.json#a5ab8c8e4579"
+    digest: "sha256:a5ab8c8e45792d4b8473b0998858f7da4cd8b50bd46a3e5faeb023ff2d8b9010"
+    size: 1382
+    kind: datum
+    domain: asset
+    source: "allin-PKM@9bd2e1a545b13886e25dd4936094721ecb392ab5:MANIFEST.json"
+    status: active
+  - id: "allin-PKM:DATASHEET.md#907e0b86394b"
+    digest: "sha256:907e0b86394b697678d952db8cb26a333041357fef1ec220f01739d51653ea48"
+    size: 3062
+    kind: fact
+    domain: asset
+    source: "allin-PKM@9bd2e1a545b13886e25dd4936094721ecb392ab5:DATASHEET.md"
+    status: active
