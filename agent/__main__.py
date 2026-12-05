@@ -61,6 +61,7 @@ def _build_parser() -> argparse.ArgumentParser:
     tool.add_argument("action", choices=["list", "call", "approve"])
     tool.add_argument("name", nargs="?", help="工具名（peasy 工具表内）")
     tool.add_argument("--args", default="{}", help="参数 JSON")
+    tool.add_argument("--plan", default="", help="proposal JSON 路径（双通道补丁 2：批准绑定计划内容）")
     tool.add_argument("--approval", default="", help="审批令牌（policy=ask/deny 的工具需要）")
     tool.add_argument("--config", default="", help="peasy 配置（tools.enabled=true 才可用）")
     tool.add_argument("--dry-run", action="store_true", help="只走策略不执行")

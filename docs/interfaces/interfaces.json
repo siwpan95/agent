@@ -438,7 +438,8 @@
             "--args",
             "--config",
             "--dry-run",
-            "--json"
+            "--json",
+            "--plan"
           ]
         },
         "ai": {

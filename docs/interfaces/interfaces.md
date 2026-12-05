@@ -57,7 +57,7 @@
 | `rollout` | --config --json --new-divergence --ref-unavailable --rule --void-rate | - |
 | `status` | --json | - |
 | `task` | --decision --fail --id --json --lease --ok --plan --reason --result --root --step | - |
-| `tool` | --approval --args --config --dry-run --json | - |
+| `tool` | --approval --args --config --dry-run --json --plan | - |
 | `verify` | - | - |
 | `wiring` | --json | - |
 

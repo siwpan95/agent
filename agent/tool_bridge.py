@@ -136,6 +136,17 @@ def run(args) -> int:
                       f"{action:<8}{t.get('description', '')}")
             return 0
         if args.action == "call":
+            plan = getattr(args, "plan", "") or ""
+            if plan:
+                from . import plan_approval
+                proposal, raw = plan_approval.load_plan(plan)
+                sha = plan_approval.plan_digest(raw)
+                plan_approval.verify_plan_binding(args.approval, sha)
+                code, data = call_tool(proposal["action"],
+                                       json.dumps(proposal.get("args") or {}, ensure_ascii=False),
+                                       args.approval, args.config, args.dry_run)
+                print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else data)
+                return code
             if not args.name:
                 print("[agent tool] 需要工具名", file=sys.stderr)
                 return 2
@@ -144,6 +155,21 @@ def run(args) -> int:
             print(json.dumps(data, ensure_ascii=False, indent=2) if args.json else data)
             return code
         if args.action == "approve":
+            plan = getattr(args, "plan", "") or ""
+            if plan:
+                from . import plan_approval
+                proposal, raw = plan_approval.load_plan(plan)
+                sha = plan_approval.plan_digest(raw)
+                code, data = approve_tool(proposal["action"],
+                                          json.dumps(proposal.get("args") or {}, ensure_ascii=False),
+                                          args.config)
+                if code == 0 and isinstance(data, str):
+                    plan_approval.record_approval(sha, proposal["action"], data, plan)
+                    payload = {"plan_digest": sha, "tool": proposal["action"], "token": data}
+                    print(json.dumps(payload, ensure_ascii=False, indent=2) if args.json else data)
+                    return 0
+                print(data, file=sys.stderr)
+                return code
             if not args.name:
                 print("[agent tool] 需要工具名", file=sys.stderr)
                 return 2
@@ -153,5 +179,10 @@ def run(args) -> int:
         print(f"[agent tool] 未知 action：{args.action}", file=sys.stderr)
         return 2
     except ToolBridgeError as exc:
+        print(f"[agent tool] {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        # plan 绑定/校验类错误（计划已变、无审批记录、proposal 不合法）——
+        # 属于"拒绝执行"，exit 2 而不是裸 traceback。
         print(f"[agent tool] {exc}", file=sys.stderr)
         return 2
