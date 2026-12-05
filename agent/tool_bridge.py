@@ -141,7 +141,16 @@ def run(args) -> int:
                 from . import plan_approval
                 proposal, raw = plan_approval.load_plan(plan)
                 sha = plan_approval.plan_digest(raw)
-                plan_approval.verify_plan_binding(args.approval, sha)
+                risk = str(proposal.get("risk", "")).lower()
+                tier = plan_approval.risk_tier(risk)
+                # 补丁 3：风险分级决定闸门深度
+                if plan_approval.needs_plan_approval(risk):
+                    plan_approval.verify_plan_binding(args.approval, sha)
+                    if plan_approval.needs_human_confirm(risk) and not getattr(args, "confirm", False):
+                        raise ValueError(
+                            f"风险 {risk!r}（{tier}）需要 --confirm 二次确认后再执行")
+                elif tier == "log":
+                    print(f"[agent tool] 风险 {risk!r}（{tier}）：执行并记录", file=sys.stderr)
                 code, data = call_tool(proposal["action"],
                                        json.dumps(proposal.get("args") or {}, ensure_ascii=False),
                                        args.approval, args.config, args.dry_run)

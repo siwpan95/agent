@@ -437,6 +437,7 @@
             "--approval",
             "--args",
             "--config",
+            "--confirm",
             "--dry-run",
             "--json",
             "--plan"

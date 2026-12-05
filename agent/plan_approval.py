@@ -26,6 +26,35 @@ from pathlib import Path
 LEDGER_ENV = "AGENT_PLAN_LEDGER"
 DEFAULT_LEDGER = Path(".agent") / "plan-approvals.jsonl"
 
+#: 动作风险分级表（双通道补丁 3，2026-12-06）。
+#: 分级名与 peasy 的风险名对齐（read/net/exec/pay），语义映射到四档：
+#:   auto     只读：免审批（可执行）
+#:   log      可逆：执行并记录（免计划审批，台账仍记）
+#:   approve  不可逆：必须计划审批（plan_digest 绑定）
+#:   approve+ 敏感：计划审批 + 命令行显式 --confirm 二次确认
+RISK_TIERS: dict[str, str] = {
+    "read": "auto",           # 只读（时间/数学/读文件）
+    "net": "log",             # 外部读（HTTP GET）——可逆但出网
+    "exec": "approve",        # 执行/写（不可逆）
+    "pay": "approve+",        # 支付/敏感（需二次确认）
+}
+_UNKNOWN_RISK = "approve"     # fail closed：未知风险名按最严处理（仍需计划审批）
+
+
+def risk_tier(risk: str) -> str:
+    """风险名 -> 分级档（未知按 approve，fail closed）。"""
+    return RISK_TIERS.get(str(risk).strip().lower(), _UNKNOWN_RISK)
+
+
+def needs_plan_approval(risk: str) -> bool:
+    """该风险档是否必须计划审批（approve / approve+）。"""
+    return risk_tier(risk) in ("approve", "approve+")
+
+
+def needs_human_confirm(risk: str) -> bool:
+    """该风险档是否需要命令行二次确认（approve+）。"""
+    return risk_tier(risk) == "approve+"
+
 
 def plan_digest(proposal_bytes: bytes) -> str:
     """计划内容摘要（tnt 口径：sha256: 前缀 + 全 64 hex）。"""
@@ -41,9 +70,13 @@ def load_plan(path: str | Path) -> tuple[dict, bytes]:
         data = json.loads(raw)
     except json.JSONDecodeError as exc:
         raise ValueError(f"proposal 不是合法 JSON：{exc}") from None
-    for key in ("action", "args"):
+    for key in ("action", "args", "risk"):
         if key not in data:
-            raise ValueError(f"proposal 缺字段 {key!r}（需要 action/args，建议含 target/risk/evidence/stop）")
+            raise ValueError(
+                f"proposal 缺字段 {key!r}（需要 action/args/risk；risk 取值 {sorted(RISK_TIERS)}）")
+    if str(data["risk"]).strip().lower() not in RISK_TIERS:
+        raise ValueError(
+            f"proposal.risk={data['risk']!r} 不在分级表内（{sorted(RISK_TIERS)}）")
     return data, raw
 
 
