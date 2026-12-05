@@ -1,0 +1,49 @@
+# agent 的 tnt registry（SPEC-003 §3）—— 四仓对外 token 的引用清单
+#
+# 「取消特权」的落地物：agent 是 registry 宿主，同时是**被治理方**——
+# govrule 规则 agent.registry-boundary 审本文件结构；执行面（每条 digest 在源仓
+# 可重算）由 `govrule token verify --repos-root <四仓锚点根>` 复算。
+#
+# 维护纪律（append-only，只增不改）：
+#   * 作废用 status: superseded + superseded_by，不删条目；
+#   * digest 从字节算（govrule token compute），禁止手填；
+#   * 内容本体永远在源仓 git，本清单只存引用 —— 副本只是缓存。
+
+schema: tnt/registry/v0
+registered: "2026-12-05T16:06:00+08:00"
+tokens:
+  - id: "govrule:rules/agent-entrypoint.rule#32d88da8ec24"
+    digest: "sha256:32d88da8ec24f3e82eec5b3d307baae5d3d92654ae7dc0a315f1a2decaa4858e"
+    size: 597
+    kind: rule
+    domain: repo
+    source: "govrule@1cf9110171d02991666fbcf615eec10394816faa:rules/agent-entrypoint.rule"
+    status: active
+  - id: "govrule:agent.contract.yml#132ac20e458f"
+    digest: "sha256:132ac20e458f57b194a2a8d05115669cdda6bb5cc8926fa101db8ca8ac50aed3"
+    size: 458
+    kind: contract
+    domain: control
+    source: "govrule@1cf9110171d02991666fbcf615eec10394816faa:agent.contract.yml"
+    status: active
+  - id: "agent:capabilities.yml#343c1375b9fc"
+    digest: "sha256:343c1375b9fc43faec509c886d4e843618c938da37dc401a0ed9d4ae76b6f217"
+    size: 13300
+    kind: capability
+    domain: control
+    source: "agent@025c3a33b5cda117afa6102165fd1929103b454a:capabilities.yml"
+    status: active
+  - id: "allin:docs/事实源/registry分类词表.md#791daf45bc26"
+    digest: "sha256:791daf45bc262db63434610d131c176f22f6033b001285eca16fb3cd266a9587"
+    size: 9330
+    kind: fact
+    domain: repo
+    source: "allin@2ddb8f46e7a276ea10af64b119bd60f2472f251a:docs/事实源/registry分类词表.md"
+    status: active
+  - id: "allin-governance:VERSION#93b59a408eb7"
+    digest: "sha256:93b59a408eb7a3e40c7823ab44ac46be971216b33c781ce640d29cbb08a08d4f"
+    size: 6
+    kind: fact
+    domain: release
+    source: "allin-governance@e00d32651ae3e4664a18158dcc00bb52ca5400bd:VERSION"
+    status: active
