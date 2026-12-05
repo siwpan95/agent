@@ -67,4 +67,460 @@ tokens:
     kind: kb-record
     domain: asset
     source: "allin-PKM@32722b3cc9e7ae0448340adbff5df4e5aaed1f45:catalog/repos.md"
+    status: superseded
+    superseded_by: "allin-PKM:catalog/repos.md#90534cc9cbb3"
+  - id: "3dworld-demos:pkm.entry.yml#fc95fc2145f8"
+    digest: "sha256:fc95fc2145f85f82d75a13a9a5323ac24c333596e90b57432f7c1d4f9086e667"
+    size: 393
+    kind: contract
+    domain: control
+    source: "3dworld-demos@0278d551c49efbda4edbf5f8e85d9c3da3fe1f4b:pkm.entry.yml"
+    status: active
+  - id: "3dworld-globe:pkm.entry.yml#4021bb5620c9"
+    digest: "sha256:4021bb5620c92e00a30186af489db387e6cc8003c130cc0cbb134f0ba9ef26c4"
+    size: 393
+    kind: contract
+    domain: control
+    source: "3dworld-globe@2a80f07ae3cce4c492a09e0107f9b9b73c9cdbe1:pkm.entry.yml"
+    status: active
+  - id: "3dworld:pkm.entry.yml#5551a94db76d"
+    digest: "sha256:5551a94db76de801e391884761d7002968c5a5637a5a5a39b6f44b02101eee66"
+    size: 361
+    kind: contract
+    domain: control
+    source: "3dworld@e22b0de35cfbacc3d7fdfe48287aab661fad0d65:pkm.entry.yml"
+    status: active
+  - id: "agent:pkm.entry.yml#ed43e52caed8"
+    digest: "sha256:ed43e52caed84029fc5b044fc92ca4815a9e66f6a690ebc0b622c2887a863c81"
+    size: 872
+    kind: contract
+    domain: control
+    source: "agent@be0438233c645f066054bf0380c27f982ec8e247:pkm.entry.yml"
+    status: active
+  - id: "ai-dacao:pkm.entry.yml#3a1a0b492665"
+    digest: "sha256:3a1a0b4926657fcd2d65b454d03a96894ee51d88b574bfff5556df94436cb0c0"
+    size: 587
+    kind: contract
+    domain: control
+    source: "ai-dacao@0c1bf1db6a74534078752baa6fa129f0afd1be29:pkm.entry.yml"
+    status: active
+  - id: "allin-PKM:pkm.entry.yml#b0e98c4947b7"
+    digest: "sha256:b0e98c4947b7104848ead80766bf19b00f2307f4866b07acb53e1284bf57aa59"
+    size: 1097
+    kind: contract
+    domain: control
+    source: "allin-PKM@7239631bfde0f79e5244e3e5fe43e2459fcfc71d:pkm.entry.yml"
+    status: active
+  - id: "allin-governance:pkm.entry.yml#c7a14694529f"
+    digest: "sha256:c7a14694529fd2f44f2cb4216fad1d5cb3918387b7034a40c9becee2996ba0f8"
+    size: 553
+    kind: contract
+    domain: control
+    source: "allin-governance@cc044b12da5c510852fde6444eeb67927563c1df:pkm.entry.yml"
+    status: active
+  - id: "allin:pkm.entry.yml#9282d0b470ef"
+    digest: "sha256:9282d0b470ef1ee6224927983ebd25f0d23037c4a5866d19cb6e84d17e10181e"
+    size: 789
+    kind: contract
+    domain: control
+    source: "allin@9c4da93117109b13a88871b8c45eb7bd72056489:pkm.entry.yml"
+    status: active
+  - id: "an-engine:pkm.entry.yml#442af7fdde89"
+    digest: "sha256:442af7fdde898169e2e1ef3dd0e24c98da7372a4a4d4c776b3516e98ed4e134f"
+    size: 342
+    kind: contract
+    domain: control
+    source: "an-engine@2600953ae5354f64dd845366e99656246d928f61:pkm.entry.yml"
+    status: active
+  - id: "anatomy3d:pkm.entry.yml#e5efb570943b"
+    digest: "sha256:e5efb570943bd4394cbfbe7021b0c20be4a2d1f9167ef35a9f4312d1eb6f1238"
+    size: 337
+    kind: contract
+    domain: control
+    source: "anatomy3d@4f7aa035847f8d207b23e3ccad0414401aa42226:pkm.entry.yml"
+    status: active
+  - id: "art_video_gen:pkm.entry.yml#f739d3449ae9"
+    digest: "sha256:f739d3449ae9545fbd9bb8ddfd6c3752f31a78a7c16187ccc6ba963e877b5fd3"
+    size: 372
+    kind: contract
+    domain: control
+    source: "art_video_gen@98aafc6759aaa7b46a62fecc8da418846a3ebba5:pkm.entry.yml"
+    status: active
+  - id: "audio-pipeline:pkm.entry.yml#33ca192aa2d6"
+    digest: "sha256:33ca192aa2d69f500e226e0a47ff356ab33bba0851e9899ac06b1c29002c0431"
+    size: 446
+    kind: contract
+    domain: control
+    source: "audio-pipeline@8ecdde9afb7b53bbcaedf433cde0ff196d509516:pkm.entry.yml"
+    status: active
+  - id: "audio-separator:pkm.entry.yml#ab7c6be43f94"
+    digest: "sha256:ab7c6be43f94b0f8ad4696b57fa2c8e745f84a287f349aa7ba7eede4553ef225"
+    size: 405
+    kind: contract
+    domain: control
+    source: "audio-separator@da717b429339d02bd501977fca282a2fe886766b:pkm.entry.yml"
+    status: active
+  - id: "backroom:pkm.entry.yml#cfc819d23ec0"
+    digest: "sha256:cfc819d23ec0914b1ea96d35a8372b68ca0b2ce37ebb5ea4a36ed73052559e68"
+    size: 361
+    kind: contract
+    domain: control
+    source: "backroom@883bde31c68410595e9d728e93ea1f1ffcfc53af:pkm.entry.yml"
+    status: active
+  - id: "bilibili-helper-py:pkm.entry.yml#095363559057"
+    digest: "sha256:095363559057551f5c1fbbce0b3aaafdeb29a146b99c09a063e2a04aa184dfec"
+    size: 416
+    kind: contract
+    domain: control
+    source: "bilibili-helper-py@cdc2e3247317e24e3b45f8d2e820f892f8742c8a:pkm.entry.yml"
+    status: active
+  - id: "bloodmusic:pkm.entry.yml#a8481ed1bad3"
+    digest: "sha256:a8481ed1bad39045a8b40e925cc0503d7ba5db493388288fd3bb4d707cd84f01"
+    size: 344
+    kind: contract
+    domain: control
+    source: "bloodmusic@af2f6760ee69780cffddc3a52f41d14c34e92079:pkm.entry.yml"
+    status: active
+  - id: "board-replay:pkm.entry.yml#cdc9d10d1911"
+    digest: "sha256:cdc9d10d191174c2fedc3cb9c71d27eba6e67f30dbc535c8b4d338e491432e4d"
+    size: 390
+    kind: contract
+    domain: control
+    source: "board-replay@e9bef5808d45adfe970d31c23a1043eef344ffb0:pkm.entry.yml"
+    status: active
+  - id: "cordis-browser:pkm.entry.yml#810b0a8e4ced"
+    digest: "sha256:810b0a8e4cedc005f4e1f187d637d46220610410b8193d48d38fb2aa99c202ce"
+    size: 724
+    kind: contract
+    domain: control
+    source: "cordis-browser@cb16e02399c94382f9d7634108035f95b02dc84e:pkm.entry.yml"
+    status: active
+  - id: "cordis-py:pkm.entry.yml#40b59f4f61fb"
+    digest: "sha256:40b59f4f61fb502463361a7a4cb656d4331d5e20a32d47cc95b4a23b76c594bd"
+    size: 327
+    kind: contract
+    domain: control
+    source: "cordis-py@030d8e06cf3b924a4bd7fadf953405a93e9f360b:pkm.entry.yml"
+    status: active
+  - id: "cordis-snake:pkm.entry.yml#fad073107477"
+    digest: "sha256:fad073107477715e2084062d4cd798799e7e33f07f216e605001813bac9a358e"
+    size: 368
+    kind: contract
+    domain: control
+    source: "cordis-snake@449a4bc0c97d759144b588801e0b0d83c7c07b4b:pkm.entry.yml"
+    status: active
+  - id: "cordis-table-app:pkm.entry.yml#4ac5842e357e"
+    digest: "sha256:4ac5842e357ef79c66e0ee50d0009b735e5665bf5f06fb15714b4066a20a43ef"
+    size: 345
+    kind: contract
+    domain: control
+    source: "cordis-table-app@876a99e9606fdf93d29157da6326be554073ba43:pkm.entry.yml"
+    status: active
+  - id: "cordis-text-game:pkm.entry.yml#639ee0a67f19"
+    digest: "sha256:639ee0a67f19542572af48b94f104694a22969520e7f723bc853e85c0f948643"
+    size: 361
+    kind: contract
+    domain: control
+    source: "cordis-text-game@6c729e277b08321b658774e2dc3c7ccaf4799204:pkm.entry.yml"
+    status: active
+  - id: "csmusic:pkm.entry.yml#66f107e224e8"
+    digest: "sha256:66f107e224e8274d89e25443110c79a7ee34b2dcbb4e59a90970dc30b2c00a8e"
+    size: 362
+    kind: contract
+    domain: control
+    source: "csmusic@aa8084664052cdc8aa67b524c8ba9dac5f7e47ff:pkm.entry.yml"
+    status: active
+  - id: "d20-table-link:pkm.entry.yml#08479cf90018"
+    digest: "sha256:08479cf90018007e55d0ea0f492d61abd531a473252e6227a0ad939d1ec411be"
+    size: 353
+    kind: contract
+    domain: control
+    source: "d20-table-link@8f5018f4f0b92b1f52f14e5d943824749eb1ca15:pkm.entry.yml"
+    status: active
+  - id: "dev-toolkit:pkm.entry.yml#bc025e25e4f7"
+    digest: "sha256:bc025e25e4f7e7138d021162ff3f819783268863e079da6755ecd814a49be67b"
+    size: 351
+    kind: contract
+    domain: control
+    source: "dev-toolkit@18accad00d3cc780ae3a8ddccd9e12c6b969905c:pkm.entry.yml"
+    status: active
+  - id: "dict-scene-engine:pkm.entry.yml#22d183fe0393"
+    digest: "sha256:22d183fe0393f164402b862e3fd1cb29d5a15a1d8396d0a50a489ea6d9a49612"
+    size: 434
+    kind: contract
+    domain: control
+    source: "dict-scene-engine@acaeeebdbcc173f0246ff6f38c576ccf9c963e3e:pkm.entry.yml"
+    status: active
+  - id: "docx-converter:pkm.entry.yml#631d5c3e6beb"
+    digest: "sha256:631d5c3e6bebcb8fd83c9f253953d32750e007b5ae07e5011b641c52e7780b06"
+    size: 374
+    kind: contract
+    domain: control
+    source: "docx-converter@d332012bde49223ae8603babecd7d1eb02a5b653:pkm.entry.yml"
+    status: active
+  - id: "dsh-release-archiver:pkm.entry.yml#822d5ef20d62"
+    digest: "sha256:822d5ef20d62d5e3b6b1f195d55898e1cca733cc9fde936a6e3f23ee0f20e93d"
+    size: 437
+    kind: contract
+    domain: control
+    source: "dsh-release-archiver@29a8d984e09bbca7c717afdd7cb85303111289dc:pkm.entry.yml"
+    status: active
+  - id: "dungeon:pkm.entry.yml#34ceb64bd767"
+    digest: "sha256:34ceb64bd76769bc8e44123730c158e864ce491bcf809c2a4fb945bf23a8cef1"
+    size: 315
+    kind: contract
+    domain: control
+    source: "dungeon@7bd35e804aec7f783c4620500fc28f8c070a67f2:pkm.entry.yml"
+    status: active
+  - id: "dwarf-scrolls:pkm.entry.yml#002846c14046"
+    digest: "sha256:002846c14046a4c40c21be98003fadb30e3a68c03a7911145175ece3c8def1bd"
+    size: 392
+    kind: contract
+    domain: control
+    source: "dwarf-scrolls@0588ff0a2b4f9aabd837b68a04deb0a09d0cce57:pkm.entry.yml"
+    status: active
+  - id: "four-repo-env:pkm.entry.yml#32798f03f4a2"
+    digest: "sha256:32798f03f4a283cb8f77367589e53c047826fc32c1d98b11f18b72b5acc6ab1c"
+    size: 378
+    kind: contract
+    domain: control
+    source: "four-repo-env@3fd0795708aba712a985106850721b1619d17025:pkm.entry.yml"
+    status: active
+  - id: "game-prototypes:pkm.entry.yml#43c2793dc570"
+    digest: "sha256:43c2793dc570f85233033b21332f81a87329f7fd79accfefa2b3bf7578be6958"
+    size: 349
+    kind: contract
+    domain: control
+    source: "game-prototypes@700f8faba503280f4124823c4d4dc4370b1b89a3:pkm.entry.yml"
+    status: active
+  - id: "govrule:pkm.entry.yml#826c0ee0af6e"
+    digest: "sha256:826c0ee0af6ed5ae8145da36c6d54ffe22f5390b0a7452cd80959ce89a279e20"
+    size: 641
+    kind: contract
+    domain: control
+    source: "govrule@1c87be74197b40831dfbe4b2ab0f512f85563353:pkm.entry.yml"
+    status: active
+  - id: "guji_puller:pkm.entry.yml#6ba0d1f2625d"
+    digest: "sha256:6ba0d1f2625d4f4f393498e80989f6c2de0366c5341edfdb0fb26ac0ae35b52a"
+    size: 354
+    kind: contract
+    domain: control
+    source: "guji_puller@511be239e5d0d22a3fb45629de08b2e628ff22ff:pkm.entry.yml"
+    status: active
+  - id: "lab:pkm.entry.yml#f306d792e9db"
+    digest: "sha256:f306d792e9dbdd070a9a3943c10a519fde3f8782160a55c84e5cb0f27117edf8"
+    size: 379
+    kind: contract
+    domain: control
+    source: "lab@9fdd73b549d41d6b4fe69ea593a21d86c937d0ac:pkm.entry.yml"
+    status: active
+  - id: "magic-tower:pkm.entry.yml#d7b6ea9c8fac"
+    digest: "sha256:d7b6ea9c8fac1cdbc339f78954e10ba9e0da30f2e67b12c4f0fd007db316c572"
+    size: 377
+    kind: contract
+    domain: control
+    source: "magic-tower@d18ad30dd4efd6b5d6607c39f16e45ddd24d7748:pkm.entry.yml"
+    status: active
+  - id: "markdown:pkm.entry.yml#f193d1f917bc"
+    digest: "sha256:f193d1f917bce3797a60d9d13691c9a9ce9b387041b879da62be5aff218878b6"
+    size: 362
+    kind: contract
+    domain: control
+    source: "markdown@1fd1f02af5ab6722b9b2a67414bff9a8ee8ff6d7:pkm.entry.yml"
+    status: active
+  - id: "media-prototypes:pkm.entry.yml#841fa49f324f"
+    digest: "sha256:841fa49f324f434738440b35eceed64475e37d44ce106fa2763b07cced1e5f85"
+    size: 355
+    kind: contract
+    domain: control
+    source: "media-prototypes@ee14af0d7a2242085d39155286ae0a2678765b03:pkm.entry.yml"
+    status: active
+  - id: "mirsolo:pkm.entry.yml#b109ccf693c1"
+    digest: "sha256:b109ccf693c178559887906bd364ab283587d464f8ca6ff8da7bcc6a359d0845"
+    size: 390
+    kind: contract
+    domain: control
+    source: "mirsolo@25991a96b2065450ac929024533b16476e853851:pkm.entry.yml"
+    status: active
+  - id: "moba_battle_platform:pkm.entry.yml#2707fc895678"
+    digest: "sha256:2707fc895678166f0573acc7ce4a27da8423700fc35d4a1cfa4dd2fb3d94535d"
+    size: 322
+    kind: contract
+    domain: control
+    source: "moba_battle_platform@225f1b1674673ca56cd6c6969726e50e538b5d27:pkm.entry.yml"
+    status: active
+  - id: "music-prototypes:pkm.entry.yml#46cfa66842de"
+    digest: "sha256:46cfa66842de98140cca9edd577eac077d27e6ab0ee5a4d263049de7650ca460"
+    size: 361
+    kind: contract
+    domain: control
+    source: "music-prototypes@1cc1ff2920b54a9f00431652a6928fbda4b06900:pkm.entry.yml"
+    status: active
+  - id: "musickit:pkm.entry.yml#b60587e5c628"
+    digest: "sha256:b60587e5c628118c9115e89fc767c8b990984cd64b06dcc1f4c892717653a245"
+    size: 288
+    kind: contract
+    domain: control
+    source: "musickit@7a99637e52a431b91c2f7796d7a26b3182f7a06a:pkm.entry.yml"
+    status: active
+  - id: "niulai:pkm.entry.yml#7a398e2304c6"
+    digest: "sha256:7a398e2304c67cb698c905aa08a6125db74e7fc4491036c3ead1a86f4b1d391c"
+    size: 395
+    kind: contract
+    domain: control
+    source: "niulai@057aabf3f5a351f6127ecff402458ca828bf6865:pkm.entry.yml"
+    status: active
+  - id: "novel-reader:pkm.entry.yml#738571a5bf8a"
+    digest: "sha256:738571a5bf8a8979e235e740dae7e1bba0727327734af53019a0b664b199c306"
+    size: 345
+    kind: contract
+    domain: control
+    source: "novel-reader@5e5701b160a5646b5f0b0049439dc7b4e9b0528f:pkm.entry.yml"
+    status: active
+  - id: "particlefx:pkm.entry.yml#00c0a7d5b6fb"
+    digest: "sha256:00c0a7d5b6fb7e29d465385d05ac4d43e5e7e0589fda113a3ccec71a267d0fe7"
+    size: 344
+    kind: contract
+    domain: control
+    source: "particlefx@296d16134f1f7c0421517d90188648a586538d48:pkm.entry.yml"
+    status: active
+  - id: "peasy-ai:pkm.entry.yml#b50f82b59cdd"
+    digest: "sha256:b50f82b59cdd9cc21f904654ea31348ea754eb750a61a0d786f60d29fb417bb3"
+    size: 378
+    kind: contract
+    domain: control
+    source: "peasy-ai@157af61cbaee28ab0f134c634e481df9df9ddade:pkm.entry.yml"
+    status: active
+  - id: "piano:pkm.entry.yml#01ec7d196bde"
+    digest: "sha256:01ec7d196bde2e24e6d71a65684af8f5ec3287815a8d5d8926086726b2e16d66"
+    size: 380
+    kind: contract
+    domain: control
+    source: "piano@fda94330d1c6b077b7c51ff2ad87fbc39fef05d0:pkm.entry.yml"
+    status: active
+  - id: "players-unified:pkm.entry.yml#885d48d940f0"
+    digest: "sha256:885d48d940f01e3062a08e0c853a79708d098d369a49e3c427498f560c356df6"
+    size: 463
+    kind: contract
+    domain: control
+    source: "players-unified@e4a72a8b8ea8f5dc74045e9cdb204bab168fb9a6:pkm.entry.yml"
+    status: active
+  - id: "pluginplayer:pkm.entry.yml#818ad64699b9"
+    digest: "sha256:818ad64699b9ec480d16da9a6e9aff729f7b2d15b77b6cbb14f5c5d282330299"
+    size: 358
+    kind: contract
+    domain: control
+    source: "pluginplayer@4abb9f5273f9ec0b91b1ed738611e544243439a5:pkm.entry.yml"
+    status: active
+  - id: "private-radio-stations:pkm.entry.yml#a333a1cb47d4"
+    digest: "sha256:a333a1cb47d42b48131dba6aa7e6e36bc24c90e2464c1ecf6fada8d71496d2f2"
+    size: 642
+    kind: contract
+    domain: control
+    source: "private-radio-stations@498f0c450d229e72f0790337c991cd4197229342:pkm.entry.yml"
+    status: active
+  - id: "pywallpaper:pkm.entry.yml#699e31f0f863"
+    digest: "sha256:699e31f0f863b495a88dd2f7981e007e678d2d3f8adf931a1e1c0dd67d5155a1"
+    size: 427
+    kind: contract
+    domain: control
+    source: "pywallpaper@349d27eda8a8499cfcb9953f01fc311957203264:pkm.entry.yml"
+    status: active
+  - id: "radio_special_instruments:pkm.entry.yml#3812358ae713"
+    digest: "sha256:3812358ae713cdc8627e02b9435ad33f93260616cd341272577191f6421c3e02"
+    size: 375
+    kind: contract
+    domain: control
+    source: "radio_special_instruments@b320bbc52f0799d548f17a28dea33539090c9707:pkm.entry.yml"
+    status: active
+  - id: "remix:pkm.entry.yml#d115440e1765"
+    digest: "sha256:d115440e1765daef59766ddb515e0e90fc0e389e78dc635e8d7e615947b2c641"
+    size: 344
+    kind: contract
+    domain: control
+    source: "remix@0cf0610076af0ae953557d28dc9c0742dbe2e916:pkm.entry.yml"
+    status: active
+  - id: "roleplayer:pkm.entry.yml#c3d448892b4d"
+    digest: "sha256:c3d448892b4d5a6ca26d071f12131907884b06023c93b64d3c548d77236c9ee4"
+    size: 344
+    kind: contract
+    domain: control
+    source: "roleplayer@b1be59ea4ee2a8951f7027ae8f03eebbae8fa702:pkm.entry.yml"
+    status: active
+  - id: "running-group-simulator:pkm.entry.yml#bdcb874757fe"
+    digest: "sha256:bdcb874757fe42d8a38c62e77ad24cbe57bd27bfd3234d3d2c210075191f6502"
+    size: 426
+    kind: contract
+    domain: control
+    source: "running-group-simulator@c93cc024a3b145b0cc8965f6b9540f150d5796fd:pkm.entry.yml"
+    status: active
+  - id: "sin-virtue-cordis-host:pkm.entry.yml#0a3c364ec0fc"
+    digest: "sha256:0a3c364ec0fc3404351a432d749de4793ad64b3542a3606949f1a87fff3af5da"
+    size: 376
+    kind: contract
+    domain: control
+    source: "sin-virtue-cordis-host@2ecef476b409e1968dfb5631c97aa8759dff17e7:pkm.entry.yml"
+    status: active
+  - id: "skyrim-lifeline:pkm.entry.yml#e0744193894e"
+    digest: "sha256:e0744193894e8c9e7b010e37e69d67b3e7fe20ee6f167d9204e5b1d35dd6351b"
+    size: 400
+    kind: contract
+    domain: control
+    source: "skyrim-lifeline@837887bc6e627e528f6382ee1837528647cd0892:pkm.entry.yml"
+    status: active
+  - id: "superengine:pkm.entry.yml#7f73a52b6f4e"
+    digest: "sha256:7f73a52b6f4ebd07b757678453a539157d25a5d372e1bf6c7ec57ecd89c85a46"
+    size: 725
+    kind: contract
+    domain: control
+    source: "superengine@cde8d1cbbffdd7f35bdf89ff9c5f9635b6db82d8:pkm.entry.yml"
+    status: active
+  - id: "tavern-rogue:pkm.entry.yml#2d4a8cea9c57"
+    digest: "sha256:2d4a8cea9c576e4a23ed0911e7129f736dc5eb60b7c5c68637feffd473906741"
+    size: 360
+    kind: contract
+    domain: control
+    source: "tavern-rogue@d63d2f1b978bc7191fda9dd6c47a5a07f025643a:pkm.entry.yml"
+    status: active
+  - id: "video-generator:pkm.entry.yml#32e0ac80051b"
+    digest: "sha256:32e0ac80051b4b02b830cec57a1ec5130c159514eb09dec5e4619f6ca2b535e8"
+    size: 361
+    kind: contract
+    domain: control
+    source: "video-generator@e901e48e6bd301445ffbd5d478d78b77989f143a:pkm.entry.yml"
+    status: active
+  - id: "webcopier:pkm.entry.yml#35b2017420c8"
+    digest: "sha256:35b2017420c84aace18881adb15275bfc504e642d20e12053b19c8bb45ecf267"
+    size: 354
+    kind: contract
+    domain: control
+    source: "webcopier@e60dd7e3eee6b3edd69d00cad015d83469c91e97:pkm.entry.yml"
+    status: active
+  - id: "weiqi_lab:pkm.entry.yml#dbebc8a13356"
+    digest: "sha256:dbebc8a13356f6c3ea6d1811fc82df345c00af274748875b78b0eba883260093"
+    size: 410
+    kind: contract
+    domain: control
+    source: "weiqi_lab@7a5c42d93dcc65379b91945cd1e47b1d6fc40626:pkm.entry.yml"
+    status: active
+  - id: "worldbuilder:pkm.entry.yml#bce65d131c13"
+    digest: "sha256:bce65d131c133b994cb61521decb94f36a55d77f473cd4bbda9e8e013f3153b8"
+    size: 376
+    kind: contract
+    domain: control
+    source: "worldbuilder@78bf98ea3228eff5414de5f88cb0d97e55048455:pkm.entry.yml"
+    status: active
+  - id: "worldwright:pkm.entry.yml#3b374d2702cf"
+    digest: "sha256:3b374d2702cfe523bd3d5e575adf6ba22f14da35698d9244682b7176728525f4"
+    size: 299
+    kind: contract
+    domain: control
+    source: "worldwright@cdc5df623572b70af5f544a68200b35bea789bdb:pkm.entry.yml"
+    status: active
+  - id: "allin-PKM:catalog/repos.md#90534cc9cbb3"
+    digest: "sha256:90534cc9cbb3394afc8704ef21f2e6c959d01a6f8eb7e4f8efc77b3eccf1dff5"
+    size: 6002
+    kind: kb-record
+    domain: asset
+    source: "allin-PKM@7239631bfde0f79e5244e3e5fe43e2459fcfc71d:catalog/repos.md"
     status: active
