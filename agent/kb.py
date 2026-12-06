@@ -110,6 +110,31 @@ def search(govrule_repo: Path, index: Path, q: str, budget: int = 4000) -> tuple
     return p.returncode, ((p.stdout or "") + (p.stderr or "")).strip()
 
 
+def federation_refs(repos_root: Path, q: str, limit: int = 6) -> list[dict]:
+    """从 PKM 联邦 token 面找与 q 相关的仓声明（P1-3：检索引用）。
+
+    引用面 = allin-PKM/catalog/federation-tokens.json（各仓 pkm.entry.yml 的摘要面）；
+    找不到文件就返回空——PKM 不在场不是错误，只是没有联邦层可查。
+    """
+    f = repos_root / "allin-PKM" / "catalog" / "federation-tokens.json"
+    if not f.is_file():
+        return []
+    try:
+        payload = json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    tokens = payload.get("tokens") or []
+    ql = (q or "").lower()
+    hits: list[dict] = []
+    for tk in tokens:
+        hay = " ".join(str(tk.get(k, "")) for k in ("repo", "kind", "domain", "id")).lower()
+        if ql and ql in hay:
+            hits.append(tk)
+            if len(hits) >= limit:
+                break
+    return hits
+
+
 #: 比对时剔除的易变字段：`as_of` 是「各仓当时的 HEAD」，不是索引内容。
 _VOLATILE = ("as_of",)
 
@@ -196,4 +221,11 @@ def main(argv: list[str] | None = None) -> int:
         build(govrule, repos_root, facts)
     rc, out = search(govrule, idx, args.query, args.budget)
     print(out)
+    refs = federation_refs(repos_root, args.query)
+    if refs:
+        print("\n== 联邦声明（PKM catalog；本仓引用的知识资产面）==")
+        for r in refs:
+            repo_name = r.get('repo') or str(r.get('id', '')).split(':')[0]
+            print(f"  {repo_name:<16} {r.get('kind', ''):<10} "
+                  f"{r.get('domain', ''):<10} {r.get('id', '')}")
     return rc

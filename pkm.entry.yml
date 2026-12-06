@@ -18,4 +18,14 @@ assets:
     freshness: never            # 契约不是易腐资产，改动走评审
     expires: never
 knowledge:
+  refs:
+    - repo: govrule
+      path: rules
+      why: 判据入口（12 条通用规则）
+    - repo: peasy-ai
+      path: src/easy_ai
+      why: AI 运行时（agent ai 的 OpenAI 兼容端点）
+    - repo: allin-PKM
+      path: catalog/federation.md
+      why: 联邦视图（跨仓声明的入口）
   toolkit: none                 # agent 的 kb 是控制面局部索引，不是 PKM——不再自建

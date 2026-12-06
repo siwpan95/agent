@@ -24,7 +24,7 @@ def _day(date: str, *, sections: int = 3, today_shift: int = 0) -> dict:
         "date": date,
         "sections": [
             {"title": f"{date} · 第 {i} 件事", "point": f"要点 {i}：" + "细节" * 20,
-             "files": [rf"C:\Users\psw\WorkBuddy\2026-11-29-05-38-55\.workbuddy\memory\{date}.md"],
+             "files": [rf"<HOME>\WorkBuddy\2026-11-29-05-38-55\.workbuddy\memory\{date}.md"],
              "late_entry": False, "clock_suspect": False}
             for i in range(1, sections + 1)
         ],
