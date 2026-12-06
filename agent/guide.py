@@ -210,7 +210,7 @@ def _cleanroom_prepare(base: Path) -> tuple[Path, str]:
         d.mkdir(parents=True)
     (repo / "README.md").write_text(
         "# my-repo\n\n一个带着历史包袱的旧仓（cleanroom 演练）。\n", encoding="utf-8")
-    (repo / "legacy.py").write_text('TOKEN = "sk-proj-abc123def456ghi789jkl012"\n', encoding="utf-8")
+    (repo / "legacy.py").write_text('TOKEN = "sk-proj-abc123def456ghi789jkl012"\n', encoding="utf-8")  # gov-credentials: allow（cleanroom 演练夹具）
     (sibling / "README.md").write_text("# another-repo\n", encoding="utf-8")
     for d in (repo, sibling):
         _git_sh(d, ["init"])

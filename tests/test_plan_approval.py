@@ -35,7 +35,7 @@ class TestPlanApproval(unittest.TestCase):
         self.proposal.write_text(json.dumps(PROPOSAL, ensure_ascii=False, indent=2),
                                  encoding="utf-8")
 
-    def _approve(self, token="peasy1.faketoken"):
+    def _approve(self, token="peasy1.faketoken"):  # gov-credentials: allow（测试夹具）
         _, raw = pa.load_plan(self.proposal)
         sha = pa.plan_digest(raw)
         pa.record_approval(sha, PROPOSAL["action"], token, str(self.proposal))
