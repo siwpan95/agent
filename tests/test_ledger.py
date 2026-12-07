@@ -270,22 +270,34 @@ def test_flow_reports_env_error_when_script_missing(tmp_path: Path):
 
 
 def _fake_git(monkeypatch, *, changed_files: str,
-              counts: dict[str, str] | None = None) -> list[tuple[str, ...]]:
-    """给 weekly_push 一个可判的 git 世界；不碰真远端。"""
+              counts: dict[str, str] | None = None,
+              push_fail: tuple[str, ...] = ()) -> list[tuple[str, ...]]:
+    """给 weekly_push 一个可判的 git 世界；不碰真远端。
+
+    push_fail：这些远端的 push 模拟返回非 0（Gitee 镜像抢先改 ref 的真实形态）。
+    """
     calls: list[tuple[str, ...]] = []
     pushed = False
+    head_sha = "deadbeefcafe1234567890abcdef1234567890ab"
 
     def fake(repo: Path, *args: str):
         nonlocal pushed
         calls.append(args)
 
-        def cp(stdout: str = "") -> subprocess.CompletedProcess:
-            return subprocess.CompletedProcess(["git", *args], 0, stdout, "")
+        def cp(stdout: str = "", code: int = 0, stderr: str = "") -> subprocess.CompletedProcess:
+            return subprocess.CompletedProcess(["git", *args], code, stdout, stderr)
 
         if args[:3] == ("rev-parse", "--abbrev-ref", "HEAD"):
             return cp("master\n")
+        if args[:2] == ("rev-parse", "HEAD"):
+            return cp(head_sha + "\n")
+        if args[0] == "ls-remote":
+            return cp(f"{head_sha}\trefs/heads/master\n")
         if args[0] == "push":
             pushed = True
+            if args[1] in push_fail:
+                return cp("", 1, "! [remote rejected] master -> master "
+                                 "(cannot lock ref: is at deadbeef but expected cafe)")
             return cp("")
         if args[0] in ("status", "fetch"):
             return cp("")
@@ -294,7 +306,7 @@ def _fake_git(monkeypatch, *, changed_files: str,
                 return cp("0 0\n")
             return cp((counts or {}).get(args[3], "0 0\n"))
         if args[0] == "log":
-            return cp("deadbeefcafe1234567890abcdef1234567890ab\n")
+            return cp(head_sha + "\n")
         if args[0] == "diff-tree":
             return cp(changed_files)
         raise AssertionError(f"意外的 git 调用：{args}")
@@ -331,6 +343,29 @@ def test_weekly_push_pushes_ledger_commits_to_both_remotes(
     assert "[OK]" in out and "deadbeef" in out
     assert [c for c in calls if c[0] == "push"] == [
         ("push", "origin", "master"), ("push", "github", "master")]
+
+
+def test_weekly_push_survives_gitee_mirror_race(tmp_path: Path, monkeypatch, capsys):
+    """Gitee 镜像到 GitHub 后，本地第二推会被 remote rejected——但结果已达成。
+
+    2026-12-07 实测：origin 双 push URL + Gitee「Push 到 GitHub」镜像，
+    推 Gitee 成功后镜像先改 GitHub ref，本地再推 GitHub 得到
+    `is at <new> but expected <old>`。旧判定看退出码 → 假 [ENV]。
+    新判定回读远端 HEAD，等价即判成功。
+    """
+    (tmp_path / "allin" / ".git").mkdir(parents=True)
+    counts = {"HEAD...origin/master": "1 0\n", "HEAD...github/master": "1 0\n"}
+    calls = _fake_git(
+        monkeypatch,
+        changed_files="docs/事实源/机器/M/月账/2026-12.md\n",
+        counts=counts,
+        push_fail=("github",),
+    )
+
+    assert ledger.weekly_push(tmp_path, require_monday=False) == 0
+    out = capsys.readouterr().out
+    assert "[OK]" in out and "镜像" in out and "[ENV]" not in out
+    assert any(c[0] == "ls-remote" for c in calls)
 
 
 def test_install_card_prompt_uses_agent_python(tmp_path: Path, monkeypatch, capsys):

@@ -37,12 +37,19 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 DATE_HEAD = re.compile(r"^##\s+(\d{4}-\d{2}-\d{2})", re.M)
 LEDGER_NAME = "月账"
 PUSH_REMOTES = ("origin", "github")
 PUSH_BRANCH = "master"
+#: Gitee 开了「Push 到 GitHub」镜像（2026-12-07 全哥确认）。Gitee 一推成功，镜像常在
+#: 本地第二推之前就把 GitHub 的 ref 改到新提交，于是 GitHub 回
+#: `remote rejected (is at <new> but expected <old>)`——推送其实已生效。
+#: 故判定不能用 push 的退出码，必须回读远端真实 HEAD（2026-12-07 三连推实测）。
+MIRROR_RETRIES = 6
+MIRROR_INTERVAL = 5.0
 #: 自动推送只允许带这些前缀的文件；其它改动宁可卡住，也不顺手替人推上线。
 PUSH_ALLOWED_PREFIX = "docs/事实源/机器/"
 #: 每月首笔落账要同笔登记 INDEX，否则 D1/D8 把提交挡在 pre-commit。
@@ -548,6 +555,15 @@ def _git(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
                           capture_output=True, text=True, errors="replace")
 
 
+def _remote_head(repo: Path, remote: str) -> str:
+    """读远端分支的真实 HEAD（不经 remote-tracking ref，免受沙箱吞 refs 影响）。"""
+    proc = _git(repo, "ls-remote", remote, f"refs/heads/{PUSH_BRANCH}")
+    if proc.returncode != 0:
+        return ""
+    lines = [line for line in (proc.stdout or "").splitlines() if line.strip()]
+    return lines[0].split()[0] if lines else ""
+
+
 def weekly_push(repos: Path, *, require_monday: bool = True,
                 as_json: bool = False) -> int:
     """把 allin 上未推送的月账提交推到双端；前置不满足就 BLOCK，绝不 rebase/强推。
@@ -558,7 +574,7 @@ def weekly_push(repos: Path, *, require_monday: bool = True,
     repo = repos / "allin"
     result: dict[str, object] = {
         "date": _dt.date.today().isoformat(), "repo": str(repo),
-        "status": "ok", "commits": [], "pushed": [],
+        "status": "ok", "commits": [], "pushed": [], "mirrored": [],
     }
 
     def out(msg: str, code: int = 0, status: str = "ok") -> int:
@@ -632,29 +648,51 @@ def weekly_push(repos: Path, *, require_monday: bool = True,
             return out(f"[BLOCK] {sha[:8]} 含非月账文件：{bad}；不推送。", 1, "block")
     result["commits"] = commits
 
+    head = _git(repo, "rev-parse", "HEAD")
+    if head.returncode != 0:
+        return out(f"[ENV] 读本地 HEAD 失败：{(head.stderr or head.stdout).strip()}", 2, "env")
+    head_sha = head.stdout.strip()
+
     for remote in PUSH_REMOTES:
         proc = _git(repo, "push", remote, PUSH_BRANCH)
-        if proc.returncode != 0:
-            return out(f"[ENV] push {remote} 失败：{(proc.stderr or proc.stdout).strip()}",
-                       2, "env")
-        result["pushed"].append(remote)
+        if proc.returncode == 0:
+            result["pushed"].append(remote)
+            continue
+        # 镜像竞态：Gitee 推成功后镜像常已把 GitHub 的 ref 改到新提交，本地第二推被拒。
+        # 以「远端真实 HEAD 是否等于本地 HEAD」判成败，退出码只作线索。
+        if _remote_head(repo, remote) == head_sha:
+            result["mirrored"].append(remote)
+            continue
+        return out(f"[ENV] push {remote} 失败：{(proc.stderr or proc.stdout).strip()}",
+                   2, "env")
 
+    # 推送后核验：镜像同步有秒级延迟，且 remote-tracking ref 不 fetch 不会更新，
+    # 故逐轮 fetch + 比对，最多等 MIRROR_RETRIES × MIRROR_INTERVAL。
     after: dict[str, str] = {}
-    for remote in PUSH_REMOTES:
-        proc = _git(repo, "rev-list", "--left-right", "--count",
-                    f"HEAD...{remote}/{PUSH_BRANCH}")
-        if proc.returncode != 0:
-            return out(f"[ENV] 推送后核验失败：{(proc.stderr or proc.stdout).strip()}",
-                       2, "env")
-        after[remote] = proc.stdout.strip()
+    for attempt in range(MIRROR_RETRIES):
+        for remote in PUSH_REMOTES:
+            _git(repo, "fetch", remote)
+            proc = _git(repo, "rev-list", "--left-right", "--count",
+                        f"HEAD...{remote}/{PUSH_BRANCH}")
+            if proc.returncode != 0:
+                return out(f"[ENV] 推送后核验失败：{(proc.stderr or proc.stdout).strip()}",
+                           2, "env")
+            after[remote] = proc.stdout.strip()
+        if all(value.split() == ["0", "0"] for value in after.values()):
+            break
+        if attempt < MIRROR_RETRIES - 1:
+            time.sleep(MIRROR_INTERVAL)
     result["after"] = after
     # rev-list --left-right --count 的分隔符是制表符（"0\t0"），不是空格——
     # 2026-11-30 实测：字面比 != "0 0" 会把已对齐误报成 [ENV] 推送后仍未对齐。
     # 按空白切分比较，不依赖分隔符形态。
     if any(value.split() != ["0", "0"] for value in after.values()):
         return out(f"[ENV] 推送后仍未对齐：{after}", 2, "env")
+    detail = ""
+    if result["mirrored"]:
+        detail = f"（{', '.join(str(r) for r in result['mirrored'])} 由 Gitee 镜像先行同步，未重复推）"
     return out(f"[OK] 已推送 {len(commits)} 笔月账提交到 "
-               f"{', '.join(PUSH_REMOTES)}；三端一致于 {commits[-1][:8]}。")
+               f"{', '.join(PUSH_REMOTES)}{detail}；三端一致于 {commits[-1][:8]}。")
 
 
 #: 与 2026-11-29 在本机创建的自动化保持一致（2026-11-30 起每周一集中推送）。
