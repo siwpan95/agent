@@ -20,12 +20,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
 
 from .roots import DATA_ROOT, REPOS
 CATALOG = DATA_ROOT / "capabilities.yml"     # 数据面：源码锚点，不随 wheel（见 roots.py）
+#: 指纹值原地替换用；只认 64 位 hex，避免误伤注释中的示例。
+FINGERPRINT_RE = re.compile(r"(fingerprint:\s*)(sha256:[0-9a-f]{64})")
 
 
 def _python(repo: Path) -> str:
@@ -77,31 +80,34 @@ def _module_fingerprint(group: dict) -> str:
 
 
 def _refresh_fingerprints() -> int:
-    """只改 capabilities.yml 中能力行的 fingerprint 字段，保留注释与排版。"""
-    text = CATALOG.read_text(encoding="utf-8")
-    groups = load()["groups"]
-    fps = {g["id"]: _module_fingerprint(g) for g in groups}
-    lines = text.splitlines(keepends=True)
+    """只改 capabilities.yml 中 fingerprint 的值，保留注释、排版与换行符。
+
+    2026-12-07 实测旧实现有两处噪音：① 整行 `"- { ... }"` 重排（逗号后空格形态变了）；
+    ② `Path.write_text` 默认换行翻译把 LF 全写成 CRLF。两者叠加 = 106 行文件 106 行全改，
+    真变化只有 39 条指纹。现在按值原地替换、按字节写回。
+    """
+    text = CATALOG.read_bytes().decode("utf-8")
+    fps = {g["id"]: _module_fingerprint(g) for g in load()["groups"]}
     out: list[str] = []
     group_id = ""
     in_caps = False
-    for raw in lines:
-        line = raw.rstrip("\n")
-        stripped = line.strip()
+    changed = 0
+    for raw in text.splitlines(keepends=True):
+        body = raw.rstrip("\r\n")
+        ending = raw[len(body):]
+        stripped = body.strip()
         if stripped.startswith("- id:"):
             group_id = stripped.split(":", 1)[1].strip()
             in_caps = False
         elif stripped.startswith("capabilities:"):
             in_caps = True
         elif stripped.startswith("- {") and in_caps and group_id:
-            fp = fps[group_id]
-            body = stripped[3:].rstrip("}")
-            parts = [p for p in body.split(",") if not p.strip().startswith("fingerprint:")]
-            parts.append(f" fingerprint: {fp}")
-            indent = line[:len(line) - len(line.lstrip())]
-            line = indent + "- { " + ",".join(p.strip() for p in parts) + " }"
-        out.append(line + ("\n" if raw.endswith("\n") else ""))
-    CATALOG.write_text("".join(out), encoding="utf-8")
+            body, n = FINGERPRINT_RE.subn(
+                lambda m: m.group(1) + fps[group_id], body, count=1)
+            changed += n
+        out.append(body + ending)
+    CATALOG.write_bytes("".join(out).encode("utf-8"))
+    print(f"已刷新 {changed} 条 fingerprint")
     return 0
 
 

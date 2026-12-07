@@ -98,3 +98,35 @@ def test_check_forwards_group(monkeypatch):
     assert entry.main(["capabilities", "--check", "--group", "agent"]) == 0
     assert "--check" in seen["argv"]
     assert seen["argv"][seen["argv"].index("--group") + 1] == "agent"
+
+
+def test_refresh_fingerprints_only_rewrites_values(tmp_path, monkeypatch):
+    """刷新指纹只准替换值：注释、排版、CRLF 换行都要原样留住。
+
+    2026-12-07 实测旧实现整行重排 + write_text 换行翻译，106 行文件 106 行全改，
+    真变化只有 39 条指纹——这种 diff 噪声会淹掉 review。
+    """
+    from agent import capabilities
+
+    old = "sha256:" + "0" * 64
+    catalog = tmp_path / "capabilities.yml"
+    catalog.write_bytes((
+        "# 注释必须留\r\n"
+        "version: 1\r\n"
+        "groups:\r\n"
+        "  - id: demo\r\n"
+        "    repo: demo\r\n"
+        "    how: { module: demo }\r\n"
+        "    capabilities:\r\n"
+        f'      - {{ id: a,args: ["a","--help"],what: "说明",fingerprint: {old} }}\r\n'
+    ).encode("utf-8"))
+    monkeypatch.setattr(capabilities, "CATALOG", catalog)
+    monkeypatch.setattr(capabilities, "_module_fingerprint",
+                        lambda g: "sha256:" + "f" * 64)
+
+    assert capabilities._refresh_fingerprints() == 0
+    got = catalog.read_bytes().decode("utf-8")
+    assert "fingerprint: sha256:" + "f" * 64 in got
+    assert "# 注释必须留\r\n" in got
+    assert '      - { id: a,args: ["a","--help"],what: "说明",' in got
+    assert got.count("\n") == got.count("\r\n"), "不许混进裸 LF"
