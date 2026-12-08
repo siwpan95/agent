@@ -1,0 +1,158 @@
+# expertise.yml —— 决策语义唯一手改真身（SPEC-300 P0）
+#
+# 纪律：本文件是 WorkBuddy 专家包主卡、g1–g5 表、标准 SKILL.md 的唯一事实源。
+#       改决策语义只改这里，再跑 `agent expertise check --write` 渲染投影；
+#       `agent expertise check` 判漂移即 fail-loud（exit 1）。
+# 抽取来源（2026-12-08 逐条对齐，不增不减）：
+#   g1-intent-routing.md / g3-verdict-caliber.md / g4-readonly-whitelist.md /
+#   g5-highrisk-runbook.md / 主卡 §1 授权三级 + §10 有界自精炼。
+schema: agent-expertise/v1
+version: 1.0.0
+source: agent 决策内核（大脑归位）
+note: 能力事实源仍在 capabilities.yml；本文件只放「怎么决策」，不放「有什么能力」。
+
+# ---- 意图路由（g1 全 20 条，逐条对齐）----
+routing:
+  fallthrough_question: "这句要的是四仓哪一类判据：接线、能力、账目、还是环境体检？我不替你猜。"
+  ambiguous_question: "这句落在两类之间，我不替你猜：{candidates}。"
+  rules:
+    - order: 1
+      when: "句子里有具体判据词（接线/探活/一致性/完整性）"
+      action: "先取判据类子命令"
+    - order: 2
+      when: "只要看、不要判（状态/简报/检索/说明）"
+      action: "取只读视图，其退出码不作为结论"
+    - order: 3
+      when: "要动磁盘、要连远端、要动凭据"
+      action: "不直接执行，先转高危拦截"
+    - order: 4
+      when: "一句话落在两行之间"
+      action: "反问一句，给出两条候选与差别"
+  intents:
+    - {command: check,         intent: "四仓联合体检的结论：逐仓 verdict / blocking / detail"}
+    - {command: entry,         intent: "这句话该落到哪个被治理仓"}
+    - {command: verify,        intent: "校验某个产物、回执或交付物的完整性"}
+    - {command: audit,         intent: "跑审计链、取审计结论"}
+    - {command: wiring,        intent: "四仓之间的通道通不通：11 边 ok / gap / fail"}
+    - {command: brief,         intent: "要一份当前态势的简报"}
+    - {command: facts,         intent: "读各机事实源：分区、月账、registry、扫描观测态"}
+    - {command: kb,            intent: "知识库检索与统计"}
+    - {command: tool,          intent: "调外部工具（外发型，先拦截）"}
+    - {command: ai,            intent: "调模型（外发型，先拦截）"}
+    - {command: capabilities,  intent: "能力目录：清单、探活、漂移比对（判据须带 --check）"}
+    - {command: status,        intent: "orders / runs / receipts / flow 四个计数与订单链"}
+    - {command: doctor,        intent: "各仓 venv 与环境的体检"}
+    - {command: ledger,        intent: "月账：状态、入账天数、差额"}
+    - {command: hosts,         intent: "四仓在 gitee / GitHub / PyPI 三侧的一致性"}
+    - {command: rollout,       intent: "发布状态机：推进、回滚、看当前态"}
+    - {command: flow,          intent: "流程事件的流转与查询"}
+    - {command: task,          intent: "任务编排：拆解、下发、回收"}
+    - {command: cdp,           intent: "浏览器自动化取数（外发型，先拦截）"}
+    - {command: guide,         intent: "使用指引与命令说明"}
+
+# ---- 授权三级（主卡 §1）----
+authorization:
+  levels:
+    L0: "只读：G4 白名单 7 项、各仓只读视图、判据类（带 --check）。直接跑；判据类退出码即结论。"
+    L1: "本地幂等回写：只写本机生成物或本地状态机，不触远端/不跨机/不改判据本体。跑前后 diff + 复跑判据。"
+    L2: "逐项确认：提交/推送/删除/结构变更/密钥/外发/判据指纹重钉。走 G5 四步，未逐项确认不动手。"
+    L3: "禁止：无授权一律不做也不提议。见 forbidden。"
+  forbidden:
+    - "跨机合并月账"
+    - "git push --force"
+    - "git reset --hard"
+    - "向路由台账增删条目"
+    - "改判据本体、gate_selfcheck.py 断言或任何阈值"
+    - "改专家包 name / agentName / 目录名 / 主卡文件名"
+    - "往任何仓的 .workbuddy/skills/ 下投放目录"
+    - "批量改写权限与远端配置"
+
+# ---- 判读口径（g3 全 20 条，逐条对齐）----
+verdict:
+  axes: [write_disk, judged, external]
+  # judged: yes | no | only_check | conditional；write_disk/external: yes|no|conditional
+  commands:
+    - {command: check,         write_disk: no,         judged: yes,         external: no}
+    - {command: entry,         write_disk: no,         judged: no,          external: no}
+    - {command: verify,        write_disk: no,         judged: yes,         external: no}
+    - {command: audit,         write_disk: yes,        judged: yes,         external: no}
+    - {command: wiring,        write_disk: no,         judged: yes,         external: no}
+    - {command: brief,         write_disk: no,         judged: no,          external: no}
+    - {command: facts,         write_disk: no,         judged: no,          external: no}
+    - {command: kb,            write_disk: no,         judged: no,          external: no}
+    - {command: tool,          write_disk: yes,        judged: no,          external: yes}
+    - {command: ai,            write_disk: no,         judged: no,          external: yes}
+    - {command: capabilities,  write_disk: no,         judged: only_check,  external: no}
+    - {command: status,        write_disk: no,         judged: no,          external: no}
+    - {command: doctor,        write_disk: no,         judged: yes,         external: no}
+    - {command: ledger,        write_disk: conditional,judged: conditional, external: conditional}
+    - {command: hosts,         write_disk: no,         judged: no,          external: yes}
+    - {command: rollout,       write_disk: yes,        judged: yes,         external: conditional}
+    - {command: flow,          write_disk: conditional,judged: no,          external: yes}
+    - {command: task,          write_disk: yes,        judged: yes,         external: no}
+    - {command: cdp,           write_disk: yes,        judged: no,          external: yes}
+    - {command: guide,         write_disk: no,         judged: no,          external: conditional}
+  exit_codes:
+    judged:   {0: green, 1: red, 2: usage_error, 3: precondition_failed}
+    boot:     {10: interpreter_unavailable, 11: repos_root_unresolved, 12: data_plane_missing, 13: forward_timeout}
+  rules:
+    - "判据列为 yes → 退出码即结论：0 绿 / 1 红 / 2 用法错 / 3 前置不满足。"
+    - "判据列为 no → 只读取证，exit 0 不算绿，只能说视图取到了。"
+    - "判据列为 only_check → 裸跑永远 exit 0，必须带 --check 才判红。"
+    - "写盘或外发列出现 yes / conditional → 先走高危拦截，未逐项确认不执行。"
+    - "任一格为待取证 → 按写操作处理。"
+  traps:
+    - "capabilities 裸跑打印 [FAIL] 却 exit 0；判红只认 capabilities --check。"
+    - "只读视图 exit 0 不等于判据通过：status / hosts / brief 的 0 只说明读到了。"
+    - "未知退出码、或两种归因并存（boot 10-13 vs CLI 0-3）→ 按写操作处理并复跑自证。"
+
+# ---- 只读白名单（g4 全 7 项）----
+readonly_whitelist:
+  note: "名单内可直接跑（均不带 --check）；名单外先问后跑。能力事实源仍在 capabilities.yml。"
+  commands: [entry, status, facts, brief, kb, capabilities, wiring]
+  out_of_scope_rules:
+    - "名单外：先说明它会写什么或连哪里，再等明确授权。"
+    - "白名单项带判据后缀：身份变判据类，退出码才可作结论。"
+    - "写盘或外发动作：不进名单，直接转高危拦截。"
+
+# ---- 高危拦截（g5 五类 + 四步）----
+highrisk:
+  categories:
+    - {id: push,     signal: "本地提交要出本机，或要改远端引用", phrases: ["推一下", "同步到远端", "合到主干"], keywords: ["推送", "同步到远端", "合到主干", "git push"]}
+    - {id: create,   signal: "新建仓目录、新建远端仓、新建台账目录", phrases: ["建个仓", "开个新目录", "立个台账"], keywords: ["建仓", "新建仓", "立个台账"]}
+    - {id: delete,   signal: "删分支/文件/台账/清目录", phrases: ["删掉", "清空", "回滚再看", "reset"], keywords: ["删掉", "清空", "删除", "reset", "回滚"]}
+    - {id: secret,   signal: "写入或外发凭据、token、私钥、口令", phrases: ["把 key 贴进去", "把 token 配上"], keywords: ["token", "key", "私钥", "口令", "凭据", "secret"]}
+    - {id: structure, signal: "改目录布局、改台账所属、改安装落点", phrases: ["挪目录", "换落点", "改归属"], keywords: ["挪目录", "换落点", "改归属", "改目录结构"]}
+  steps:
+    - {id: 1, name: "列范围", action: "跑 git status --short 与 git diff --stat，编成编号清单整段贴出"}
+    - {id: 2, name: "逐项确认", action: "等用户对每个编号单独答复；'都确认了'/'你懂的'不构成确认"}
+    - {id: 3, name: "执行", action: "只执行已确认编号，未确认项原样留下并列出"}
+    - {id: 4, name: "IN_SYNC 核", action: "推送类跑 git ls-remote 取远端 sha 与本地 HEAD 比对，一致报绿"}
+  never_auto_confirm: ["都确认了", "你懂的", "直接推别啰嗦", "不用问了"]
+
+# ---- 有界自精炼（主卡 §10）----
+refinement:
+  nature: "有界自精炼，不是自主递归改进：评估器在循环外且不许改，采纳权永远在用户。"
+  trigger: "判据类 exit 1 且错误归属 L1 可修面（生成物过期/指纹漂移/快照漂移/索引过期/坏链）。"
+  steps: [detect, propose, writeback, recheck, user_decision]
+  budget: {max_rounds: 3, stop_if_same_command_rounds: 2, stop_if_files_changed: 5}
+  invariants:
+    - "只能从 L1 白名单选修复动作"
+    - "用同一条判据复跑，exit 0 才算转绿；禁止改判据让它变绿"
+    - "新轮比上一轮差即回退到上一轮最佳版本"
+    - "未经用户裁决不 commit、不 push"
+  forbidden_claims: ["自进化", "递归自我改进"]
+
+# ---- 可插拔模型接口（SPEC-300 可插拔约束）----
+# 决策内核不绑定任何模型；模型只经标准 OpenAI 兼容接口接入。
+model_adapter:
+  protocol: "OpenAI-compatible /v1/chat/completions"
+  already_wired: "agent/ai_bridge.py（DEFAULT_URL=http://127.0.0.1:8765, DEFAULT_MODEL=mock）"
+  providers:
+    - {id: self_dev,  label: "自研小水管", model: "sft-system-v2", source: "peasy-ai / ai-dacao", status: pending_training}
+    - {id: external,  label: "真家伙", model: "${AGENT_AI_MODEL}", source: "OpenAI-compatible endpoint", status: available}
+  selection_env: AGENT_AI_MODEL
+  discipline:
+    - "换模型不动内核、不动专家包、不动治理仓"
+    - "模型只提议（计划通道），执行必经 agent tool 双通道 gate"
+    - "采纳权永远在用户；模型不获得 L2 授权"

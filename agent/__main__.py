@@ -150,6 +150,17 @@ def _build_parser() -> argparse.ArgumentParser:
     gd.add_argument("--full", action="store_true", help="run 时包含慢命令")
     gd.add_argument("--scope", choices=["repo", "cleanroom"], default="repo",
                     help="run 时读哪一册：repo=开发册，cleanroom=使用册")
+    ex = sub.add_parser("expertise", help="决策内核（SPEC-300）：去平台化的路由/定级/判读/拦截")
+    ex.add_argument("action", nargs="?", default="check",
+                    choices=["check", "route", "authorize", "verdict", "guard", "refine",
+                             "show", "projection-check"])
+    ex.add_argument("text", nargs="*", help="route/guard 的用户原话 或 verdict 的命令名")
+    ex.add_argument("--args", default="", help="authorize/verdict：真实 argv（空格分隔）")
+    ex.add_argument("--code", type=int, default=0, help="verdict：退出码")
+    ex.add_argument("--source", default="cli", choices=["cli", "boot"], help="verdict：归因段")
+    ex.add_argument("--round", type=int, default=1, help="refine：当前轮次")
+    ex.add_argument("--write", action="store_true", help="check：渲染投影（SKILL.md）")
+    ex.add_argument("--json", action="store_true")
     return ap
 
 
@@ -306,6 +317,79 @@ def main(argv: list[str] | None = None) -> int:
         return guide_mod.main([args.action]
                               + (["--full"] if args.full else [])
                               + ["--scope", args.scope])
+
+    if args.cmd == "expertise":
+        from . import expertise as ex
+        from .expertise import engine
+        act = args.action
+        argv = args.args.split() if args.args else []
+        try:
+            if act == "check":
+                return ex.check(as_json=args.json, write=args.write)
+            if act == "projection-check":
+                from .expertise import render as ex_render
+                problems = ex_render.check_projection()
+                if args.json:
+                    print(json.dumps({"ok": not problems, "problems": problems},
+                                     ensure_ascii=False))
+                else:
+                    print("[EXPERTISE] PROJECTION OK" if not problems
+                          else "[EXPERTISE] PROJECTION FAIL\n  " + "\n  ".join(problems))
+                return 1 if problems else 0
+            if act == "show":
+                d = ex.load()
+                if args.json:
+                    print(json.dumps(d, ensure_ascii=False, indent=2))
+                else:
+                    print(f"schema={d['schema']} version={d['version']} digest={ex.digest()}")
+                return 0
+            if act == "route":
+                text = " ".join(args.text).strip()
+                if not text:
+                    print("[expertise] route 需要用户原话", file=sys.stderr)
+                    return 2
+                result = engine.route(text)
+                print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
+                      else (f"NEED_CLARIFY: {result['question']}" if result["need_clarify"]
+                            else f"{result['command']}  [{result['authorization']}]  {result['reason']}"))
+                return 0
+            if act == "authorize":
+                cmd = " ".join(args.text).strip()
+                if not cmd:
+                    print("[expertise] authorize 需要命令名", file=sys.stderr)
+                    return 2
+                result = engine.authorize_command(cmd, args=argv)
+                print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
+                      else f"{cmd}: {result['level']} (judged={result['judged']}, "
+                           f"write={result['write_disk']}, external={result['external']})")
+                return 0
+            if act == "verdict":
+                cmd = args.text[0].strip() if args.text else ""
+                if not cmd:
+                    print("[expertise] verdict 需要命令名（退出码用 --code）", file=sys.stderr)
+                    return 2
+                result = engine.verdict_of(cmd, args.code, source=args.source, args=argv)
+                print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
+                      else f"{result['attribution']}: {result['state']} — {result['meaning']}")
+                return 0
+            if act == "guard":
+                text = " ".join(args.text).strip()
+                if not text:
+                    print("[expertise] guard 需要用户原话", file=sys.stderr)
+                    return 2
+                result = engine.guard(text)
+                print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
+                      else (f"HIT: {', '.join(h['id'] for h in result['hits'])} — 走 G5 四步"
+                            if result["hit"] else "NO HIT"))
+                return 0
+            if act == "refine":
+                result = engine.refine_state(args.round)
+                print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
+                      else f"round={result['round']}/{result['max_rounds']} stop={result['stop']}")
+                return 0
+        except ex.ExpertiseError as exc:
+            print(f"[EXPERTISE] {exc}", file=sys.stderr)
+            return 2
 
     if args.cmd == "wiring":
         from .wiring import main as wiring_main

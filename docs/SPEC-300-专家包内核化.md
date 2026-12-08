@@ -1,0 +1,101 @@
+# SPEC-300 · 专家包内核化（大脑归位 / 思想统一 / 步调一致）
+
+> 状态：P0 已批准开工（2026-12-08 全哥拍板：内核 CLI + 标准 SKILL 一起出，commit + push Gitee）。
+> 本 SPEC 是决策记录与验收判据；实现细节见代码注释与 `agent/expertise/`。
+
+## 一、全哥定调（最高口径，冲突时以本节为准）
+
+- **大脑归位**：专家包长在 `agent` 上——决策内核在 agent，不在两个 AI 项目。
+- **思想统一**：`peasy-ai` / `ai-dacao` 先训练出模型，再对接专家包；它们是模型供给方，不是内核所在地。
+- **步调一致**：`allin` / `allin-governance` / `govrule` / `allin-PKM` / `four-repo-env` 统一走 agent 总入口。
+- **终局**：自研「AI + 管理治理系统」。
+- **可插拔**：模型层必须可换——默认自研小水管（`sft-system-v2`），用户可选真大模型（OpenAI 兼容端点）。换模型不换内核、不换专家包、不换治理仓。
+
+## 二、问题诊断（2026-12-08 只读调研证据）
+
+现状是「脑子在外、手脚在内」：
+
+| 侧 | 位置 | 内容 | 问题 |
+|---|---|---|---|
+| 决策语义 | `expert/four-repo-control/agents/four-repo-control.md`（250 行）+ `references/g1·g3·g4·g5`（132 行） | 意图路由、L0–L3 定级、判读口径、只读白名单、高危拦截、有界自精炼 | 全在 markdown，**只有 WorkBuddy 解释得了**；无单测、无指纹；版本纪要自述「六处假门禁」 |
+| 执行能力 | `agent/` 20 子命令 + `capabilities.yml`（69 条） | 契约/装配/桥接/门禁/事实联邦 | 确定性、fail-loud，但**不识意图** |
+
+三处断裂：① 决策逻辑无法单测/无指纹；② 表在 markdown、目录在 yml，两套事实；③ 换平台即失效。
+
+## 三、联网调研结论（2026-12-08，附来源）
+
+- Agent Skills 于 **2025-12-18** 开源 V1.0 规范，**2026-10-22** 由 Anthropic 捐给 Linux 基金会旗下 **AAIF**（Agentic AI Foundation）——标准已中立化。来源：agentskills.io/specification、百度百科「SKILL.md」词条。
+- 规范极简：目录内**只有 `SKILL.md` 必需**；frontmatter 必需字段仅 `name`（≤64，小写字母/数字/连字符，须与目录同名）与 `description`（≤1024）；可选 `license` / `compatibility` / `metadata` / `allowed-tools`（实验字段，**不是安全沙箱**）。目录约定 `scripts/` `references/` `assets/` 均可选。渐进披露：元数据约 100 token、正文建议 <5000 token / <500 行。来源：agentskills.io/specification 原文。
+- 官方 Client Showcase 列出 VS Code、GitHub Copilot、Claude、Claude Code、ChatGPT/Codex、Gemini CLI、Cursor、OpenHands、Goose、Spring AI 等；**70+ 平台集成**。来源：agentskills.io、公众号「Agent Skills 生态更新」。
+- 跨平台同步工具成熟：**skillshare**（Go 单二进制、MIT、单一源目录 + symlink、50+ 工具、支持任意 Git 主机含 Gitee、内置 prompt-injection 审计、双向 `collect`）、**Skills Manager**（Rust/Tauri、54 款工具、技能级 Git 合并）、OpenSkills（四层优先级、AGENTS.md 桥接）、skill-sync。来源：Go 语言中文网、异次元、相关公众号。
+- **关键边界**：客户端「支持 Agent Skills」不代表目录、工具名、权限、可选字段完全一致；Codex 的 prompts 与 Claude Code 的 skills 格式不完全兼容，需要 wrapper。Skill 统一的是**格式与流程知识**，不统一**环境契约**（仓根解析、解释器、授权闸门、判据归因）。
+
+**结论**：全哥「大部分 AI Skill 可跨平台通用和同步」的判断——**格式层成立，行为层有条件**。这正是分层设计的依据：Skill 只搬流程，内核管环境契约。
+
+## 四、目标架构（三层）
+
+```
+投影层   用户 / WorkBuddy 专家包 / 标准 SKILL / CLI 自然语言入口 / 未来 IM·HTTP
+             ↑ 都是「视图」，决策只有一份
+决策内核   agent/expertise/
+             - expertise.yml        唯一手改真身（路由 / 授权 / 判读 / 高危 / 预算 / 模型接口）
+             - router/authorize/verdict/guard/refine  确定性解释器（不含表内容）
+             - model adapter         可插拔：自研小水管 ⇄ OpenAI 兼容端点（换真家伙）
+执行面     agent/ 20 子命令 + capabilities.yml + 五仓能力（保留不动）
+```
+
+纪律：
+1. 内核**不重造能力**，只调执行面——沿用 `agent`「不持有事实、不写被治理仓」边界。
+2. **真身唯一**：`expertise.yml` 是唯一手改源；WorkBuddy 主卡、g1–g5 表、标准 SKILL 都是**渲染产物**，`--check` 判漂移即 fail-loud（复用 g21 `agent_parity.py` 范式）。
+3. **L2 / L3 不变**：逐项确认与禁止清单原样固化到内核，不因搬家放宽；采纳权永远在用户。
+4. **模型可插拔**：决策内核不绑定任何模型；模型只经标准 OpenAI 兼容接口接入（`agent/ai_bridge.py` 已通）。
+
+## 五、P0 范围与验收判据
+
+全哥拍板：**A+B 一起做**——
+- **B（去 WorkBuddy 依赖）**：`python -m agent expertise ...` 纯 CLI 可路由/定级/判读/拦截，无需任何平台；
+- **A（标准 SKILL 降级通道）**：产出符合 agentskills.io V1.0 的 `SKILL.md`，任何兼容客户端可加载并调动内核。
+
+验收判据（2026-12-08 P0 完成，逐条留证）：
+- [x] `expertise.yml` 覆盖主卡 g1/g3/g4/g5/§10 全部决策语义——路由 20 条 / 白名单 7 项 / 高危 5 类 / 判读 20 行 / 自精炼 5 步，逐条对齐；
+- [x] `agent expertise check` 做 schema 校验 + C4 交叉反查（路由目标必须真实在 `capabilities.yml` agent 组），漂移 exit 1；实测 `OK sha256:4d870e5c...`；
+- [x] `agent expertise route "查一下五仓接线" --json` 在**托管纯 Python 3.13（无第三方包、无 WorkBuddy）**下跑通，输出 `wiring` + L0；
+- [x] 标准 `SKILL.md` 落在 `expert/skill/SKILL.md`，frontmatter 符合 agentskills.io V1.0（name/description/license/metadata），`projection-check` 判漂移；
+- [x] `tests/test_expertise.py` 18/18 绿；全仓 148/149 绿，唯一红为 g21 既有漂移（`评审委员会`/`联网工具箱` 未登记，P0 前就存在，未越界修）；
+- [x] 全程不碰 L3 禁止清单；`capabilities.yml` 仅补 expertise 登记 + 重算 agent 组指纹（非 agent 组零改动）。
+
+### 已知外部红（非 P0 引入，如实披露）
+
+- `agent check` 的 `pkm-index fail 2`：拉取 allin-PKM 新提交（联邦 token 变更）后生成物过期，需在 allin-PKM 仓重跑 `gen_index.py --write` / `gen_federation.py --write`；属「步调一致」后续动作，不在 P0 授权范围。
+- g21 `agent_parity` 漂移 75：两个 skill 目录未在 `routes.yaml` 登记；P0 前既有红。
+
+
+## 六、分阶段路线
+
+| 阶段 | 内容 | 依赖 |
+|---|---|---|
+| **P0（本轮）** | 真身抽取 + 内核骨架 + CLI 入口 + 标准 SKILL | 无 |
+| P1 | 专家包主卡改为渲染投影，双向对账门禁并入 `agent check` | P0 |
+| P2 | 两个 AI 仓模型训好后经 model adapter 接入（思想统一） | P0 + 模型就绪 |
+| P3 | 五仓入口统一收敛 + 第二专家包验证可复制性 | P1 |
+
+## 七、来源清单
+
+- agentskills.io/specification（规范原文，WebFetch 2026-12-08）
+- 百度百科「SKILL.md」「Skills」词条（AAIF 捐赠、生态数据）
+- 微信公众号「Agent Skills 生态更新：从单一产品功能到跨平台开放标准」（Client Showcase、字段兼容性边界）
+- 微信公众号「你的 Skill 正在失控：2026 年跨 Agent Skill 管理完全指南」（skillshare / OpenSkills / skillport 对比）
+- Go 语言中文网「skillshare：一条命令同步 50 AI 编程工具 Skills」（symlink 架构、Gitee 支持）
+- 异次元「Skills Manager」（54 工具、技能级 Git 合并）
+
+### 本机实证（全哥 2026-12-08 补充）
+
+`D:\projects\repos\ai-dacao-archive\ima\` 提供标准 SKILL 的现成样本，无需从零造轮子：
+
+| 文件 | 实证价值 |
+|---|---|
+| `ima_skill/SKILL.md` | 标准 frontmatter（`name` + `description`），并带 `metadata.openclaw` / `metadata.security` 扩展位 → 证明 `metadata` 可承载平台特定契约而不破坏标准格式 |
+| `ima_skill/notes/SKILL.md`、`knowledge-base/SKILL.md` | 一个 skill 下挂子 skill 的实际结构 → 降级通道可照此拆「总入口 + 子能力」 |
+| `ima-skill-creator/SKILL.md` + `scripts/init_skill.py` | 本地自建 skill 创建器，模板即标准 frontmatter，内置流程型/任务型结构 → P0 产出 SKILL 的模板源 |
+
+据此：P0 生成的标准 SKILL 采用 `name` + `description` + `metadata`（扩展位放内核入口/版本/平台），与 ima 生态同构。
