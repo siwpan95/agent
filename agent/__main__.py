@@ -153,7 +153,7 @@ def _build_parser() -> argparse.ArgumentParser:
     ex = sub.add_parser("expertise", help="决策内核（SPEC-300）：去平台化的路由/定级/判读/拦截")
     ex.add_argument("action", nargs="?", default="check",
                     choices=["check", "route", "authorize", "verdict", "guard", "refine",
-                             "show", "projection-check"])
+                             "show", "projection-check", "admit"])
     ex.add_argument("text", nargs="*", help="route/guard 的用户原话 或 verdict 的命令名")
     ex.add_argument("--args", default="", help="authorize/verdict：真实 argv（空格分隔）")
     ex.add_argument("--code", type=int, default=0, help="verdict：退出码")
@@ -375,6 +375,17 @@ def main(argv: list[str] | None = None) -> int:
                       else (f"NEED_CLARIFY: {result['question']}" if result["need_clarify"]
                             else f"{result['command']}  [{result['authorization']}]  {result['reason']}"))
                 return 0
+            if act == "admit":
+                cmd = args.text[0].strip() if args.text else ""
+                result = engine.admit_command(cmd, args=argv)
+                if args.json:
+                    print(json.dumps(result, ensure_ascii=False, indent=2))
+                elif result["admitted"]:
+                    print(f"ADMITTED: {result['command']} [{result['authorization']}]")
+                else:
+                    print(f"REJECTED ({result['reason']}): {result['detail']}")
+                    print(f"  allowed: {', '.join(result['allowed_commands'])}")
+                return 0 if result["admitted"] else 1
             if act == "authorize":
                 cmd = " ".join(args.text).strip()
                 if not cmd:

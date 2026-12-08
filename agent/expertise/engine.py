@@ -10,6 +10,39 @@ from typing import Any
 from . import ExpertiseError, load
 
 
+def admit_command(name: str, data: dict | None = None, *,
+                  args: list[str] | None = None,
+                  allowed: set[str] | None = None) -> dict:
+    """命令白名单硬闸（fail-loud）：模型/自然语言给的命令名必须真实存在。
+
+    业界依据（2026-12 调研）：tool-call 必须过 gateway 的 allowlist 校验，
+    未知函数名一律拒绝（DeepInspect 五检查之二 / LangChain4j
+    hallucinatedToolNameStrategy）。但**拒绝要带上可用清单**——模型可据此自愈，
+    哑巴式失败只会让它继续瞎猜。
+
+    `allowed` 缺省从 capabilities.yml agent 组反查（与路由表同源）。
+    返回 admitted/admitted=False + reason + allowed_commands，调用方必须尊重 admitted。
+    """
+    from . import _capability_ids_group
+    d = data or load()
+    real = allowed if allowed is not None else _capability_ids_group("agent")
+    name = (name or "").strip()
+    if not name:
+        return {"admitted": False, "reason": "empty_command",
+                "detail": "命令名为空", "allowed_commands": sorted(real),
+                "source": "expertise.admit_command"}
+    if name not in real:
+        return {"admitted": False, "reason": "hallucinated_command",
+                "detail": (f"命令 {name!r} 不在 capabilities.yml agent 组"
+                           f"（模型可能幻觉出不存在的命令；拒绝执行）"),
+                "command": name, "allowed_commands": sorted(real),
+                "source": "expertise.admit_command"}
+    auth = authorize_command(name, d, args=args or [])
+    return {"admitted": True, "command": name, "authorization": auth["level"],
+            "judged": auth["judged"], "allowed_commands": sorted(real),
+            "source": "expertise.admit_command"}
+
+
 def route(text: str, data: dict | None = None) -> dict:
     """意图 → 命令 + 授权级 + 一句话理由。无平台可跑。
 
@@ -59,11 +92,17 @@ def route(text: str, data: dict | None = None) -> dict:
             "candidates": winners,
         }
     cmd = winners[0]
-    level = authorize_command(cmd, d)["level"]
+    # 硬闸：路由结果也必须过白名单（g1 表与 capabilities.yml 可能漂移，
+    # 路由命中不等于命令真实存在——这是 route 与 admit 的双保险）。
+    admit = admit_command(cmd, d)
+    if not admit["admitted"]:
+        return {"need_clarify": True, "question": d["routing"].get(
+            "fallthrough_question", "我不替你猜。"),
+            "candidates": [], "blocked": admit}
     return {
         "need_clarify": False,
         "command": cmd,
-        "authorization": level,
+        "authorization": admit["authorization"],
         "reason": next(r["intent"] for r in intents if r["command"] == cmd),
         "source": "expertise.yml:g1",
     }

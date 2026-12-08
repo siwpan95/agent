@@ -56,7 +56,16 @@ def _minimal_yaml(text: str) -> dict:
             item = body[2:].strip()
             if not isinstance(parent, list):
                 raise ExpertiseError(f"列表项出现在非列表上下文（缩进 {indent}）：{body}")
-            parent.append(_scalar(item))
+            # `- id: x` 是块映射的列表项（后续缩进键值属于同一项）；
+            # `- 纯文本` 才是标量。判定：item 含 ": " 且键不是 URL/路径形态。
+            if _looks_like_mapping(item):
+                m_item: dict = {}
+                key, _, val = item.partition(":")
+                m_item[key.strip()] = _scalar(val) if val.strip() else {}
+                parent.append(m_item)
+                stack.append((indent, m_item))
+            else:
+                parent.append(_scalar(item))
             continue
         if ":" not in body:
             raise ExpertiseError(f"无法解析行：{body}")
@@ -90,6 +99,20 @@ def _minimal_yaml(text: str) -> dict:
             else:
                 parent.append(_scalar(val))
     return _normalize_lists(root)
+
+
+def _looks_like_mapping(item: str) -> bool:
+    """判断 `- ...` 列表项是否是块映射的起始（`- id: x`）而非标量。
+
+    `.workbuddy/skills/x`、`http://a` 这类值虽含冒号但没有「键: 空格」形态，
+    故要求冒号后紧跟空格或位于末尾，且键名是标识符。
+    """
+    key, sep, val = item.partition(":")
+    if not sep or not key or not key.strip():
+        return False
+    if not all(ch.isalnum() or ch in "_-." for ch in key.strip()):
+        return False
+    return not val or val.startswith(" ")
 
 
 def _scalar(token: str) -> Any:
@@ -273,6 +296,24 @@ def validate(data: dict | None = None) -> list[str]:
         problems.append("自精炼应为 5 步")
     if d.get("model_adapter", {}).get("protocol") != "OpenAI-compatible /v1/chat/completions":
         problems.append("model_adapter.protocol 必须是 OpenAI 兼容端点")
+
+    # P3 门面：id 唯一、scope 命令真实存在、首包必须在场
+    personas = d.get("personas", [])
+    if not personas:
+        problems.append("缺 personas（P3 要求至少一个专家门面）")
+    else:
+        ids = [p.get("id") for p in personas]
+        if len(ids) != len(set(ids)):
+            problems.append(f"personas id 重复：{ids}")
+        if "four-repo-control" not in ids:
+            problems.append("personas 必须含首包 four-repo-control")
+        for p in personas:
+            scope = p.get("scope", "all")
+            if scope == "all":
+                continue
+            unknown = sorted(set(scope if isinstance(scope, list) else [scope]) - expected)
+            if unknown:
+                problems.append(f"persona {p.get('id')!r} 的 scope 含未知命令：{unknown}")
     return problems
 
 

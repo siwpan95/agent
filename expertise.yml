@@ -203,3 +203,26 @@ refine_guardrails:
   - "预算：最多 3 轮；同一命令连续两轮不转绿即停；累计改动超过 5 个文件即停。"
   - "锁存与回退：每轮记录 verdict 与 diff 摘要；新轮比上一轮差即回退到上一轮最佳版本，用 git checkout -- 仅回退本轮 L1 文件。"
   - "不变条件：包自检全绿、五仓契约不漂移、L3 清单零触碰。任一条破即整轮作废并回退。"
+
+# ---- 专家门面（P3：同一内核派生多个专家包，验证可复制性）----
+# 门面 = 内核决策面的一个子集视图 + 独立人设/触发面。决策语义仍只有本文件一份；
+# 门面只决定「暴露哪些路由、侧重哪类判定」，不复制任何判据。
+# 依据（2026-12 调研）：Kimi K2.6 Agent Swarm 的「统一内核 + 动态注入角色锚点」、
+# AgentScope 选型表「一个智能体多种专长按需加载上下文 → Skills」。
+personas:
+  - id: four-repo-control
+    display_zh: "五仓总控官"
+    display_en: "Five-Repo Controller"
+    category: "02-Engineering"
+    scope: all
+    max_turns: 60
+    focus: "全量控制面：路由 / 授权 / 判读 / 拦截 / 有界自精炼"
+    default_prompt: "查一下五仓接线，逐条解读 ok / gap / fail"
+  - id: ledger-keeper
+    display_zh: "月账执事"
+    display_en: "Ledger Keeper"
+    category: "02-Engineering"
+    scope: [ledger, status, facts, brief, task, check]
+    max_turns: 40
+    focus: "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发"
+    default_prompt: "本机月账落了吗，帮我读一下状态"

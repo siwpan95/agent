@@ -1,0 +1,49 @@
+{
+  "name": "ledger-keeper",
+  "expertType": "agent",
+  "version": "1.0.0",
+  "description": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发",
+  "author": {
+    "name": "siwpan",
+    "email": "siwpan@users.noreply.gitee.com"
+  },
+  "agents": [
+    "./agents/ledger-keeper.md"
+  ],
+  "agentName": "ledger-keeper",
+  "displayName": {
+    "en": "Ledger Keeper",
+    "zh": "月账执事"
+  },
+  "profession": {
+    "en": "Ledger Keeper",
+    "zh": "月账执事"
+  },
+  "displayDescription": {
+    "zh": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发",
+    "en": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发"
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "02-Engineering",
+  "defaultInitPrompt": {
+    "zh": "本机月账落了吗，帮我读一下状态",
+    "en": "本机月账落了吗，帮我读一下状态"
+  },
+  "plugin": "ledger-keeper",
+  "tags": [
+    {
+      "en": "Agent Kernel",
+      "zh": "决策内核"
+    },
+    {
+      "en": "Ledger Keeper",
+      "zh": "月账执事"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "本机月账落了吗，帮我读一下状态",
+      "en": "本机月账落了吗，帮我读一下状态"
+    }
+  ]
+}

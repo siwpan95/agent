@@ -115,7 +115,7 @@
 | **P0** | 真身抽取 + 内核骨架 + CLI 入口 + 标准 SKILL | 无 | ✅ a162410 |
 | **P1** | 专家包主卡改为渲染投影，双向对账门禁并入 `agent check` | P0 | ✅ 本轮 |
 | P2 | 两个 AI 仓模型训好后经 model adapter 接入（思想统一） | P0 + 模型就绪 | 待模型 |
-| P3 | 五仓入口统一收敛 + 第二专家包验证可复制性 | P1 | 待启动 |
+| P3 | 五仓入口统一收敛 + 第二专家包验证可复制性 | P1 | ✅ 本轮 |
 
 ### P1 完成记录（2026-12-08）
 
@@ -152,3 +152,20 @@
 | `ima-skill-creator/SKILL.md` + `scripts/init_skill.py` | 本地自建 skill 创建器，模板即标准 frontmatter，内置流程型/任务型结构 → P0 产出 SKILL 的模板源 |
 
 据此：P0 生成的标准 SKILL 采用 `name` + `description` + `metadata`（扩展位放内核入口/版本/平台），与 ima 生态同构。
+
+### P3 完成记录（2026-12-08 夜）
+
+**① 命令白名单硬闸**（`engine.admit_command` / `agent expertise admit`）：
+- 命令名必须存在于 `capabilities.yml` agent 组，否则拒绝（exit 1）。
+- 拒绝时**回传完整白名单**（业界最佳实践：拒绝 + 可自愈，非哑巴失败）。来源：DeepInspect《AI response tool-call validation》gateway 五检查（schema → tool-allowlist → argument auth → idempotency → audit）；LangChain4j `hallucinatedToolNameStrategy`；The Neural Base《Tool allowlists》。
+- `route()` 也串联该硬闸：路由命中不等于命令真实存在（g1 表与 capabilities.yml 可能漂移），双保险。
+
+**② 探针接内核链路**：`probe_model_kernel.py` 的 `judge()` 不再自维护命令清单，改为 `subprocess` 调 `agent expertise admit <cmd> --json`；报告新增 `kernel: {admitted, reason, authorization}` 与 `[kernel:xxx]` 标记。实测 7B：`query_wucang_jiexian` / `local_month_bill_status` 均被内核判 `hallucinated_command`。
+
+**③ 第二专家包验证可复制性**（`expert/ledger-keeper/`）：
+- `expertise.yml` 新增 `personas`：`four-repo-control`（scope=all）+ `ledger-keeper`（scope=[ledger,status,facts,brief,task,check]）。
+- 渲染器新增 `render_persona_card` / `render_persona_manifest` / `render_persona_package`；`render_all` 与 `check_projection` 覆盖门面包，漂移即红。
+- 实测产物：可见命令精确收敛 6 条、只读白名单自动过滤 3 条、决策段与 L3 清单完整继承同一真身。
+- 依据：Kimi K2.6 Agent Swarm「统一内核 + 动态注入角色锚点」；AgentScope 选型表「一个智能体多种专长按需加载上下文 → Skills」。
+
+**验证**：`tests/test_personas.py` 8 条 + `tests/test_probe_model_kernel.py` 7 条；全仓 **173/173 绿**；g21 绿；内核 check 绿。

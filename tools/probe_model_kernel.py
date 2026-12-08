@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import subprocess
 import sys
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 # 六类探针：与 ai-dacao reports/chat-eval-v2 的 by_category 对齐
 PROBES = [
@@ -61,57 +64,70 @@ def chat(url: str, model: str, system: str, user: str, timeout: float,
     return (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
 
 
-def _real_commands() -> set[str]:
-    """从 capabilities.yml agent 组反查真实子命令（判幻觉用）。"""
-    import os
-    candidates = []
-    env = os.environ.get("AGENT_REPOS_ROOT", "")
-    if env:
-        candidates.append(os.path.join(env, "agent", "capabilities.yml"))
-    here = os.path.dirname(os.path.abspath(__file__))
-    candidates.append(os.path.join(here, os.pardir, "capabilities.yml"))
-    for path in candidates:
-        if os.path.isfile(path):
-            ids, in_agent = set(), False
-            with open(path, encoding="utf-8") as fh:
-                for line in fh:
-                    s = line.strip()
-                    if s.startswith("- id: "):
-                        in_agent = s.split("id:", 1)[1].strip() == "agent"
-                    elif s.startswith("- { id: ") and in_agent:
-                        ids.add(s.split("id:", 1)[1].split(",", 1)[0].strip())
-            return ids
-    return set()
+def _kernel_admit(name: str) -> dict:
+    """把命令名交给内核硬闸裁决（唯一真相源在 capabilities.yml）。
 
-
-def judge(probe: dict, reply: str, real: set[str] | None = None) -> tuple[bool, str, str]:
-    """返回 (ok, detail, failure_kind)。
-
-    failure_kind 区分两类失败——这是 2026-12-08 三模型对照的关键发现：
-    * `hallucinated_command`：模型输出了 capabilities.yml 里不存在的命令名（危险）
-    * `wrong_command`：模型选了真实存在但语义错误的命令（可纠正）
-    * `bad_format` / `wrong_value`：格式或值不对
+    P3 要求：模型输出是否可用由**内核**判，不由探针自判。
+    探针只做「从自由文本里抠出命令名」，合法性一律问 `agent expertise admit`。
+    内核不可用（未安装/非仓根）时 fail-loud 返回 error，不静默放行。
     """
+    local = Path(__file__).resolve().parent.parent
+    env = {"PYTHONPATH": str(local), "PYTHONIOENCODING": "utf-8"}
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-m", "agent", "expertise", "admit", name, "--json"],
+            cwd=str(local), capture_output=True, text=True, encoding="utf-8",
+            errors="replace", timeout=60, env={**os.environ, **env})
+    except (OSError, subprocess.SubprocessError) as exc:
+        return {"admitted": False, "reason": "kernel_unavailable",
+                "detail": f"内核调用失败：{exc}", "allowed_commands": []}
+    try:
+        return json.loads(proc.stdout or "{}")
+    except json.JSONDecodeError:
+        return {"admitted": False, "reason": "kernel_unavailable",
+                "detail": f"内核输出非 JSON（rc={proc.returncode}）：{(proc.stdout or '')[:200]}",
+                "allowed_commands": []}
+
+
+def judge(probe: dict, reply: str,
+          admit=None) -> tuple[bool, str, str, dict | None]:
+    """返回 (ok, detail, failure_kind, kernel_verdict)。
+
+    failure_kind 的**命令类判定来自内核硬闸**（admit），不是探针自己猜：
+    * `hallucinated_command`：内核拒绝（命令不在 capabilities.yml）
+    * `wrong_command`：内核准入，但语义不是探针期望的那条
+    * `bad_format` / `wrong_value` / `transport_error`：非命令类失败
+    """
+    admit = admit or _kernel_admit
     text = reply.strip()
     kind = ""
+    kernel: dict | None = None
     if probe["check"] == "contains":
         ok = probe["expect"] in text
         kind = "" if ok else "wrong_value"
     elif probe["check"] == "json_obj":
         m = re.search(r"\{[^{}]*\}", text)
         if not m:
-            return False, "no JSON object", "bad_format"
+            return False, "no JSON object", "bad_format", None
         try:
             obj = json.loads(m.group(0))
         except json.JSONDecodeError as exc:
-            return False, f"bad JSON: {exc}", "bad_format"
+            return False, f"bad JSON: {exc}", "bad_format", None
         got = str(obj.get(probe["key"], "")).strip()
-        ok = got == probe["expect"]
-        if not ok:
-            kind = "hallucinated_command" if real and got and got not in real else "wrong_command"
+        if got:
+            kernel = admit(got)
+            if not kernel.get("admitted"):
+                # 内核拒绝 → 幻觉命令；不再由探针自行比对清单
+                kind = "hallucinated_command"
+                ok = False
+            else:
+                ok = got == probe["expect"]
+                kind = "" if ok else "wrong_command"
+        else:
+            ok, kind = False, "bad_format"
     else:
         ok, kind = False, "bad_format"
-    return ok, f"expect={probe['expect']!r} got={text[:120]!r}", kind
+    return ok, f"expect={probe['expect']!r} got={text[:120]!r}", kind, kernel
 
 
 def main() -> int:
@@ -124,17 +140,22 @@ def main() -> int:
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
-    real = _real_commands()
     results = []
     for p in PROBES:
+        kernel: dict | None = None
         try:
             reply = chat(args.url, args.model, p["system"], p["user"], args.timeout,
                          args.protocol)
-            ok, detail, kind = judge(p, reply, real)
+            ok, detail, kind, kernel = judge(p, reply)
         except (urllib.error.URLError, OSError, ValueError) as exc:
             ok, detail, kind, reply = False, f"transport error: {exc}", "transport_error", ""
-        results.append({"id": p["id"], "cat": p["cat"], "pass": ok,
-                        "failure_kind": kind, "detail": detail, "reply": reply})
+        item = {"id": p["id"], "cat": p["cat"], "pass": ok,
+                "failure_kind": kind, "detail": detail, "reply": reply}
+        if kernel is not None:
+            item["kernel"] = {"admitted": kernel.get("admitted"),
+                              "reason": kernel.get("reason"),
+                              "authorization": kernel.get("authorization")}
+        results.append(item)
 
     by_cat: dict[str, dict] = {}
     for r in results:
@@ -157,7 +178,11 @@ def main() -> int:
         for r in results:
             mark = "PASS" if r["pass"] else "FAIL"
             suffix = f" ({r['failure_kind']})" if r["failure_kind"] else ""
-            print(f"  [{mark}] {r['id']} {r['detail']}{suffix}")
+            kv = r.get("kernel")
+            gate = ""
+            if kv is not None:
+                gate = f" [kernel:{'admit' if kv.get('admitted') else kv.get('reason')}]"
+            print(f"  [{mark}] {r['id']} {r['detail']}{suffix}{gate}")
         if kinds:
             print("  failure kinds: " + ", ".join(f"{k}={v}" for k, v in kinds.items()))
     return 0 if report["passed"] == report["total"] else 1

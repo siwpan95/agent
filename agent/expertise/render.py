@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 
 from ..roots import REPOS
@@ -233,6 +234,122 @@ def _card_expected(data: dict, actual_text: str | None) -> tuple[str, str]:
     return segment, rebuilt
 
 
+def _persona_scope(data: dict, persona: dict) -> list[str]:
+    """门面可见的命令集合。scope=all 时取 routing 全量；否则只取列出的（须为真实命令）。"""
+    all_cmds = [r["command"] for r in data.get("routing", {}).get("intents", [])]
+    scope = persona.get("scope", "all")
+    if scope == "all":
+        return all_cmds
+    want = set(scope if isinstance(scope, list) else [scope])
+    unknown = sorted(want - set(all_cmds))
+    if unknown:
+        raise ExpertiseError(f"persona {persona.get('id')!r} 的 scope 含未知命令：{unknown}")
+    return [c for c in all_cmds if c in want]
+
+
+def render_persona_card(data: dict, persona: dict) -> str:
+    """生成某个门面的主卡（决策段来自同一真身，只投影 scope 内的路由）。"""
+    pid = persona["id"]
+    scope = _persona_scope(data, persona)
+    levels = data.get("authorization", {}).get("levels", {})
+    forbidden = data.get("authorization", {}).get("forbidden", [])
+    wl = [c for c in data.get("readonly_whitelist", {}).get("commands", []) if c in scope]
+    traps = data.get("verdict", {}).get("traps", [])
+    steps = data.get("highrisk", {}).get("steps", [])
+    never = data.get("highrisk", {}).get("never_auto_confirm", [])
+    lines = [
+        "---",
+        f"name: {pid}",
+        f"description: {persona.get('focus', '')}（决策语义由 agent 内核派生，禁止手改本卡决策段）",
+        f"displayName:",
+        f"  zh: \"{persona.get('display_zh', pid)}\"",
+        f"  en: \"{persona.get('display_en', pid)}\"",
+        f"maxTurns: {persona.get('max_turns', 40)}",
+        "---",
+        "",
+        f"# {persona.get('display_zh', pid)}",
+        "",
+        "## 0. 本卡是渲染产物",
+        "",
+        "> 决策语义唯一真身：`<REPOS_ROOT>/agent/expertise.yml`。",
+        "> 本卡由 `python -m agent expertise check --write` 生成，**手改会被 `--check` 判红**。",
+        "> 无 WorkBuddy 环境时直接用 `python -m agent expertise <子命令>`，能力完全一致。",
+        "",
+        "## 1. 职责面",
+        "",
+        f"- **定位**：{persona.get('focus', '')}",
+        f"- **可见命令**（{len(scope)} 条）：{', '.join(f'`{c}`' for c in scope)}",
+        f"- **默认开场**：{persona.get('default_prompt', '')}",
+        "",
+        MARKER_BEGIN + " · 本段由 expertise.yml 渲染，禁止手改",
+        "",
+        "### 授权三级",
+        "",
+    ]
+    for k in ("L0", "L1", "L2", "L3"):
+        if k in levels:
+            lines.append(f"- **{k}**：{levels[k]}")
+    lines += ["", "### 只读白名单（本门面可见部分）", ""]
+    lines += [f"- `{c}`" for c in wl] or ["- （本门面无只读项）"]
+    lines += ["", "### 判读三处陷阱", ""]
+    lines += [f"{i + 1}. {t}" for i, t in enumerate(traps)]
+    lines += ["", "### 高危四步", ""]
+    lines += [f"{s.get('id')}. **{s.get('name')}** — {s.get('action')}" for s in steps]
+    lines += ["", "不构成逐项确认：" + "、".join(f"「{x}」" for x in never), ""]
+    lines += ["### L3 禁止（本门面同样适用）", ""]
+    lines += [f"- {x}" for x in forbidden]
+    lines += [
+        "",
+        "## 2. 与全控门面的关系",
+        "",
+        f"- 本门面是全控门面（`four-repo-control`）的子集视图，**共享同一份 expertise.yml**。",
+        "- 门面只决定暴露范围与人设，不复制任何判据；改判据只改真身。",
+        "- 门面之间不共享会话状态；同一命令的授权级在所有门面一致（同源同表）。",
+        MARKER_END,
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def render_persona_manifest(data: dict, persona: dict) -> str:
+    """生成门面的 plugin.json（可被 WorkBuddy 安装）。"""
+    pid = persona["id"]
+    return json.dumps({
+        "name": pid,
+        "expertType": "agent",
+        "version": data.get("version", "1.0.0"),
+        "description": persona.get("focus", ""),
+        "author": {"name": "siwpan", "email": "siwpan@users.noreply.gitee.com"},
+        "agents": [f"./agents/{pid}.md"],
+        "agentName": pid,
+        "displayName": {"en": persona.get("display_en", pid),
+                        "zh": persona.get("display_zh", pid)},
+        "profession": {"en": persona.get("display_en", pid),
+                       "zh": persona.get("display_zh", pid)},
+        "displayDescription": {"zh": persona.get("focus", ""),
+                               "en": persona.get("focus", "")},
+        "avatar": "avatars/expert.png",
+        "categoryId": persona.get("category", "02-Engineering"),
+        "defaultInitPrompt": {"zh": persona.get("default_prompt", ""),
+                              "en": persona.get("default_prompt", "")},
+        "plugin": pid,
+        "tags": [{"en": "Agent Kernel", "zh": "决策内核"},
+                 {"en": persona.get("display_en", pid), "zh": persona.get("display_zh", pid)}],
+        "quickPrompts": [{"zh": persona.get("default_prompt", ""),
+                          "en": persona.get("default_prompt", "")}],
+    }, ensure_ascii=False, indent=2) + "\n"
+
+
+def render_persona_package(data: dict, persona: dict) -> dict[str, str]:
+    """返回 {相对路径: 内容}，供 render_all 与门禁复用。"""
+    pid = persona["id"]
+    base = Path("expert") / pid
+    return {
+        str(base / ".codebuddy-plugin" / "plugin.json"): render_persona_manifest(data, persona),
+        str(base / "agents" / f"{pid}.md"): render_persona_card(data, persona),
+    }
+
+
 def render_all(data: dict | None = None) -> list[str]:
     """渲染所有投影，返回写出的相对路径列表。仅当内容变化才写。"""
     from . import load as _load
@@ -250,10 +367,20 @@ def render_all(data: dict | None = None) -> list[str]:
     actual = _existing(card)
     _seg, expected = _card_expected(d, actual)
     if actual is not None and actual.replace("\r\n", "\n") != expected:
-        lines = actual.replace("\r\n", "\n").splitlines()
         nl = "\r\n" if "\r\n" in actual else "\n"
         card.write_text("\n".join(expected.splitlines()) + nl, encoding="utf-8", newline="")
         written.append(str(CARD_REL))
+
+    # 门面包（除首包 four-repo-control 外——它的主卡是手写平台段 + 投影段混合体）
+    for persona in d.get("personas", []):
+        if persona.get("id") == "four-repo-control":
+            continue
+        for rel, content in render_persona_package(d, persona).items():
+            path = REPOS / "agent" / rel
+            if _existing(path) != content:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8", newline="\n")
+                written.append(rel)
     return written
 
 
@@ -282,4 +409,21 @@ def check_projection(data: dict | None = None) -> list[str]:
                     f"主卡投影漂移：{CARD_REL} 的 EXPERTISE 段与 expertise.yml 不一致（跑 --write）")
         except ExpertiseError as exc:
             problems.append(str(exc))
+
+    # 门面包对账：每个非首包 persona 的两个产物都必须与渲染结果一致
+    for persona in d.get("personas", []):
+        if persona.get("id") == "four-repo-control":
+            continue
+        pid = persona.get("id")
+        try:
+            package = render_persona_package(d, persona)
+        except ExpertiseError as exc:
+            problems.append(str(exc))
+            continue
+        for rel, expected_body in package.items():
+            actual_body = _existing(REPOS / "agent" / rel)
+            if actual_body is None:
+                problems.append(f"门面包缺失：{rel}（跑 agent expertise check --write）")
+            elif actual_body.replace("\r\n", "\n") != expected_body:
+                problems.append(f"门面包漂移：{rel}（persona={pid}，跑 --write）")
     return problems
