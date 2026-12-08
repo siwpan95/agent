@@ -150,8 +150,18 @@ model_adapter:
   already_wired: "agent/ai_bridge.py（DEFAULT_URL=http://127.0.0.1:8765, DEFAULT_MODEL=mock）"
   providers:
     - {id: self_dev,  label: "自研小水管", model: "sft-system-v2", source: "peasy-ai / ai-dacao", status: pending_training}
+    - {id: local_probe, label: "本地现成小模型", model: "Qwen2.5-0.5B", source: "modelscope cache", status: available_probe,
+       path: "C:/Users/13122/.cache/modelscope/models/qwen--Qwen2.5-0.5B/snapshots/master",
+       format: "HF safetensors (BF16, 988MB)", base_model: true,
+       runtime: "tools/model_serve.py + E:/Python314/python.exe (torch/transformers)",
+       note: "基模型非 Instruct，指令遵循弱；仅用于接口通路实测，不作决策体"}
     - {id: external,  label: "真家伙", model: "${AGENT_AI_MODEL}", source: "OpenAI-compatible endpoint", status: available}
   selection_env: AGENT_AI_MODEL
+  # 2026-10-25 独立实测（Agentic Weekly）：0.5B 工具调用 5/5、JSON 提取 0/3；
+  # 1.5B/3B 两项全过。结论：小模型做自然语言入口，结构化判定必须留确定性内核。
+  capability_boundary:
+    probe_0_5b: {fact: "3/3", arithmetic: "3/3", json_extraction: "0/3", tool_call: "5/5", source: "Agentic Weekly 2026-10-25"}
+    design_rule: "模型只做意图理解/草稿；route/authorize/verdict/guard 一律内核确定性执行，不信模型自评"
   discipline:
     - "换模型不动内核、不动专家包、不动治理仓"
     - "模型只提议（计划通道），执行必经 agent tool 双通道 gate"

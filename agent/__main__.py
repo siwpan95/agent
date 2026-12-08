@@ -201,10 +201,32 @@ def _pin_utf8_stdio() -> None:
             pass
 
 
+def _normalize_expertise_args(argv: list[str]) -> list[str]:
+    """把 expertise 的 `--args --write` 归一为 `--args=--write`（argparse 已知坑）。
+
+    P2 实测缺陷：`agent expertise authorize cdp --args --write` 中 `--write` 是
+    子命令自己的布尔选项，argparse 会把它当新选项而非 --args 的值，报
+    "expected one argument"。只对 expertise 子命令的 --args 做局部归一，
+    不动其它子命令的 argv 语义（避免全局副作用）。
+    """
+    if not argv or argv[0] != "expertise":
+        return argv
+    out: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--args" and i + 1 < len(argv) and argv[i + 1].startswith("-"):
+            out.append(f"--args={argv[i + 1]}")
+            i += 2
+            continue
+        out.append(argv[i])
+        i += 1
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     _pin_utf8_stdio()
     ap = _build_parser()
-    args = ap.parse_args(argv)
+    args = ap.parse_args(_normalize_expertise_args(argv if argv is not None else sys.argv[1:]))
 
     if not args.cmd:
         from .home import main as home_main
