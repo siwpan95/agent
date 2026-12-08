@@ -64,14 +64,16 @@ def sha(p):
 
 
 def wb_root():
-    """本机 WorkBuddy「我的专家」市场根。
+    """本机 WorkBuddy 专家目录根：~/.workbuddy/plugins/marketplaces/my-experts。
 
-    官方落点是 marketplaces/my-experts（不是 experts —— 那是官方市场）。
+    2026-12-08 修正：WorkBuddy 只检测 my-experts/plugins 下的专家包；
+    旧值 experts/ 是 CodeBuddy 遗留路径，装进去字节全等也不会出现在专家中心。
     可用 WORKBUDDY_CONFIG_DIR 覆盖，与官方 register_expert.py 同口径。
     """
     cfg = os.environ.get("WORKBUDDY_CONFIG_DIR", "").strip()
     base = Path(cfg) if cfg else Path.home() / ".workbuddy"
     return base / "plugins" / "marketplaces" / "my-experts"
+
 
 
 def check_src():

@@ -57,11 +57,13 @@ python "$EM/register_expert.py" ~/.workbuddy/plugins/marketplaces/my-experts/plu
 ### 手动安装（脚本跑不通时）
 
 ```bash
+
 # 1) 复制到「我的专家」目录（目录名必须是 four-repo-control）
 cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plugins/
 
 # 2) 在 ~/.workbuddy/plugins/marketplaces/my-experts/.codebuddy-plugin/marketplace.json
 #    的 plugins 数组里加一条（version 必填，与 plugin.json 一致）
+
 {"name": "four-repo-control", "source": "./plugins/four-repo-control",
  "version": "1.0.0",
  "description": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。"}
