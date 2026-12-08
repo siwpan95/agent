@@ -109,11 +109,13 @@ def portal_hint(repos_root: Path) -> dict | None:
     这是「入口收敛」的一环——allin 契约的 entrypoint 是 HTML 文档，
     对人的真实入口是门户 UI，不该让人自己去翻目录。
     """
-    # 产品态优先：门户部署在 cordis-browser 上，用户该打开内置副本；
-    # 源码态只作开发兜底（改了 allin/console/apps/ui 还没同步时用）。
+    # 2026-12-09 门户从 allin 摘出并代码级整合进 cordis-browser：
+    # 源码在 browser 仓的 apps/allin-portal/（cordis://portal/ 直供），
+    # resources/console-ui/ 只是打包用构建产物。allin 侧的 console/apps/ui 已删除，
+    # 不再作为候选——否则提示的是一条死路径。
     candidates = [
+        ("source", repos_root / "cordis-browser" / "apps" / "allin-portal" / "index.html"),
         ("bundled", repos_root / "cordis-browser" / "resources" / "console-ui" / "index.html"),
-        ("source", repos_root / "allin" / "console" / "apps" / "ui" / "index.html"),
     ]
     for kind, path in candidates:
         if path.is_file():
