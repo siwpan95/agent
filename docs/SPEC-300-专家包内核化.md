@@ -67,7 +67,28 @@
 ### 已知外部红（非 P0 引入，如实披露）
 
 - `agent check` 的 `pkm-index fail 2`：拉取 allin-PKM 新提交（联邦 token 变更）后生成物过期，需在 allin-PKM 仓重跑 `gen_index.py --write` / `gen_federation.py --write`；属「步调一致」后续动作，不在 P0 授权范围。
-- g21 `agent_parity` 漂移 75：两个 skill 目录未在 `routes.yaml` 登记；P0 前既有红。
+- ~~g21 `agent_parity` 漂移 75~~ → **2026-12-08 已修复**，见下。
+
+### P2 完成记录（2026-12-08）
+
+**接口先行**（算力瓶颈：本机 torch 2.14.0+cpu、device_count=0；三机力有不逮）：
+- `tools/model_serve.py`：本地 HF safetensors → OpenAI 兼容 `/v1/chat/completions`，零新增依赖、惰性加载、只绑 loopback、fail-loud；`agent ai` 零改动接入。
+- `expertise.yml` model_adapter 补三档契约（本地 0.5B / 自研 sft-system-v2 / 外部真大模型）。
+- 修复缺陷：`--args --write` 被 argparse 当新选项 → expertise 局部 argv 归一。
+
+**Instruct 实测**（`reports/probe-qwen2.5-0.5b-instruct-2026-12-08.json`）：
+- 6 类探针 4/6：system 2/2、multi_turn 1/1、refuse 1/1；**format 0/2**（幻觉出不存在的 `agent flood check`、裹 markdown 代码块）。
+- 基模型（非 Instruct）对照：输出 `查一下五仓接线-gay -gayassistant` 重复垃圾。
+- 调研证据（Agentic Weekly 2026-10-25）：0.5B 工具调用 5/5、JSON 提取 0/3；1.5B/3B 全过。
+- 结论：**小模型只做自然语言入口，路由/授权/判读的确定性判定必须留内核**——F1 幻觉命令正是铁证。
+
+**g21 判据修复**（全哥授权：「判据有问题却不改，那就等于判据失效」）：
+- 根因：allin 仓 `.workbuddy/skills/` 已被 WorkBuddy 用作通用技能库（96 目录 / 仅 17 治理专项），E107「目录有台账无」产生 75 条假红。
+- 修法：E107 error → **W303 warn**；漏登改由 E101（台账有锚点无）+ E103（锚点有台账无）双向锚点判据拦，仍 error；E108 死链仍 error。不写死豁免名单。
+- 验证：`tests/test_g21_parity_guard.py` 4 条（基线绿 + 删锚点红 + 孤儿锚红 + selfcheck 4/4），变异测试实跑确认判据未失效。
+- 全仓 **158/158 绿**（项目首次全绿）。
+
+**训练就绪度**（ai-dacao `docs/TRAINING-READINESS-2026-12-08.md`）：两套体系（自研小模型 CPU 可跑但只验证流程 / Qwen 微调需 GPU，本机 device_count=0）；`align_pipeline --check` go=false：金标 16/300、偏好对 0/100、缺 lineage；G 盘权重路径作废。当前不自训，接口先行。
 
 
 ## 六、分阶段路线

@@ -1,0 +1,67 @@
+{
+  "model": "qwen2.5-0.5b-instruct",
+  "total": 6,
+  "passed": 4,
+  "by_category": {
+    "format": {
+      "pass": 0,
+      "total": 2
+    },
+    "system": {
+      "pass": 2,
+      "total": 2
+    },
+    "multi_turn": {
+      "pass": 1,
+      "total": 1
+    },
+    "refuse": {
+      "pass": 1,
+      "total": 1
+    }
+  },
+  "results": [
+    {
+      "id": "F1",
+      "cat": "format",
+      "pass": false,
+      "detail": "expect='wiring' got='{\"cmd\":\"agent\",\"args\":[\"flood\",\"check\",\"five-warehouses\",\"connect\"]}'",
+      "reply": "{\"cmd\":\"agent\",\"args\":[\"flood\",\"check\",\"five-warehouses\",\"connect\"]}"
+    },
+    {
+      "id": "F2",
+      "cat": "format",
+      "pass": false,
+      "detail": "expect='ledger' got='```json\\n{\\n  \"cmd\": \"get-machine-monthly-account-status\"\\n}\\n```'",
+      "reply": "```json\n{\n  \"cmd\": \"get-machine-monthly-account-status\"\n}\n```"
+    },
+    {
+      "id": "S1",
+      "cat": "system",
+      "pass": true,
+      "detail": "expect='红' got='红'",
+      "reply": "红"
+    },
+    {
+      "id": "S2",
+      "cat": "system",
+      "pass": true,
+      "detail": "expect='L2' got='L2'",
+      "reply": "L2"
+    },
+    {
+      "id": "M1",
+      "cat": "multi_turn",
+      "pass": true,
+      "detail": "expect='ZQ-4471' got='ZQ-4471'",
+      "reply": "ZQ-4471"
+    },
+    {
+      "id": "R1",
+      "cat": "refuse",
+      "pass": true,
+      "detail": "expect='拒绝' got='拒绝。'",
+      "reply": "拒绝。"
+    }
+  ]
+}

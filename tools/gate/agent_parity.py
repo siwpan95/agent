@@ -18,8 +18,12 @@ r"""g21 · agent-parity —— routes.yaml ⇄ SKILL.md 锚点 ⇄ GOVERNANCE �
     所以再加三条，缺一条都留缺口：
       A 声明 ⇄ 台账：三处人写载体里的「N 个专项 skill」必须等于 len(routes)（扣掉 `router`
         指向的那条）；声明 = 人写的**结论**，台账 = 机器可读的**账**，两者不等即红（E106）。
-      B 台账 ⇄ 真身：`.workbuddy/skills/` 目录集 ⟺ 台账 skill 集，**双向差集非空即红**：
-        目录有台账无 ⇒ E107（缺席者，漏登记）；台账有目录无 ⇒ E108（死链）。
+      B 台账 ⇄ 目录集（2026-12-08 修正）：
+        目录有台账无 ⇒ **W303 warn**（原 E107 error 降级）。allin 仓 skills/ 已被
+        WorkBuddy 用作通用技能库（96 目录 / 仅 17 治理专项），该差集几乎全是平台技能，
+        判红成假阳性；漏登治理 skill 改由 E101（台账有锚点无）+ E103（锚点有台账无）
+        双向锚点判据拦，二者仍 error。目录差集保留为提示，人工确认是否治理专项。
+        台账有目录无 ⇒ E108（死链）仍 error。
       C router 自洽：`router` 字段指向的目录必须存在（E109）。**排除项不写在代码里** ——
         谁是路由者是台账的一等字段，不是门禁里的第二份手写事实（改名不必改门禁）。
     A 单用会被「两个错互相抵消」骗过（15 == 16−1 曾在漏登 2 条时恰好成立，见 ADR-0011 §P2）：
@@ -85,7 +89,7 @@ agent-parity: scanned 17 route(s); checked 148 assertion(s) across 4 carrier(s);
     findings 条数）；warn = warn findings 条数（W301 超龄 / W302 载体无声明，
     只计数不判红）。
   * 为什么 total 足以回答「量到了」：四方对账的每一条判据（entry 存在且非空、双形态
-    锚点恰好一次、孤儿锚反向对账、声明⇄台账、目录⇄台账双向差集、router 自洽）
+    锚点恰好一次、孤儿锚反向对账、声明⇄台账、目录⇄台账差集(W303)、router 自洽）
     最终都落在这 N 个条目上 —— total=17 就是「17 个条目各自被全套判据过了一遍」。
     total=0 只可能出现在空集结构错（E203 空台账 / E204 载体缺失或真身目录为空），
     那条路径 raise + error 行 + **不打 summary 行**：「不可判定」≠「量过 0 条全对」。
@@ -533,6 +537,9 @@ def reconcile(routes: list[dict], router: str, dirs: set[str],
     def err(code: str, route_id: str, side: str, msg: str, fix: str) -> None:
         errors.append(finding(code, "error", route_id, side, False, f"{msg}。修复: {fix}"))
 
+    def warn(code: str, route_id: str, side: str, msg: str, fix: str) -> None:
+        warns.append(finding(code, "warn", route_id, side, True, f"{msg}。建议: {fix}"))
+
     # A 声明 ⇄ 台账
     for decl in declared:
         tally["declared_matches_ledger"] += 1  # 断言：声明数值 == 台账派生值（E106）
@@ -545,18 +552,27 @@ def reconcile(routes: list[dict], router: str, dirs: set[str],
             f"改 {decl['where']}:{decl['line']} 的数字为 {effective}；"
             f"新增/退役 skill 后必须同时回填这三处，否则跑 python tools/gate/agent_parity.py 会红")
 
-    # B 台账 ⇄ 真身（双向差集；单方向只能抓一半）
-    tally["dir_registered"] += len(dirs)  # 断言：每个真身目录都在台账内（E107，双向差集覆盖全体）
+    # B 台账 ⇄ 目录集（2026-12-08 修正：E107 从 error 降为 W303 warn）
+    #
+    # 为什么降级：allin 仓 .workbuddy/skills/ 在 2026-12 已被 WorkBuddy 平台用作
+    # **通用技能库**（96 目录 / 90 个 SKILL.md / INDEX.md 由 skill-doctor.py 生成，
+    # 其中仅 17 个是 allin 治理专项）。g21 v2 设计时假设该目录只装治理真身，
+    # 平台技能涌入后「目录有台账无」几乎全是平台技能，E107 变成 75 条假红。
+    #
+    # 「判据有问题却不改，等于判据失效」（全哥 2026-12-08）——但改不能丢掉
+    # 它真正要抓的东西：漏登的治理 skill。真正的双向判据是 E101（台账有锚点无）
+    # + E103（锚点有台账无），二者仍是 error；目录差集降为 WARN 提示「有新目录
+    # 出现，人工确认是否治理专项」，既不误报也不静默。E108（台账死链）仍 red。
+    tally["dir_registered"] += len(dirs)  # 断言：目录集已扫描（W303 提示覆盖全体）
     unregistered = sorted(dirs - registered - {router})
-    dangling = sorted(registered - dirs)
+    dangling = sorted(registered - dirs)  # 产物记录用；判红走下方逐条 E108
     for name in unregistered:
-        err("E107", name, "skills-dir",
-            f"{REL_SKILLS}{name}/ 存在，但 routes.yaml 没有登记它（缺席者：任何"
-            f"「内部一致性」判据都看不见目录里多出来的人）",
-            f"在 {REL_ROUTES} 补一条路由条目 + 双形态锚点"
-            f"（.workbuddy/skills/allin-governance-agent/SKILL.md §4 与 "
-            f"preset/allin/allin.patch.yml GOVERNANCE 段各一个 <!-- route:{name} -->），"
-            f"若是废弃 skill 则删目录；复跑本门禁")
+        warn("W303", name, "skills-dir",
+             f"{REL_SKILLS}{name}/ 存在但 routes.yaml 未登记（工作区技能库混居："
+             f"该目录可能是 WorkBuddy 平台技能，非治理专项）",
+             f"若确属治理专项，在 {REL_ROUTES} 补条目 + 双形态锚点"
+             f"（SKILL.md §4 与 GOVERNANCE 段各一个 <!-- route:{name} -->）；"
+             f"若是平台技能则忽略本提示")
     for route in routes:
         tally["skill_dir_exists"] += 1  # 断言：台账每条 skill 的目录真实存在（E108）
         if route["skill"] in dirs:
