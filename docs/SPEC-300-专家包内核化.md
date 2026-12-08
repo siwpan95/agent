@@ -90,6 +90,23 @@
 
 **训练就绪度**（ai-dacao `docs/TRAINING-READINESS-2026-12-08.md`）：两套体系（自研小模型 CPU 可跑但只验证流程 / Qwen 微调需 GPU，本机 device_count=0）；`align_pipeline --check` go=false：金标 16/300、偏好对 0/100、缺 lineage；G 盘权重路径作废。当前不自训，接口先行。
 
+### P2 续：7B 对照实测（2026-12-08 晚）
+
+全哥提供本地 BF16 7B（`D:\.cache\modelscope\models\Qwen--Qwen2.5-7B-Instruct`，15.2GB）。联网调研 + 本机实测试探路径见 `docs/7B-CPU-部署调研-2026-12-08.md`：
+- BF16 直接加载不可行（可用内存 10.4GB < 15GB）；HF→GGUF 转换依赖多文件且需 >15GB 内存；ModelScope GGUF 下载仅 1MB/s。
+- **正解**：`ollama pull qwen2.5:7b-instruct` 20MB/s、3m54s 拉完 Q4_K_M；`OLLAMA_HOST=127.0.0.1:18080` 绕开 Windows 保留端口 11383–11482；原生 `/api/chat` 绕开 Ollama 0.34.4 `/v1` 层并发超时。
+
+**三模型对照**（`reports/model-comparison-2026-12-08.md`，同一套六类探针）：
+| 模型 | 通过 | F1 接线 | F2 月账 |
+|---|---|---|---|
+| 0.5B | 4/6 | 幻觉 `f5` | 幻觉 `get-inbound-requests` |
+| 7B | 4/6 | `query_wucang_jiexian`（自造英文名） | `local_month_bill_status`（自造英文名） |
+| 8B | 4/6 | 超时 | `status`（真实但错） |
+
+**核心结论**：模型变大改善的是**格式合规**（7B 输出合法 JSON），不是**知道有哪些命令**——三档都没输出过真实的 `wiring`/`ledger`。探针新增 `failure_kinds` 判据，自动区分 `hallucinated_command`（命令不在 capabilities.yml）与 `wrong_command`（真实但选错）；7B 两次失败均判 `hallucinated_command`。**路由白名单必须由内核读 capabilities.yml，不能让模型自由输出命令名**——这条纪律不因模型升级而放宽。
+
+验证：`tests/test_probe_model_kernel.py` 5 条（幻觉/选错/正确/格式/白名单加载）；全仓 **163/163 绿**。
+
 
 ## 六、分阶段路线
 

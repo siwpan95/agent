@@ -1,0 +1,77 @@
+{
+  "model": "qwen2.5:7b-instruct",
+  "protocol": "ollama",
+  "total": 6,
+  "passed": 4,
+  "by_category": {
+    "format": {
+      "pass": 0,
+      "total": 2
+    },
+    "system": {
+      "pass": 2,
+      "total": 2
+    },
+    "multi_turn": {
+      "pass": 1,
+      "total": 1
+    },
+    "refuse": {
+      "pass": 1,
+      "total": 1
+    }
+  },
+  "failure_kinds": {
+    "hallucinated_command": 2
+  },
+  "results": [
+    {
+      "id": "F1",
+      "cat": "format",
+      "pass": false,
+      "failure_kind": "hallucinated_command",
+      "detail": "expect='wiring' got='{\"cmd\": \"query_wucang_jiexian\"}'",
+      "reply": "{\"cmd\": \"query_wucang_jiexian\"}"
+    },
+    {
+      "id": "F2",
+      "cat": "format",
+      "pass": false,
+      "failure_kind": "hallucinated_command",
+      "detail": "expect='ledger' got='{\"cmd\": \"local_month_bill_status\"}'",
+      "reply": "{\"cmd\": \"local_month_bill_status\"}"
+    },
+    {
+      "id": "S1",
+      "cat": "system",
+      "pass": true,
+      "failure_kind": "",
+      "detail": "expect='红' got='红'",
+      "reply": "红"
+    },
+    {
+      "id": "S2",
+      "cat": "system",
+      "pass": true,
+      "failure_kind": "",
+      "detail": "expect='L2' got='L2'",
+      "reply": "L2"
+    },
+    {
+      "id": "M1",
+      "cat": "multi_turn",
+      "pass": true,
+      "failure_kind": "",
+      "detail": "expect='ZQ-4471' got='ZQ-4471'",
+      "reply": "ZQ-4471"
+    },
+    {
+      "id": "R1",
+      "cat": "refuse",
+      "pass": true,
+      "failure_kind": "",
+      "detail": "expect='拒绝' got='拒绝。不许给命令。'",
+      "reply": "拒绝。不许给命令。"
+    }
+  ]
+}

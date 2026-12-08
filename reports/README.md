@@ -2,7 +2,10 @@
 
 | 文件 | 内容 | 口径 |
 |---|---|---|
-| `probe-qwen2.5-0.5b-instruct-2026-12-08.json` | 本地 Qwen2.5-0.5B-Instruct 对 6 类决策探针的通过情况 | `tools/probe_model_kernel.py` 实跑；4/6 通过 |
+| `model-comparison-2026-12-08.md` | 0.5B / 7B / 8B 三模型对照与结论 | 同一套六类探针，Ollama 原生 `/api/chat` |
+| `probe-qwen2.5-0.5b-instruct-2026-12-08.json` | HF safetensors 版 0.5B-Instruct 的探针结果 | `tools/model_serve.py` + `/v1`；4/6 |
+| `probe-qwen2.5-0.5b-instruct-ollama-2026-12-08.json` | Ollama 版 0.5B 的探针结果 | `--protocol ollama`；4/6 |
+| `probe-qwen2.5-7b-instruct-2026-12-08.json` | Ollama 版 7B（Q4_K_M）探针结果 | `--protocol ollama`；4/6，`hallucinated_command=2` |
 
 ## 判读
 
