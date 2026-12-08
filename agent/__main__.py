@@ -30,9 +30,15 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=False)
     ck = sub.add_parser("check", help="四仓例行判据：逐个跑 govrule，任一 fail 即 exit 1")
     ck.add_argument("--json", action="store_true")
-    entry = sub.add_parser("entry", help="总入口：选路到被治理仓")
+    entry = sub.add_parser("entry", help="总入口：五仓统一收敛（矩阵 / 选路 / 转派）")
     entry.add_argument("--repo", choices=MANAGED, help="要进入的仓")
     entry.add_argument("--list", action="store_true", help="列出被治理仓与入口")
+    entry.add_argument("--matrix", action="store_true",
+                       help="五仓统一矩阵：角色 / 入口 / 可转派性 / 转派命令")
+    entry.add_argument("--run", action="store_true",
+                       help="把 -- 之后的参数转派给该仓 entrypoint（退出码透传）")
+    entry.add_argument("--dry-run", action="store_true", help="--run 时只打印将执行的命令")
+    entry.add_argument("rest", nargs="*", help="--run 时透传给目标仓的参数")
     sub.add_parser("verify", help="核对三个仓的 agent.contract.yml")
     au = sub.add_parser("audit", help="用验证者信任根核对 run/receipt 签名（失败即 exit 1）")
     au.add_argument("--trust", default="trust/keys")
@@ -159,6 +165,8 @@ def _build_parser() -> argparse.ArgumentParser:
     ex.add_argument("--code", type=int, default=0, help="verdict：退出码")
     ex.add_argument("--source", default="cli", choices=["cli", "boot"], help="verdict：归因段")
     ex.add_argument("--round", type=int, default=1, help="refine：当前轮次")
+    ex.add_argument("--persona", default=None,
+                    help="route：在指定门面的 scope 内路由（门面收窄，不改判据）")
     ex.add_argument("--write", action="store_true", help="check：渲染投影（SKILL.md）")
     ex.add_argument("--json", action="store_true")
     return ap
@@ -370,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not text:
                     print("[expertise] route 需要用户原话", file=sys.stderr)
                     return 2
-                result = engine.route(text)
+                result = engine.route(text, persona=args.persona)
                 print(json.dumps(result, ensure_ascii=False, indent=2) if args.json
                       else (f"NEED_CLARIFY: {result['question']}" if result["need_clarify"]
                             else f"{result['command']}  [{result['authorization']}]  {result['reason']}"))
@@ -489,6 +497,35 @@ def main(argv: list[str] | None = None) -> int:
             print(out.rstrip())
             rc_all = rc_all or proc.returncode
         return rc_all
+
+    if args.cmd == "entry" and args.matrix:
+        from . import entry as entry_mod
+        from .roots import REPOS as _REPOS
+        rows = entry_mod.matrix(_REPOS)
+        print(f"{'仓':<18}{'可转派':<8}{'形态':<16}入口")
+        ok = True
+        for r in rows:
+            if not r["ok"]:
+                ok = False
+                print(f"{r['repo']:<18}{'NO':<8}{r['kind']:<16}{r['reason']}")
+                continue
+            mark = "YES" if r["dispatchable"] else "no"
+            print(f"{r['repo']:<18}{mark:<8}{r['kind']:<16}{r['entrypoint']}")
+            if not r["dispatchable"]:
+                print(f"{'':<18}{'':<8}{'':<16}└ {r['dispatch_reason']}")
+            if r.get("portal"):
+                p = r["portal"]
+                print(f"{'':<18}{'':<8}{'':<16}└ 门户入口（{p['kind']}）：{p['path']}")
+        return 0 if ok else 1
+
+    if args.cmd == "entry" and args.run:
+        from . import entry as entry_mod
+        from .roots import REPOS as _REPOS
+        if not args.repo:
+            print("[entry] --run 需要 --repo 指定目标仓", file=sys.stderr)
+            return 2
+        return entry_mod.dispatch(args.repo, list(args.rest), _REPOS,
+                                  dry_run=args.dry_run)
 
     if args.cmd == "entry" and args.list:
         for row in report["repos"]:

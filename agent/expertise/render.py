@@ -326,18 +326,69 @@ def render_persona_manifest(data: dict, persona: dict) -> str:
                         "zh": persona.get("display_zh", pid)},
         "profession": {"en": persona.get("display_en", pid),
                        "zh": persona.get("display_zh", pid)},
-        "displayDescription": {"zh": persona.get("focus", ""),
-                               "en": persona.get("focus", "")},
-        "avatar": "avatars/expert.png",
+        # 平台建议 displayDescription 40–50 字（实测：过短/过长都 warning）。
+        "displayDescription": {
+            "zh": (persona.get("focus", "") + "；判据与授权由 agent 内核派生")[:50],
+            "en": (f"{persona.get('display_en', pid)}: {persona.get('focus', '')}")[:80],
+        },
+        # 不声明 avatar：派生门面不复制首包的头像资产；平台校验器允许缺省
+        # （只有声明了 avatar 才查文件是否存在）。需要头像时再单独放。
         "categoryId": persona.get("category", "02-Engineering"),
         "defaultInitPrompt": {"zh": persona.get("default_prompt", ""),
                               "en": persona.get("default_prompt", "")},
         "plugin": pid,
-        "tags": [{"en": "Agent Kernel", "zh": "决策内核"},
-                 {"en": persona.get("display_en", pid), "zh": persona.get("display_zh", pid)}],
-        "quickPrompts": [{"zh": persona.get("default_prompt", ""),
-                          "en": persona.get("default_prompt", "")}],
+        # 平台校验器硬要求：tags 恰好 3 个、quickPrompts 恰好 3 个。
+        "tags": [
+            {"en": "Agent Kernel", "zh": "决策内核"},
+            {"en": persona.get("display_en", pid), "zh": persona.get("display_zh", pid)},
+            {"en": "Governance", "zh": "治理"},
+        ],
+        "quickPrompts": [
+            {"zh": persona.get("default_prompt", ""),
+             "en": persona.get("default_prompt", "")},
+            {"zh": f"{persona.get('display_zh', pid)}：现在这仓的判据是绿还是红？给证据。",
+             "en": "Is the repo green or red right now? Show evidence."},
+            {"zh": "这一步需要我逐项确认吗？如果要，把编号清单列出来。",
+             "en": "Does this need item-by-item confirmation? List the numbered items."},
+        ],
     }, ensure_ascii=False, indent=2) + "\n"
+
+
+def render_persona_readme(data: dict, persona: dict) -> str:
+    """门面包的 README（平台建议项，也给人看安装/边界/复跑口径）。"""
+    pid = persona["id"]
+    scope = _persona_scope(data, persona)
+    return "\n".join([
+        f"# {persona.get('display_zh', pid)}（{pid}）",
+        "",
+        f"> {persona.get('focus', '')}",
+        "",
+        "## 这个包是什么",
+        "",
+        "同一 `agent` 内核派生的**专家门面**：决策语义（路由/授权/判读/拦截）全部来自",
+        f"`<REPOS_ROOT>/agent/expertise.yml`，本包只有人设、触发面与可见命令子集（{len(scope)} 条）。",
+        "",
+        "## 安装",
+        "",
+        "```bash",
+        "python expert/install.py --package expert/ledger-keeper",
+        "```",
+        "",
+        "## 无平台也能用",
+        "",
+        "```bash",
+        "python -m agent expertise check          # 真身与投影一致",
+        "python -m agent expertise route \"<原话>\" --json",
+        "python -m agent entry --matrix            # 五仓统一入口",
+        "```",
+        "",
+        "## 边界",
+        "",
+        "- 本卡的决策段是**渲染产物**，手改会被 `agent expertise check` 判红。",
+        "- 改判据只改 `expertise.yml`，再 `--write`，本包随之更新。",
+        "- 门面共享同一内核，不复制任何判据；门面之间授权级一致。",
+        "",
+    ])
 
 
 def render_persona_package(data: dict, persona: dict) -> dict[str, str]:
@@ -347,6 +398,7 @@ def render_persona_package(data: dict, persona: dict) -> dict[str, str]:
     return {
         str(base / ".codebuddy-plugin" / "plugin.json"): render_persona_manifest(data, persona),
         str(base / "agents" / f"{pid}.md"): render_persona_card(data, persona),
+        str(base / "README.md"): render_persona_readme(data, persona),
     }
 
 

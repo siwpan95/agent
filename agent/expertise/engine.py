@@ -43,7 +43,8 @@ def admit_command(name: str, data: dict | None = None, *,
             "source": "expertise.admit_command"}
 
 
-def route(text: str, data: dict | None = None) -> dict:
+def route(text: str, data: dict | None = None, *,
+          persona: str | None = None) -> dict:
     """意图 → 命令 + 授权级 + 一句话理由。无平台可跑。
 
     匹配策略（确定性，不调用模型）：按 g1 意图类里的关键词计分，取最高分；
@@ -74,12 +75,30 @@ def route(text: str, data: dict | None = None) -> dict:
         "cdp": ["浏览器", "自动化取数", "cdp"],
         "guide": ["指引", "说明", "怎么用", "指南"],
     }
+    # 门面收窄：给定 persona 时只在其 scope 内评分，且 primary 命令加权。
+    # 这不是让门面改判据，而是让「月账」这种词在月账门面里落到 ledger，
+    # 而不是在 facts/status/ledger 之间反问——门面本来就是用来收窄空间的。
+    scope_set: set[str] | None = None
+    primary: set[str] = set()
+    if persona:
+        p = next((x for x in d.get("personas", []) if x.get("id") == persona), None)
+        if p is None:
+            raise ExpertiseError(f"未知门面 {persona!r}")
+        raw = p.get("scope", "all")
+        if raw != "all":
+            scope_set = set(raw if isinstance(raw, list) else [raw])
+        primary = set(p.get("primary", []))
+
     scores: dict[str, int] = {}
     for row in intents:
         cmd = row["command"]
+        if scope_set is not None and cmd not in scope_set:
+            continue
         # 只匹配用户原话里的显式关键词；不用 intent 文本反向匹配——
         # 否则「月账」出现在 facts 的 intent 描述里，任何句子都会给它加分。
         score = sum(1 for kw in keywords.get(cmd, []) if kw in text)
+        if score and cmd in primary:
+            score += 2  # 门面主责加权：同分时主责命令胜出
         scores[cmd] = score
     best = max(scores.values()) if scores else 0
     winners = [c for c, s in scores.items() if s == best]
@@ -99,13 +118,21 @@ def route(text: str, data: dict | None = None) -> dict:
         return {"need_clarify": True, "question": d["routing"].get(
             "fallthrough_question", "我不替你猜。"),
             "candidates": [], "blocked": admit}
-    return {
+    result = {
         "need_clarify": False,
         "command": cmd,
         "authorization": admit["authorization"],
         "reason": next(r["intent"] for r in intents if r["command"] == cmd),
         "source": "expertise.yml:g1",
     }
+    # conditional 命令只给了命令名、没给子命令 → 必须提示「确认要哪一项」，
+    # 否则会把 ledger status（只读）当成 ledger push（外发）处理。
+    row = next((r for r in d["verdict"]["commands"] if r["command"] == cmd), None)
+    if row and "conditional" in str(row.get("write_disk")) + str(row.get("external")) + str(row.get("judged")):
+        result["needs_args"] = True
+        result["arg_options"] = [r.get("arg") or "(无参数)"
+                                 for r in (d["verdict"].get("arg_levels", {}).get(cmd) or [])]
+    return result
 
 
 def authorize_command(command: str, data: dict | None = None, *,
@@ -121,8 +148,24 @@ def authorize_command(command: str, data: dict | None = None, *,
     judged = str(verdict.get("judged", "no"))
     write = str(verdict.get("write_disk", "no"))
     external = str(verdict.get("external", "no"))
-    # L2 优先：写盘 / 外发 / conditional 一律逐项确认
-    if write == "yes" or external == "yes" or "conditional" in (write, external, judged):
+    # conditional 命令按首个参数定级（数据在 verdict.arg_levels）；
+    # 未匹配到就保持保守 L2——宁可多问，不可把写操作当只读放行。
+    arg_levels = (d.get("verdict", {}).get("arg_levels") or {}).get(command) or []
+    matched = None
+    if args:
+        first = str(args[0])
+        for row in arg_levels:
+            if str(row.get("arg", "")) == first:
+                matched = str(row.get("level"))
+                break
+    elif arg_levels:
+        for row in arg_levels:
+            if str(row.get("arg", "")) == "":
+                matched = str(row.get("level"))
+                break
+    if matched and matched in ("L0", "L1", "L2"):
+        level = matched
+    elif write == "yes" or external == "yes" or "conditional" in (write, external, judged):
         level = "L2"
     elif command in wl or judged in ("yes", "only_check"):
         level = "L0"

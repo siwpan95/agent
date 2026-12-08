@@ -20,10 +20,9 @@
     "zh": "月账执事"
   },
   "displayDescription": {
-    "zh": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发",
-    "en": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发"
+    "zh": "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发；判据与授权由 agent 内核派生",
+    "en": "Ledger Keeper: 月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发"
   },
-  "avatar": "avatars/expert.png",
   "categoryId": "02-Engineering",
   "defaultInitPrompt": {
     "zh": "本机月账落了吗，帮我读一下状态",
@@ -38,12 +37,24 @@
     {
       "en": "Ledger Keeper",
       "zh": "月账执事"
+    },
+    {
+      "en": "Governance",
+      "zh": "治理"
     }
   ],
   "quickPrompts": [
     {
       "zh": "本机月账落了吗，帮我读一下状态",
       "en": "本机月账落了吗，帮我读一下状态"
+    },
+    {
+      "zh": "月账执事：现在这仓的判据是绿还是红？给证据。",
+      "en": "Is the repo green or red right now? Show evidence."
+    },
+    {
+      "zh": "这一步需要我逐项确认吗？如果要，把编号清单列出来。",
+      "en": "Does this need item-by-item confirmation? List the numbered items."
     }
   ]
 }

@@ -79,13 +79,21 @@ def wb_root():
 
 
 def check_src():
+    """包源自检：只校验「装上去能不能用」，不校验首包的固定文件数。
+
+    2026-12-09 修正：原来硬编码 5 目录 / 12 文件是 four-repo-control 的数字，
+    用它卡同一内核派生的门面（如 ledger-keeper 只有 plugin.json + agents/）
+    会把合规包判成不合规。改为校验平台的硬要求：
+    * plugin.json 可解析且 name == plugin；
+    * agents 数组里每个路径真实存在；
+    * tags / quickPrompts 恰好 3 个（平台校验器硬要求）；
+    * 声明了 avatar 才查文件。
+    """
     if SRC is None or not SRC.is_dir():
         return err(2, "找不到包源目录：同级下没有任何含 .codebuddy-plugin/plugin.json 的目录")
-    files = [p for p in SRC.rglob("*") if p.is_file()]
-    dirs = [p for p in SRC.rglob("*") if p.is_dir()]
-    if len(files) != 12 or len(dirs) != 5:
-        return err(2, "包源结构不符：%d 目录 / %d 文件（应为 5 / 12）" % (len(dirs), len(files)))
     j = SRC / ".codebuddy-plugin" / "plugin.json"
+    if not j.is_file():
+        return err(2, "包源缺 .codebuddy-plugin/plugin.json：%s" % SRC)
     try:
         meta = json.load(io.open(j, encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
@@ -94,8 +102,20 @@ def check_src():
     if not meta.get("name") or meta.get("name") != meta.get("plugin"):
         return err(2, "plugin.json 的 name=%r / plugin=%r 不一致或为空"
                    % (meta.get("name"), meta.get("plugin")))
-    print("[install] 源包自检通过：5 目录 / 12 文件 / name=%s / version=%s"
-          % (meta.get("name"), meta.get("version")))
+    for rel in meta.get("agents") or []:
+        if not (SRC / rel).is_file():
+            return err(2, "plugin.json 声明的 agents 路径不存在：%s" % rel)
+    for key in ("tags", "quickPrompts"):
+        n = len(meta.get(key) or [])
+        if n != 3:
+            return err(2, "plugin.json 的 %s 必须恰好 3 个（平台校验器要求），实际 %d" % (key, n))
+    avatar = meta.get("avatar") or ""
+    if avatar and not (SRC / avatar).is_file():
+        return err(2, "plugin.json 声明了 avatar 但文件不存在：%s" % avatar)
+    files = [p for p in SRC.rglob("*") if p.is_file()]
+    dirs = [p for p in SRC.rglob("*") if p.is_dir()]
+    print("[install] 源包自检通过：%d 目录 / %d 文件 / name=%s / version=%s"
+          % (len(dirs), len(files), meta.get("name"), meta.get("version")))
     return 0
 
 
@@ -151,7 +171,25 @@ def main():
     ap.add_argument("--check", action="store_true", help="只检查，不写入")
     ap.add_argument("--uninstall", action="store_true", help="移走包并回滚索引登记")
     ap.add_argument("--force", action="store_true", help="目标已存在时覆盖（旧版会先备份）")
+    ap.add_argument("--package", default=None,
+                    help="包源目录（默认：脚本所在目录）。用于装同一内核派生的其它门面，"
+                         "如 expert/ledger-keeper")
     a = ap.parse_args()
+
+    # 门面可复制性：包源可换，安装逻辑只有一份（不复制脚本、不特调）。
+    if a.package:
+        global SRC, PKG, VERSION, DESC
+        SRC = Path(a.package).resolve()
+        mm = {}
+        pj = SRC / ".codebuddy-plugin" / "plugin.json"
+        if pj.is_file():
+            try:
+                mm = json.load(io.open(pj, encoding="utf-8"))
+            except Exception as exc:  # noqa: BLE001
+                return err(2, "读不了 plugin.json：%s" % exc)
+        PKG = mm.get("name", "")
+        VERSION = mm.get("version", "")
+        DESC = mm.get("description", "")
 
     if hasattr(sys.stdout, "reconfigure"):
         try:
@@ -233,7 +271,13 @@ def main():
 
     print("")
     print("[install] 完成。下一步：")
-    print("  1) 重启 WorkBuddy，专家列表里应出现「五仓总控官」")
+    dn = ""
+    try:
+        _pj = json.load(io.open(SRC / ".codebuddy-plugin" / "plugin.json", encoding="utf-8"))
+        dn = ((_pj.get("displayName") or {}).get("zh") or "")
+    except Exception:  # noqa: BLE001
+        pass
+    print("  1) 重启 WorkBuddy，专家列表里应出现「%s」" % (dn or PKG))
     print("  2) 目标机需能跑 `python -m agent --version`（否则一提问就会 boot:11 报红）")
     print("     五仓不在同一父目录时，先设 AGENT_REPOS_ROOT 指向五仓根")
     print("  3) 首次试问「查一下五仓接线」最省事：它同时验启动自证、wiring 14 边、@ 引用")

@@ -169,3 +169,34 @@
 - 依据：Kimi K2.6 Agent Swarm「统一内核 + 动态注入角色锚点」；AgentScope 选型表「一个智能体多种专长按需加载上下文 → Skills」。
 
 **验证**：`tests/test_personas.py` 8 条 + `tests/test_probe_model_kernel.py` 7 条；全仓 **173/173 绿**；g21 绿；内核 check 绿。
+
+### P3 收尾（2026-12-09 凌晨）
+
+**① 五仓入口统一收敛**（`agent/entry.py` + `agent entry --matrix/--run`）：
+- 五仓契约的 entrypoint 形态参差（`python -m` / `npm run` / 内联 `python -c` / `.html` 文档），本模块统一分类并分别处理。
+- `--matrix`：一张表给出 角色 / 入口 / 可转派性 / 转派命令；不可转派的**明说原因**（不假装成功）。
+- `--run`：可转派的透传执行，**退出码原样返回**；不可转派 exit 3 + 给人工入口。
+- 修实测缺陷：`--repo agent --run -- ledger status` 曾拼成 `python -m agent status ledger status`。
+  改为「有参数走模块派发（取 `python -m <mod>` 前缀）、无参数原样跑入口」。
+- allin 的 entrypoint 是文档 → 自动补 `portal` 提示，**优先指 cordis-browser 内置门户**
+  （`resources/console-ui/index.html`），源码态兜底。
+
+**② 月账执事装进 WorkBuddy**（`expert/ledger-keeper/`）：
+- `install.py` 泛化 `--package`，安装逻辑一份、包源可换（不复制脚本、不特调）。
+- 修两道门禁的真缺陷：结构校验原硬编码「5 目录/12 文件」（首包数字）→ 改为校验平台硬要求
+  （plugin.json 可解析、agents 路径存在、tags/quickPrompts 恰好 3 个、声明 avatar 才查文件）；
+  渲染器原只给 2 tags / 1 quickPrompt → 补齐 3/3 并加 README，平台校验器 **0 warning / VALID**。
+- 实测：字节复核 3 文件全等、索引 1→2 条、平台 `validate_expert.py` 判 valid。
+
+**③ 门面收窄路由 + 按参数定级**（实测暴露的两处缺陷）：
+- `route(..., persona=)` 在门面 scope 内评分，`primary` 命令加权：月账门面问「月账落了吗」
+  直接落 `ledger`（全控门面仍三选一反问，两个门面共享同一份判据）。
+- `verdict.arg_levels`：conditional 命令按首参定级——`ledger status` L0 / `tick` L1 / `push` L2，
+  未列参数一律 L2（不许把写操作猜成只读）。此前 `ledger status` 被判 L2，属与 g21 同类的假红。
+- `route` 对 conditional 命令返回 `needs_args` + `arg_options`，提示确认子命令。
+
+**④ 浏览器控制通道**：cordis-browser 的既定设计是「CDP 不占自身主通路，留给外部自动化」——
+`CORDIS_CDP_PORT` 显式开启且只监听 loopback，`npm run playwright:smoke` 用 `connectOverCDP`。
+agent 侧 `agent cdp` 已存在，接的就是这条通道，不需要改浏览器设计。
+
+**验证**：全仓 **198/198 绿**；内核 check/projection 绿；g21 绿；月账执事平台校验 VALID。

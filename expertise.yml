@@ -92,6 +92,30 @@ verdict:
     - {command: task,          write_disk: yes,        judged: yes,         external: no}
     - {command: cdp,           write_disk: yes,        judged: no,          external: yes}
     - {command: guide,         write_disk: no,         judged: no,          external: conditional}
+  # conditional 命令按首个参数定级（否则 ledger status 这种只读查询被误判 L2，
+  # 与 g21 假红同类）。未列出的参数一律落到该命令的保守级（L2）。
+  arg_levels:
+    ledger:
+      - {arg: status, level: L0}
+      - {arg: tick,   level: L1}
+      - {arg: push,   level: L2}
+    flow:
+      - {arg: status, level: L0}
+      - {arg: consume, level: L1}
+      - {arg: produce, level: L1}
+    rollout:
+      - {arg: show,     level: L0}
+      - {arg: guard,    level: L1}
+      - {arg: advance,  level: L1}
+      - {arg: reverse,  level: L1}
+    guide:
+      - {arg: check,   level: L0}
+      - {arg: build,   level: L1}
+      - {arg: run,     level: L2}
+    hosts:
+      - {arg: "",      level: L2}
+    tool:
+      - {arg: "",      level: L2}
   exit_codes:
     judged:   {0: green, 1: red, 2: usage_error, 3: precondition_failed}
     boot:     {10: interpreter_unavailable, 11: repos_root_unresolved, 12: data_plane_missing, 13: forward_timeout}
@@ -223,6 +247,7 @@ personas:
     display_en: "Ledger Keeper"
     category: "02-Engineering"
     scope: [ledger, status, facts, brief, task, check]
+    primary: [ledger]
     max_turns: 40
     focus: "月账差额 / 入账天数 / 任务账本；不做发布、结构变更、外发"
     default_prompt: "本机月账落了吗，帮我读一下状态"
