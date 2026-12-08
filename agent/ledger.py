@@ -66,6 +66,23 @@ def host_name() -> str:
     return os.environ.get("ALLIN_MACHINE") or socket.gethostname()
 
 
+def machine_key(repos: Path, host: str | None = None) -> str:
+    """本机在 `事实源/机器/` 下的**目录名**（复用仓库已有大小写）。
+
+    2026-12-09 实测缺陷：`socket.gethostname()` 返回小写 `siwpan`，而仓库目录是
+    `SIWPAN`。Windows 文件系统不区分大小写，写入落到同一文件，但**登记的相对路径
+    串**是小写 —— 于是 INDEX 里同一个账本被登记成多行（FACT-39 / 51 / 77）。
+    这里以仓库现状为准：目录已存在就沿用它的大小写，不存在才用 host 原名。
+    """
+    h = host or host_name()
+    base = repos / "allin" / "docs" / "事实源" / "机器"
+    if base.is_dir():
+        for p in base.iterdir():
+            if p.is_dir() and p.name.lower() == h.lower():
+                return p.name
+    return h
+
+
 def month_of(day: _dt.date | None = None) -> str:
     return (day or _dt.date.today()).strftime("%Y-%m")
 
@@ -237,7 +254,7 @@ def status(repos: Path, *, month: str | None = None, host: str | None = None,
            source: Path | None = None, ledger: Path | None = None,
            data: dict | None = None) -> dict:
     month = month or month_of()
-    host = host or host_name()
+    host = machine_key(repos, host)
     source = source or Path(os.environ.get("ALLIN_WORKBUDDY_ROOT", Path.home() / "WorkBuddy"))
     ledger = ledger or ledger_path(repos, host, month)
     data = data or _scan(repos, month, host, source, ledger)
@@ -433,7 +450,7 @@ def _print_status(st: dict, *, as_json: bool) -> None:
 
 def main(repos: Path, args) -> int:
     month = args.month or month_of()
-    host = args.host or host_name()
+    host = machine_key(repos, args.host)
     source = Path(args.source) if args.source else Path(
         os.environ.get("ALLIN_WORKBUDDY_ROOT", Path.home() / "WorkBuddy"))
     ledger = Path(args.ledger) if args.ledger else ledger_path(repos, host, month)
@@ -749,7 +766,7 @@ def _prereqs(repos: Path, host: str) -> list[dict]:
 
 def install_automation(repos: Path, args) -> int:
     """打印安装卡；**不代建**任何系统任务（写调度器属高风险，交给人按卡操作）。"""
-    host = args.host or host_name()
+    host = machine_key(repos, args.host)
     # 两个解释器别混：prompt 里的 `-m agent` 必须用当前 agent 的解释器；
     # 公共核 allin_governance 才走 _python(repos)（allin 自己的 venv）。
     py = sys.executable
