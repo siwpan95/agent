@@ -33,21 +33,44 @@ python expert/install.py --uninstall  # 移走包并回滚索引登记
 
 退出码：`0` 成功 / `1` 找不到 WorkBuddy 插件目录 / `2` 复制或字节校验失败 / `3` 索引登记失败 / `4` 已存在需 `--force`。
 
+### 官方安装方式（推荐，与平台同口径）
+
+平台自带 `expert-manager` 技能，四个脚本从建到注册一条链。落点必须是
+`marketplaces/my-experts`——那是「我的专家」市场；`marketplaces/experts` 是官方市场，别放那里。
+
+```bash
+EM=~/.workbuddy/plugins/cache/workbuddy-builtin/skill-expert-manager/<版本>/scripts
+
+# 1) 先校验（必须零 error；warning 可接受）
+python "$EM/validate_expert.py" ~/.workbuddy/plugins/marketplaces/my-experts/plugins/four-repo-control
+
+# 2) 再注册 —— 不做这步，装了也看不见
+python "$EM/register_expert.py" ~/.workbuddy/plugins/marketplaces/my-experts/plugins/four-repo-control
+
+# 3) 重启 WorkBuddy
+```
+
+`register_expert.py` 会写 `my-experts/.codebuddy-plugin/marketplace.json`，条目含
+`name` / `source` / `description` / `version` 四个字段；`version` 与 `plugin.json` 不一致时
+平台会去一个不存在的缓存目录找包，表象是「注册成功但列表里没有」。
+
 ### 手动安装（脚本跑不通时）
 
 ```bash
-# 1) 复制到插件目录（目录名必须是 four-repo-control）
-cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/experts/plugins/
+# 1) 复制到「我的专家」目录（目录名必须是 four-repo-control）
+cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plugins/
 
-# 2) 在 ~/.workbuddy/plugins/marketplaces/experts/.codebuddy-plugin/marketplace.json
-#    的 plugins 数组里加一条
+# 2) 在 ~/.workbuddy/plugins/marketplaces/my-experts/.codebuddy-plugin/marketplace.json
+#    的 plugins 数组里加一条（version 必填，与 plugin.json 一致）
 {"name": "four-repo-control", "source": "./plugins/four-repo-control",
+ "version": "1.0.0",
  "description": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。"}
 
 # 3) 重启 WorkBuddy
 ```
 
-**目录名不能改**：门禁用目录名推主卡文件名（`agents/<目录名>.md`），改名会当场假红。
+**目录名不参与判据**：门禁的主卡文件名取 `plugin.json` 的 `agentName`，包目录被平台改成
+`my-<name>` 也能跑。但目录名与 `plugin.json.name` 一致时最不容易踩坑。
 
 ## 首次验证
 

@@ -31,6 +31,9 @@ import sys
 from pathlib import Path
 
 P = Path(__file__).resolve().parent.parent
+# plugin.json 先加载：主卡文件名取 agentName 而非目录名 —— 目录名可能被平台改成
+# `my-<name>` 等形式（他机实测），用目录名推文件名会当场假红。
+J = json.loads((P / ".codebuddy-plugin" / "plugin.json").read_text(encoding="utf-8"))
 BS = "/"
 ABS = re.compile(r"[A-Za-z]:[\\/]|(?:^|[\s\"'(])(?:/Users|/home|/g/|~/)")
 AT = re.compile(r"@(references|scripts|agents)/[A-Za-z0-9._-]+")
@@ -61,15 +64,15 @@ CATS = set("""
 """.split())
 
 # 预算表：只含被平台注入 / 被展示的文本。scripts/*.py 只在执行时被读，不占注入预算，故不设限。
-CAP = ("README.md 4000 plugin.json 3200 four-repo-control.md 18000 g1-intent-routing.md 3000 "
+CAP = ("README.md 4000 plugin.json 3200 %s.md 18000 g1-intent-routing.md 3000 "
        "g3-verdict-caliber.md 2000 g4-readonly-whitelist.md 900 g5-highrisk-runbook.md 2000 "
-       "boundary-governance-skill.md 1200").split()
+       "boundary-governance-skill.md 1200" % J["agentName"]).split()
 
 # 结构口径：蓝图 §2 登记的 12 个文件（dirname 之外多一少一都红）
 EXPECT = {
     ".codebuddy-plugin/plugin.json",
     "README.md",
-    "agents/%s.md" % P.name,
+    "agents/%s.md" % J["agentName"],
     "avatars/expert.png",
     "references/boundary-governance-skill.md",
     "references/g1-intent-routing.md",
@@ -104,7 +107,6 @@ RED = []
 T = {p: p.read_text(encoding="utf-8", errors="replace") for p in sorted(P.rglob("*"))
      if p.is_file() and p.suffix in (".md", ".py", ".json")}
 DOC = {p: t for p, t in T.items() if p.suffix != ".py"}
-J = json.loads((P / ".codebuddy-plugin" / "plugin.json").read_text(encoding="utf-8"))
 
 
 def chk(ok, tag, want="-", got=""):
@@ -113,7 +115,7 @@ def chk(ok, tag, want="-", got=""):
 
 
 def card():
-    return T[P / "agents" / (P.name + ".md")]
+    return T[P / "agents" / (J["agentName"] + ".md")]
 
 
 def frontmatter():
@@ -136,7 +138,8 @@ def degraded():
 def g1():
     cjk = len(re.findall("[\u4e00-\u9fff]", J["displayDescription"]["zh"]))
     chk(not [k for k in REQ if k not in J], "1.1 req-16", "16 fields", len(J))
-    chk(J["name"] == J["plugin"] == P.name, "1.2 name", "3-way equal", P.name)
+    # 目录名不参与判据：平台可能把包目录改成 my-<name> 等形式，name==plugin 才是平台的硬要求
+    chk(J["name"] == J["plugin"], "1.2 name", "name == plugin", J["name"])
     chk(40 <= cjk <= 50, "1.3 cjk", "40-50", cjk)
     chk(len(J["tags"]) == 3 == len(J["quickPrompts"]), "1.4 tags", "3/3",
         "%d/%d" % (len(J["tags"]), len(J["quickPrompts"])))

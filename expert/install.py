@@ -27,8 +27,31 @@ import sys
 import time
 from pathlib import Path
 
-PKG = "four-repo-control"
-SRC = Path(__file__).resolve().parent / PKG
+def find_pkg_dir():
+    """定位包源目录：优先本脚本所在目录自身，其次同级任意含 plugin.json 的目录。
+
+    不按固定名字找 —— 平台可能把包目录改成 `my-<name>` 等形式（他机实测），
+    写死目录名会让脚本报「找不到包源」。
+    """
+    base = Path(__file__).resolve().parent
+    if (base / ".codebuddy-plugin" / "plugin.json").is_file():
+        return base
+    for d in sorted(base.iterdir()):
+        if d.is_dir() and (d / ".codebuddy-plugin" / "plugin.json").is_file():
+            return d
+    return None
+
+
+SRC = find_pkg_dir()
+PKG = ""
+VERSION = ""
+if SRC is not None:
+    try:
+        _m = json.load(io.open(SRC / ".codebuddy-plugin" / "plugin.json", encoding="utf-8"))
+        PKG = _m.get("name", "")
+        VERSION = _m.get("version", "")
+    except Exception:  # noqa: BLE001
+        PKG = ""
 
 
 def err(code, msg):
@@ -41,13 +64,19 @@ def sha(p):
 
 
 def wb_root():
-    """本机 WorkBuddy 插件根：~/.workbuddy/plugins/marketplaces/experts。"""
-    return Path.home() / ".workbuddy" / "plugins" / "marketplaces" / "experts"
+    """本机 WorkBuddy「我的专家」市场根。
+
+    官方落点是 marketplaces/my-experts（不是 experts —— 那是官方市场）。
+    可用 WORKBUDDY_CONFIG_DIR 覆盖，与官方 register_expert.py 同口径。
+    """
+    cfg = os.environ.get("WORKBUDDY_CONFIG_DIR", "").strip()
+    base = Path(cfg) if cfg else Path.home() / ".workbuddy"
+    return base / "plugins" / "marketplaces" / "my-experts"
 
 
 def check_src():
-    if not SRC.is_dir():
-        return err(2, "找不到包源目录：%s" % SRC)
+    if SRC is None or not SRC.is_dir():
+        return err(2, "找不到包源目录：同级下没有任何含 .codebuddy-plugin/plugin.json 的目录")
     files = [p for p in SRC.rglob("*") if p.is_file()]
     dirs = [p for p in SRC.rglob("*") if p.is_dir()]
     if len(files) != 12 or len(dirs) != 5:
@@ -57,18 +86,21 @@ def check_src():
         meta = json.load(io.open(j, encoding="utf-8"))
     except Exception as exc:  # noqa: BLE001
         return err(2, "plugin.json 无法解析：%s" % exc)
-    if meta.get("name") != PKG:
-        return err(2, "plugin.json 的 name=%r，与目录名 %r 不一致" % (meta.get("name"), PKG))
+    # 只校验 name 非空且 == plugin —— 目录名不参与，平台可能改写（他机实测为 my- 前缀）
+    if not meta.get("name") or meta.get("name") != meta.get("plugin"):
+        return err(2, "plugin.json 的 name=%r / plugin=%r 不一致或为空"
+                   % (meta.get("name"), meta.get("plugin")))
     print("[install] 源包自检通过：5 目录 / 12 文件 / name=%s / version=%s"
           % (meta.get("name"), meta.get("version")))
     return 0
 
 
-def register(idx, dry):
+def register(idx, dry, dirname=None):
     """把四条登记进 marketplace.json（幂等）。返回 0 或错误码。"""
     entry = {
         "name": PKG,
-        "source": "./plugins/" + PKG,
+        "source": "./plugins/" + (dirname or PKG),
+        "version": VERSION,
         "description": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。",
     }
     if not idx.is_file():
@@ -120,6 +152,11 @@ def main():
 
     plugins_dir = root / "plugins"
     target = plugins_dir / PKG
+    # 平台可能把包目录改成 my-<name>（他机实测）；已存在就沿用那个名字，别另开一份
+    alt = plugins_dir / ("my-" + PKG)
+    if alt.is_dir() and not target.is_dir():
+        target = alt
+    dirname = target.name
     idx = root / ".codebuddy-plugin" / "marketplace.json"
 
     # 卸载
@@ -151,7 +188,7 @@ def main():
             same = sorted(p.relative_to(SRC).as_posix() for p in SRC.rglob("*") if p.is_file())
             diff = [r for r in same if not (target / r).is_file() or sha(target / r) != sha(SRC / r)]
             print("[install][check] 与源包一致：%s" % ("是" if not diff else "否：%s" % diff[:5]))
-        return register(idx, dry=True) if idx.is_file() else err(3, "找不到索引：%s" % idx)
+        return register(idx, dry=True, dirname=dirname) if idx.is_file() else err(3, "找不到索引：%s" % idx)
 
     # 安装
     if target.exists():
@@ -171,7 +208,7 @@ def main():
         return err(2, "复制后字节不符：%s" % bad)
     print("[install] 字节复核通过：%d 个文件全等" % len(rels))
 
-    rc = register(idx, dry=False)
+    rc = register(idx, dry=False, dirname=dirname)
     if rc:
         return rc
 
