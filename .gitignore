@@ -24,5 +24,6 @@ tools/gate/audit/
 
 # installer bundle 构建产物（可重生，不入库）
 installer/bundle/
+installer/*.zip
 dist_wheel/
 gen/
