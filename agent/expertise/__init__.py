@@ -284,6 +284,15 @@ def check(*, as_json: bool = False, write: bool = False) -> int:
         print(f"[EXPERTISE] {exc}", file=sys_stderr())
         return 1
     problems = validate(data)
+    # P1：本命令与 `agent check` 必须同一口径——真身合法但投影漂移同样是红。
+    # 否则「同一结果两种归因」（g3 陷阱 3），比不查更坏。
+    # --write 时先跳过投影检查（渲染本就是修漂移），渲染后再复验。
+    from .render import check_projection
+    if not write:
+        try:
+            problems += check_projection(data)
+        except ExpertiseError as exc:
+            problems.append(str(exc))
     if as_json:
         print(json.dumps({"ok": not problems, "digest": digest(),
                           "problems": problems}, ensure_ascii=False, indent=2))
@@ -303,6 +312,14 @@ def check(*, as_json: bool = False, write: bool = False) -> int:
         if not as_json:
             for w in written:
                 print(f"  rendered: {w}")
+        # 渲染后复验：确认投影已与真身一致，否则报错不许静默通过
+        post = check_projection(data)
+        if post:
+            problems += post
+            if not as_json:
+                print("[EXPERTISE] FAIL（渲染后仍漂移）", file=sys_stderr())
+                for p in post:
+                    print(f"  - {p}", file=sys_stderr())
     return 1 if problems else 0
 
 

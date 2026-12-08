@@ -102,6 +102,10 @@ cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plug
 
 歧义时本专家应反问一句，不猜。
 
-## 为什么放在这里而不是 `.workbuddy/skills/`
+## 安装落点
+
+专家包源码放 `expert/four-repo-control/`，安装落点是 WorkBuddy 的 plugins 目录；标准 SKILL 投影在 `expert/skill/`（跨平台、不依赖 WorkBuddy）。**不进 `.workbuddy/skills/`**——那是治理 skill 真身目录，投放会触发 g21 对账红（E107）。
+
+## 为什么源码不进 `.workbuddy/skills/`
 
 `tools/gate/agent_parity.py` 的 skill 真身取 **agent ∪ allin 两仓 `.workbuddy/skills/` 的并集**，往那里多放一个目录会直接让 g21 对账多一条红（E107）。专家包的源码放 `expert/`，**安装落点**才进 WorkBuddy 的 plugins 目录，两者互不干扰。

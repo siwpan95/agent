@@ -132,3 +132,57 @@ def test_drift_detection(tmp_path, data):
         assert render.check_projection(data) != []
     finally:
         p.write_text(original, encoding="utf-8")
+
+
+def test_card_projection_matches(data):
+    """主卡 EXPERTISE 段必须与真身渲染逐字节一致。"""
+    assert render.check_projection(data) == []
+
+
+def test_card_has_exactly_one_marker_pair(data):
+    p = ex.REPOS / "agent" / render.CARD_REL
+    lines = p.read_text(encoding="utf-8").splitlines()
+    assert sum(ln.strip().startswith(render.MARKER_BEGIN) for ln in lines) == 1
+    assert sum(ln.strip().startswith(render.MARKER_END) for ln in lines) == 1
+
+
+def test_card_drift_detection(data):
+    """手改主卡投影段 → 检出漂移。"""
+    p = ex.REPOS / "agent" / render.CARD_REL
+    original = p.read_text(encoding="utf-8")
+    try:
+        p.write_text(original.replace("### 授权三级", "### 授权三级（手改）", 1),
+                     encoding="utf-8")
+        problems = render.check_projection(data)
+        assert any("主卡投影漂移" in x for x in problems)
+    finally:
+        p.write_text(original, encoding="utf-8")
+
+
+def test_card_broken_marker_fails_loud(data):
+    """marker 缺失/重复 → fail-loud，不静默跳过。"""
+    p = ex.REPOS / "agent" / render.CARD_REL
+    original = p.read_text(encoding="utf-8")
+    try:
+        p.write_text(original.replace("<!-- EXPERTISE:END -->", "", 1), encoding="utf-8")
+        problems = render.check_projection(data)
+        assert any("marker" in x or "主卡" in x for x in problems)
+    finally:
+        p.write_text(original, encoding="utf-8")
+
+
+def test_expertise_check_and_agent_check_same_verdict(data):
+    """g3 陷阱 3：同一漂移不许两种归因——两个命令必须同口径判红。"""
+    from agent.check import _expertise_row
+    p = ex.REPOS / "agent" / render.CARD_REL
+    original = p.read_text(encoding="utf-8")
+    try:
+        p.write_text(original.replace("### 授权三级", "### 授权三级 手改", 1),
+                     encoding="utf-8")
+        # expertise.check_projection 与 agent check 的 _expertise_row 必须同时报红
+        assert any("主卡投影漂移" in x for x in render.check_projection(data))
+        row = _expertise_row(ex.REPOS)
+        assert row["verdict"] == "fail" and row["blocking"] >= 1
+    finally:
+        p.write_text(original, encoding="utf-8")
+    assert _expertise_row(ex.REPOS)["verdict"] == "pass"

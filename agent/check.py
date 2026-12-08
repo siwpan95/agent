@@ -71,6 +71,41 @@ def _contract_version_problems(home: Path) -> list[str]:
 
 
 
+def _expertise_row(repos: Path) -> dict:
+    """决策内核门禁（SPEC-300 P1）：真身 schema + C4 反查 + 两处投影漂移。
+
+    与 govrule 无关、离线可判。裸仓/临时仓没有决策真身时跳过（与 pkm-index
+    「无 INDEX 跳过」同口径）——「没有这个子系统」不等于「子系统坏了」。
+    """
+    exp = repos / "agent" / "expertise.yml"
+    if not exp.is_file():
+        return {"repo": "agent-expertise", "verdict": "pass", "blocking": 0,
+                "detail": "无决策真身（跳过）"}
+    try:
+        from . import expertise as ex
+        from .expertise import render as ex_render
+        data = ex.load(exp)
+        problems = ex.validate(data)
+        skill = repos / "agent" / ex_render.SKILL_REL
+        card = repos / "agent" / ex_render.CARD_REL
+        if not skill.is_file() or skill.read_text(encoding="utf-8", newline="").replace(
+                "\r\n", "\n") != ex_render.render_skill(data):
+            problems.append("标准 SKILL.md 投影漂移")
+        if card.is_file():
+            actual = card.read_text(encoding="utf-8", newline="")
+            _seg, expected = ex_render._card_expected(data, actual)
+            if actual.replace("\r\n", "\n") != expected:
+                problems.append("主卡 EXPERTISE 段投影漂移")
+        else:
+            problems.append("主卡缺失")
+    except Exception as exc:  # noqa: BLE001 - 门禁自身异常即红，不静默跳过
+        problems = [f"决策内核门禁异常：{exc}"]
+    return {"repo": "agent-expertise", "verdict": "fail" if problems else "pass",
+            "blocking": len(problems),
+            "detail": "；".join(problems) if problems
+                      else "真身 schema + C4 + 双投影一致"}
+
+
 def _index_fresh_row(repos: Path) -> dict:
     """PKM 生成物新鲜度（P1「只有 --check，没有门禁」的接线 + S2 联邦视图）。
 
@@ -221,6 +256,10 @@ def run(repos: Path, *, as_json: bool = False) -> int:
 
     # PKM 生成型 INDEX 的新鲜度（P1：复盘 2026-12-06「只有 --check，没有门禁」的接线）。
     rows.append(_index_fresh_row(repos))
+
+    # 决策内核门禁（SPEC-300 P1）：真身 schema + C4 反查 + 两处投影漂移。
+    # 与 govrule 无关、离线可判；任一失败即 blocking，fail-loud。
+    rows.append(_expertise_row(repos))
 
     failed = [r for r in rows if r["verdict"] != "pass"]
     if as_json:

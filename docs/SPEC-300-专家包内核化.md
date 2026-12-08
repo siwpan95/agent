@@ -72,12 +72,27 @@
 
 ## 六、分阶段路线
 
-| 阶段 | 内容 | 依赖 |
-|---|---|---|
-| **P0（本轮）** | 真身抽取 + 内核骨架 + CLI 入口 + 标准 SKILL | 无 |
-| P1 | 专家包主卡改为渲染投影，双向对账门禁并入 `agent check` | P0 |
-| P2 | 两个 AI 仓模型训好后经 model adapter 接入（思想统一） | P0 + 模型就绪 |
-| P3 | 五仓入口统一收敛 + 第二专家包验证可复制性 | P1 |
+| 阶段 | 内容 | 依赖 | 状态 |
+|---|---|---|---|
+| **P0** | 真身抽取 + 内核骨架 + CLI 入口 + 标准 SKILL | 无 | ✅ a162410 |
+| **P1** | 专家包主卡改为渲染投影，双向对账门禁并入 `agent check` | P0 | ✅ 本轮 |
+| P2 | 两个 AI 仓模型训好后经 model adapter 接入（思想统一） | P0 + 模型就绪 | 待模型 |
+| P3 | 五仓入口统一收敛 + 第二专家包验证可复制性 | P1 | 待启动 |
+
+### P1 完成记录（2026-12-08）
+
+联网调研（P1 专项）结论：
+- **Agent card 没有统一开放标准**：WorkBuddy `agents/*.md`、Nanika persona、Astropods RFC-3 `AGENT.md`、DSH persona 四家格式互不兼容；Astropods 明文「纯描述性、不驱动行为」。故主卡只能保留为 WorkBuddy 专有界面，不能跨平台化——**能跨平台的是 SKILL.md（P0 已出），不是主卡**。
+- DSH persona 设计文档给出可借范式：模板头部固定声明不可被卡片覆盖 + 硬底线清单（工具/审批/沙箱不可覆盖）——与本项目 g5 的 L3 禁止清单同思路，验证了「平台人格不得覆盖内核判据」的分层。
+- 来源：WorkBuddy 专家包创建文档（腾讯云）、Nanika PERSONA-STANDARD、Astropods RFC-3 Agent Card Spec、DSH persona 设计文档（GitHub）。
+
+实现：
+- 主卡 §1 授权三级 / §3 五步 / §5 L1 白名单 / §6 输出契约 / §7 高危+L3 / §9 停止 / §10 自精炼 → 替换为 `<!-- EXPERTISE:BEGIN/END -->` 投影段，内容由 `expertise.yml` 渲染；平台界面段（§0 启动自证、§1 身份与五仓分工、§2 擅长、§4 引用写法、§8 治理边界、§11 回写映射）保留手写。
+- 原段落独有细节（L1 回写 9 行表、四张参考表、L2 命令清单、回传五项、停止升级、自精炼三护栏）已补入 `expertise.yml`，投影不丢信息。
+- 渲染器新增 `render_card_segment()` / `_card_expected()` / `check_projection()` 覆盖双投影；`expertise check` 与 `agent check` 同口径判漂移（g3 陷阱 3：不许两种归因）。
+- `agent check` 新增 `agent-expertise` 门禁行；裸仓无真身时跳过（同 pkm-index「无 INDEX 跳过」口径）。
+
+验收：`tests/test_expertise.py` 22 条（含主卡漂移、marker 配对、两命令同口径）；全仓 152/153（唯一红为 P0 前既有 g21）；端到端篡改主卡 → 两命令同时判红，恢复转绿，`--write` 可修。
 
 ## 七、来源清单
 

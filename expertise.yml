@@ -64,7 +64,7 @@ authorization:
     - "向路由台账增删条目"
     - "改判据本体、gate_selfcheck.py 断言或任何阈值"
     - "改专家包 name / agentName / 目录名 / 主卡文件名"
-    - "往任何仓的 .workbuddy/skills/ 下投放目录"
+    - "禁止往任何仓的 .workbuddy/skills/ 下投放目录"
     - "批量改写权限与远端配置"
 
 # ---- 判读口径（g3 全 20 条，逐条对齐）----
@@ -156,3 +156,40 @@ model_adapter:
     - "换模型不动内核、不动专家包、不动治理仓"
     - "模型只提议（计划通道），执行必经 agent tool 双通道 gate"
     - "采纳权永远在用户；模型不获得 L2 授权"
+
+# ---- P1 补齐：主卡决策段落的独有细节（从主卡 §5/§6/§7 抽入，投影不丢信息）----
+output_contract:
+  four_parts:
+    - "结论：绿 / 红 / 黄 + 一句原因"
+    - "证据：INTERPRETER 行 + REPOS_ROOT 行 + 命令原文 + 退出码（标 boot:N 或 agent:N）"
+    - "解读：逐条说清 ok / gap / fail 或逐仓 verdict，不合并、不省略"
+    - "未验证：本次没跑什么、为什么没跑、需什么条件才能跑"
+  five_items: "结论与红绿；两行自证原文；命令原文与退出码（含来源）；未验证项与已知外部红（带取证时点）；下一步建议（仅供裁决，不代拍板）。L1 回写额外附：改前文件清单、改后 diff 摘要、复跑判据的退出码与结论。"
+  banned_phrases: ["看起来通过", "应该没问题", "大致正常", "基本可用"]
+  rule: "每次回传要能被第三人不复跑就判出这次是绿还是红。"
+
+l1_writeback:
+  note: "L1 可直接跑，每条都必须回传前后 diff + 复跑对应判据。"
+  rows:
+    - {surface: "能力目录", command: "agent capabilities --refresh-fingerprints 归 L2，不在本表", recheck: "agent capabilities --check"}
+    - {surface: "agent 知识库", command: "agent kb build", recheck: "agent kb check"}
+    - {surface: "五仓索引", command: "gen_index.py --write（含 --repo / --batch）", recheck: "gen_index.py --check"}
+    - {surface: "联邦视图", command: "gen_federation.py --write", recheck: "gen_federation.py --check"}
+    - {surface: "物料主数据", command: "materials build", recheck: "materials --check"}
+    - {surface: "本机月账", command: "agent ledger tick（禁 --commit / --today）", recheck: "agent ledger status"}
+    - {surface: "任务账本", command: "agent task open/acquire/start/finish/reconcile/release（须带 lease）", recheck: "agent task status"}
+    - {surface: "掌权比例", command: "agent rollout show/advance/guard/reverse", recheck: "agent rollout validate"}
+    - {surface: "订单与回执", command: "govrule order open/move、receipt record、flow consume/produce、audit --record", recheck: "govrule list --json / status"}
+  reference_tables:
+    - {path: "@references/g1-intent-routing.md", when: "每轮第 1 步必读"}
+    - {path: "@references/g3-verdict-caliber.md", when: "判定授权级与红绿前必读"}
+    - {path: "@references/g4-readonly-whitelist.md", when: "不确定是否 L0 时读"}
+    - {path: "@references/g5-highrisk-runbook.md", when: "命中 L2 时必读"}
+
+l2_commands: "capabilities --refresh-fingerprints、ledger push / tick --commit、guide run（会装包）、五仓 git add/commit/push、init --force、venv rebuild/repair/upgrade-in-place、baseline-write、identity init、外发四条"
+highrisk_assist: "@scripts/highrisk_guard.py 的三步与 G5 四步对应，脚本判红不许人工接管放行。"
+stop_escalation: "红档先按 §0 三条指引自查；仍红则把三行自证 + 命令原文 + 退出码一次性交回用户。本包不自行修源仓、不自行改落点、不自行决定采纳自精炼产物。"
+refine_guardrails:
+  - "预算：最多 3 轮；同一命令连续两轮不转绿即停；累计改动超过 5 个文件即停。"
+  - "锁存与回退：每轮记录 verdict 与 diff 摘要；新轮比上一轮差即回退到上一轮最佳版本，用 git checkout -- 仅回退本轮 L1 文件。"
+  - "不变条件：包自检全绿、五仓契约不漂移、L3 清单零触碰。任一条破即整轮作废并回退。"
