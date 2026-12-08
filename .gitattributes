@@ -1,0 +1,15 @@
+# 换行策略
+#
+# expert/ 下的专家包对**字节长度**敏感：#   - agents/four-repo-control.md 硬上限 18,000（现值 12,936）
+#   - README.md 3,986 / 4,000（CRLF 口径直接越界）
+#   - references/g3-verdict-caliber.md 1,972 / 2,000
+#   - references/g4-readonly-whitelist.md 845 / 900
+# 本仓 core.autocrlf=true，若不钉死，检出时会 LF→CRLF，上列文件全部超预算，
+# 包自带的 gate_selfcheck.py 会当场判红（这是设计行为，不是误报）。
+#
+# 故：expert/ 一律入库与检出都用 LF，不做任何换行转换；PNG 按二进制处理。
+expert/** text eol=lf
+expert/**/*.png binary
+
+# 本文件自身也钉 LF，免得每次 add 都告警
+.gitattributes text eol=lf

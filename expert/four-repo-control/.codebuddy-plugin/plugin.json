@@ -1,0 +1,61 @@
+{
+  "name": "four-repo-control",
+  "expertType": "agent",
+  "version": "1.0.0",
+  "description": "Conversational control plane for the four-repo system: routes a request to the right agent subcommand, runs it through the repo venv CLI, reports pass or fail by exit code, and blocks every high-risk action until it is confirmed item by item.",
+  "author": {
+    "name": "siwpan",
+    "email": "siwpan@users.noreply.gitee.com"
+  },
+  "agents": [
+    "./agents/four-repo-control.md"
+  ],
+  "agentName": "four-repo-control",
+  "displayName": {
+    "en": "Four-Repo Controller",
+    "zh": "四仓总控官"
+  },
+  "profession": {
+    "en": "Four-Repo Controller",
+    "zh": "四仓总控官"
+  },
+  "displayDescription": {
+    "zh": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。",
+    "en": "Control plane over four repos: route intent to the right subcommand, run it through the repo CLI, report pass or fail by exit code, and block high-risk actions until each is confirmed."
+  },
+  "avatar": "avatars/expert.png",
+  "categoryId": "02-Engineering",
+  "defaultInitPrompt": {
+    "zh": "查一下四仓接线，逐条解读 ok / gap / fail",
+    "en": "Check the four-repo wiring and explain each ok / gap / fail edge"
+  },
+  "plugin": "four-repo-control",
+  "tags": [
+    {
+      "en": "Four-Repo Control",
+      "zh": "四仓总控"
+    },
+    {
+      "en": "Command Routing",
+      "zh": "命令选路"
+    },
+    {
+      "en": "Exit-Code Verdict",
+      "zh": "退出码判读"
+    }
+  ],
+  "quickPrompts": [
+    {
+      "zh": "查一下四仓接线，逐条解读 ok / gap / fail",
+      "en": "Check the four-repo wiring and explain each ok / gap / fail edge"
+    },
+    {
+      "zh": "本机月账落了吗，帮我读一下状态",
+      "en": "Is this month's ledger booked? Read the local status"
+    },
+    {
+      "zh": "agent 仓有几个改动没提交，我要同步到远端（先列范围）",
+      "en": "Sync the pending changes in the agent repo to the remote (list the scope first)"
+    }
+  ]
+}
