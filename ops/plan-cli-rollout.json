@@ -1,0 +1,60 @@
+{
+  "schema": "agent/task/v1",
+  "objective": "给发布区待补 CLI 的 9 个仓补齐统一 CLI 入口（info/version/selfcheck/launch），逐仓跑 info 验证，并回写结果到任务账本与月账",
+  "steps": [
+    {
+      "id": "ai-dacao-archive",
+      "capability": "publish_area_cli.apply",
+      "reason": "内容归档仓，无入口无自检；补 CLI 后至少有 info 可查版本与规模",
+      "mode": "write"
+    },
+    {
+      "id": "ai-dacao-dnd",
+      "capability": "publish_area_cli.apply",
+      "reason": "DND 正文仓，无入口无自检；补 CLI 让创作仓也可被治理面扫描",
+      "mode": "write"
+    },
+    {
+      "id": "ai-dacao-shushan",
+      "capability": "publish_area_cli.apply",
+      "reason": "蜀山正文仓（顶层平铺书籍文件），补 CLI 便于统计与发布前自检",
+      "mode": "write"
+    },
+    {
+      "id": "allin-pkm",
+      "capability": "publish_area_cli.apply",
+      "reason": "PKM 知识图谱仓，只有 MANIFEST 校验；补 CLI 统一入口",
+      "mode": "write"
+    },
+    {
+      "id": "dict-scene-engine",
+      "capability": "publish_area_cli.apply",
+      "reason": "Cordis 插件架构项目，预发布阶段；补 CLI 便于发布前体检",
+      "mode": "write"
+    },
+    {
+      "id": "docx-converter",
+      "capability": "publish_area_cli.apply",
+      "reason": "有 pyproject 版本但无入口脚本；补 CLI 后可 info/version",
+      "mode": "write"
+    },
+    {
+      "id": "four-repo-env",
+      "capability": "publish_area_cli.apply",
+      "reason": "四仓环境虚拟机相关仓，无入口；补 CLI 便于环境自证",
+      "mode": "write"
+    },
+    {
+      "id": "particlefx",
+      "capability": "publish_area_cli.apply",
+      "reason": "有版本有自检但无入口；补 CLI 接上自检与启动",
+      "mode": "write"
+    },
+    {
+      "id": "worldwright",
+      "capability": "publish_area_cli.apply",
+      "reason": "有版本无入口；补 CLI 便于发布前体检",
+      "mode": "write"
+    }
+  ]
+}

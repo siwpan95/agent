@@ -252,7 +252,10 @@ class TaskStore:
         steps = [Step.from_dict(s).as_dict() for s in raw_steps]
         if len({s["id"] for s in steps}) != len(steps):
             raise TaskInvalid("step id 必须唯一")
-        tid = task_id or _dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + uuid.uuid4().hex[:6]
+        # id 必须过 `_task_dir` 的小写校验；`%Y%m%dT%H%M%SZ` 会带大写 T/Z，
+        # 于是自动生成的 id 自己判自己非法（2026-12-09 实跑 `task open` 首条就撞上）。
+        tid = task_id or (_dt.datetime.now(_dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+                          + "-" + uuid.uuid4().hex[:6]).lower()
         d = self._task_dir(tid)
         if d.exists():
             raise TaskInvalid(f"任务已存在：{tid}")
