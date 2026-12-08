@@ -45,11 +45,13 @@ def find_pkg_dir():
 SRC = find_pkg_dir()
 PKG = ""
 VERSION = ""
+DESC = ""
 if SRC is not None:
     try:
         _m = json.load(io.open(SRC / ".codebuddy-plugin" / "plugin.json", encoding="utf-8"))
         PKG = _m.get("name", "")
         VERSION = _m.get("version", "")
+        DESC = _m.get("description", "")
     except Exception:  # noqa: BLE001
         PKG = ""
 
@@ -103,14 +105,29 @@ def register(idx, dry, dirname=None):
         "name": PKG,
         "source": "./plugins/" + (dirname or PKG),
         "version": VERSION,
-        "description": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。",
+        "description": "五仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。",
     }
     if not idx.is_file():
         return err(3, "找不到市场索引：%s" % idx)
     data = json.load(io.open(idx, encoding="utf-8"))
     names = [x.get("name") for x in data.get("plugins", [])]
     if PKG in names:
-        print("[install] 索引已登记过，跳过（条目数 %d）" % len(names))
+        # 已登记时同步元信息：否则升了版本号 marketplace.json 还停在旧值，
+        # 平台会按旧版本去找缓存目录，表象是「改了看不到」。
+        changed = False
+        for x in data.get("plugins", []):
+            if x.get("name") != PKG:
+                continue
+            for k, v in (("version", VERSION), ("description", DESC), ("source", "./plugins/" + (dirname or PKG))):
+                if v and x.get(k) != v:
+                    x[k] = v
+                    changed = True
+        if changed and not dry:
+            io.open(idx, "w", encoding="utf-8", newline="\n").write(
+                json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+            print("[install] 索引已更新 version/description（条目数 %d）" % len(names))
+            return 0
+        print("[install] 索引已登记且元信息一致，跳过（条目数 %d）" % len(names))
         return 0
     if dry:
         print("[install][check] 索引未登记，需要追加一条（现 %d 条）" % len(names))
@@ -216,10 +233,10 @@ def main():
 
     print("")
     print("[install] 完成。下一步：")
-    print("  1) 重启 WorkBuddy，专家列表里应出现「四仓总控官」")
+    print("  1) 重启 WorkBuddy，专家列表里应出现「五仓总控官」")
     print("  2) 目标机需能跑 `python -m agent --version`（否则一提问就会 boot:11 报红）")
-    print("     四仓不在同一父目录时，先设 AGENT_REPOS_ROOT 指向四仓根")
-    print("  3) 首次试问「查一下四仓接线」最省事：它同时验启动自证、wiring 11 边、@ 引用")
+    print("     五仓不在同一父目录时，先设 AGENT_REPOS_ROOT 指向五仓根")
+    print("  3) 首次试问「查一下五仓接线」最省事：它同时验启动自证、wiring 14 边、@ 引用")
     return 0
 
 

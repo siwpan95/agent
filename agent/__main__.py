@@ -42,7 +42,7 @@ def _build_parser() -> argparse.ArgumentParser:
     au.add_argument("--record", action="store_true")
     au.add_argument("--freshness-days", type=int, default=0)
     au.add_argument("--ca-review-days", type=int, default=0)
-    wr = sub.add_parser("wiring", help="四仓接线静态自检（契约/证据/目标）")
+    wr = sub.add_parser("wiring", help="五仓接线静态自检（契约/证据/目标）")
     wr.add_argument("--json", action="store_true")
     br = sub.add_parser("brief", help="一段式上下文：事实 + 知识 + 链条 + 契约（只读）")
     br.add_argument("--topic", help="知识检索主题（不给则跳过知识段）")

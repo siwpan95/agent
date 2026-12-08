@@ -65,7 +65,7 @@ cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plug
 #    的 plugins 数组里加一条（version 必填，与 plugin.json 一致）
 
 {"name": "four-repo-control", "source": "./plugins/four-repo-control",
- "version": "1.0.0",
+ "version": "1.1.0",
  "description": "五仓总控对话入口：判任务类型选路，经 CLI 按退出码报红绿，本地幂等回写，高风险动作逐项拦截。"}
 
 # 3) 重启 WorkBuddy

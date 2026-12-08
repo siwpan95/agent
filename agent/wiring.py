@@ -21,6 +21,18 @@ import sys
 from pathlib import Path
 
 EDGES = [
+    {"id": "agent-pkm-genindex", "layer": "校验", "flow": "agent→allin-PKM", "from": "agent", "to": "allin-PKM",
+     "kind": "call", "assert": "exists", "via": "agent/agent/check.py",
+     "target": "allin-PKM/scripts/gen_index.py",
+     "why": "生成物新鲜度判据调 gen_index --check（各仓 docs/INDEX.md）"},
+    {"id": "agent-pkm-federation", "layer": "校验", "flow": "agent→allin-PKM", "from": "agent", "to": "allin-PKM",
+     "kind": "call", "assert": "exists", "via": "agent/agent/check.py",
+     "target": "allin-PKM/scripts/gen_federation.py",
+     "why": "联邦视图新鲜度判据调 gen_federation --check"},
+    {"id": "pkm-allin-entry", "layer": "读取", "flow": "allin-PKM→allin", "from": "allin-PKM", "to": "allin",
+     "kind": "read", "assert": "exists", "via": "allin-PKM/scripts/gen_federation.py",
+     "target": "allin/pkm.entry.yml",
+     "why": "联邦视图 = f(各仓 pkm.entry.yml)，只引用不复制"},
     {"id": "agent-govrule-audit", "layer": "校验", "flow": "agent→govrule", "from": "agent", "to": "govrule", "kind": "call",
      "assert": "cli", "via": "agent/agent/audit.py",
      "module": "govrule", "sub": "identity", "why": "审计调 identity 子命令"},
@@ -242,7 +254,7 @@ def _check_snapshot(repos: Path, edge: dict) -> tuple[bool | None, str]:
 def check(repos_root: Path) -> dict:
     rows = [{"repo": n, "present": (repos_root / n).is_dir(),
              "head": _head(repos_root / n), **_contract(repos_root / n)}
-            for n in ("agent", "allin", "allin-governance", "govrule")]
+            for n in ("agent", "allin", "allin-governance", "govrule", "allin-PKM")]
 
     out = []
     for e in EDGES:
@@ -287,7 +299,7 @@ def check(repos_root: Path) -> dict:
 
 
 def render(data: dict) -> str:
-    lines = ["# 四仓接线", ""]
+    lines = ["# 五仓接线", ""]
     lines += ["| 仓 | 存在 | HEAD | 契约 | 角色 |", "|---|---|---|---|---|"]
     for r in data["repos"]:
         lines.append(f"| {r['repo']} | {'yes' if r['present'] else 'NO'} | `{r['head']}` | "
@@ -312,7 +324,7 @@ def render(data: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(prog="wiring", description="四仓接线自检（分层断言）")
+    ap = argparse.ArgumentParser(prog="wiring", description="五仓接线自检（分层断言）")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     from .roots import REPOS
