@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ENV_ROOT = "AGENT_REPOS_ROOT"
-NAMES = ("agent", "allin", "allin-governance", "govrule")
+NAMES = ("agent", "allin", "allin-governance", "govrule", "allin-PKM")
 AGENT, CAPS, DATA = "agent", "capabilities.yml", "allin"
 VENV = (".venv", "Scripts", "python.exe")
 PROBE = "import agent.roots as r; print(r.REPOS)"

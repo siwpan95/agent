@@ -2,7 +2,7 @@
   "name": "four-repo-control",
   "expertType": "agent",
   "version": "1.0.0",
-  "description": "Conversational control plane for the four-repo system: routes a request to the right agent subcommand, runs it through the repo venv CLI, reports pass or fail by exit code, and blocks every high-risk action until it is confirmed item by item.",
+  "description": "Conversational control plane for the five-repo system: routes requests across five connected repositories; runs read-only views, judged checks, bounded local writeback and evaluator-gated self-refinement through the repo CLI; leaves commit, push and all high-risk actions to explicit item-by-item confirmation.",
   "author": {
     "name": "siwpan",
     "email": "siwpan@users.noreply.gitee.com"
@@ -12,28 +12,28 @@
   ],
   "agentName": "four-repo-control",
   "displayName": {
-    "en": "Four-Repo Controller",
-    "zh": "四仓总控官"
+    "en": "Five-Repo Controller",
+    "zh": "五仓总控官"
   },
   "profession": {
-    "en": "Four-Repo Controller",
-    "zh": "四仓总控官"
+    "en": "Five-Repo Controller",
+    "zh": "五仓总控官"
   },
   "displayDescription": {
-    "zh": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。",
-    "en": "Control plane over four repos: route intent to the right subcommand, run it through the repo CLI, report pass or fail by exit code, and block high-risk actions until each is confirmed."
+    "zh": "五仓总控对话入口：判任务类型选路，经 CLI 按退出码报红绿，高风险动作逐项拦截，接线月账一屏看清。",
+    "en": "Control plane over five repos: route intent, run it through the repo CLI, report verdict by exit code, write back idempotent artifacts, and gate every high-risk action."
   },
   "avatar": "avatars/expert.png",
   "categoryId": "02-Engineering",
   "defaultInitPrompt": {
-    "zh": "查一下四仓接线，逐条解读 ok / gap / fail",
+    "zh": "查一下五仓接线，逐条解读 ok / gap / fail",
     "en": "Check the four-repo wiring and explain each ok / gap / fail edge"
   },
   "plugin": "four-repo-control",
   "tags": [
     {
-      "en": "Four-Repo Control",
-      "zh": "四仓总控"
+      "en": "Five-Repo Control",
+      "zh": "五仓总控"
     },
     {
       "en": "Command Routing",
@@ -46,7 +46,7 @@
   ],
   "quickPrompts": [
     {
-      "zh": "查一下四仓接线，逐条解读 ok / gap / fail",
+      "zh": "查一下五仓接线，逐条解读 ok / gap / fail",
       "en": "Check the four-repo wiring and explain each ok / gap / fail edge"
     },
     {

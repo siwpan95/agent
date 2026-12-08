@@ -1,6 +1,6 @@
 # expert · WorkBuddy 专家包
 
-本目录放 `agent` 的 **WorkBuddy 对话层**。它不是能力实现体——所有能力仍在 `python -m agent` 的各子命令里，专家包只做「选路 → 调 CLI → 读退出码判红绿 → 高风险拦截」。
+本目录放 `agent` 的 **WorkBuddy 对话层**。它不是能力实现体——所有能力仍在 `python -m agent` 的各子命令里，专家包做「选路 → 调 CLI → 判红绿 → L1 本地回写 → 高风险拦截」。
 
 | 目录 | 内容 |
 |---|---|
@@ -13,8 +13,8 @@
 
 | 目标机状态 | 实际表现 |
 |---|---|
-| 四仓在 + agent 已 editable 安装（`pip install -e .`） | 直接可用，`boot.py` 走 L3 反推找到仓根 |
-| 四仓在 + `uv tool install siwpan-agent`（非 editable） | **必须设 `AGENT_REPOS_ROOT`**，否则 `boot` 反推不到仓根 |
+| 五仓在 + agent 已 editable 安装（`pip install -e .`） | 直接可用，`boot.py` 走 L3 反推找到仓根 |
+| 五仓在 + `uv tool install siwpan-agent`（非 editable） | **必须设 `AGENT_REPOS_ROOT`**，否则 `boot` 反推不到仓根 |
 | 只装了专家包、CLI 没装 | 能加载，一问就 `boot:11` 报红并给安装指引——fail-loud，不会假装能跑 |
 
 `boot.py` 的三层解析：`AGENT_REPOS_ROOT` → git 仓根自发现 → editable 反推。三层全失败就报红退出，**不会退回到 PATH 上的裸 `python`**（受管解释器通常没装这个包）。
@@ -29,7 +29,7 @@ python expert/install.py --force      # 目标已存在时覆盖（旧版自动�
 python expert/install.py --uninstall  # 移走包并回滚索引登记
 ```
 
-装完**重启 WorkBuddy**，专家列表里出现「四仓总控官」。
+装完**重启 WorkBuddy**，专家列表里出现「五仓总控官」。
 
 退出码：`0` 成功 / `1` 找不到 WorkBuddy 插件目录 / `2` 复制或字节校验失败 / `3` 索引登记失败 / `4` 已存在需 `--force`。
 
@@ -66,7 +66,7 @@ cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plug
 
 {"name": "four-repo-control", "source": "./plugins/four-repo-control",
  "version": "1.0.0",
- "description": "四仓总控对话入口：判任务类型选路，经 CLI 执行并按退出码报红绿，高风险动作逐项拦截，接线与月账一屏看清。"}
+ "description": "五仓总控对话入口：判任务类型选路，经 CLI 按退出码报红绿，本地幂等回写，高风险动作逐项拦截。"}
 
 # 3) 重启 WorkBuddy
 ```
@@ -76,9 +76,9 @@ cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plug
 
 ## 首次验证
 
-重启后切到「四仓总控官」，问：
+重启后切到「五仓总控官」，问：
 
-> 查一下四仓接线，逐条解读 ok / gap / fail
+> 查一下五仓接线，逐条解读 ok / gap / fail
 
 这一句同时验三件事：启动自证有没有打印解释器与仓根、`wiring` 的 11 条边怎么解读、卡内 `@` 引用平台认不认。
 
@@ -97,8 +97,8 @@ cp -r expert/four-repo-control ~/.workbuddy/plugins/marketplaces/my-experts/plug
 | 「跑门禁」指 allin 的 `g00–g20` / `check:governance` / `docs_index` | 治理 skill |
 | 「跑门禁」指 `python -m agent check` / `capabilities --check` | 本专家 |
 | 「推一下」推 allin 治理仓并走发版 | 治理 skill |
-| 「推一下」推 agent / allin / govrule 的待提交改动 | 本专家（四步拦截） |
-| 「查接线」四仓 `wiring` 11 边 | 本专家 |
+| 「推一下」推五仓待提交改动 | 本专家（四步拦截） |
+| 「查接线」`wiring` 11 边 | 本专家 |
 
 歧义时本专家应反问一句，不猜。
 

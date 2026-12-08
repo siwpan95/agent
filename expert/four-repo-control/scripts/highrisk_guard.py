@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 ENV = "AGENT_REPOS_ROOT"
-NAMES = ("agent", "allin", "allin-governance", "govrule")
+NAMES = ("agent", "allin", "allin-governance", "govrule", "allin-PKM")
 SECRET = re.compile(r"(?i)(-----BEGIN|api[_-]?key|passwd|password|secret|token)[\s:=]")
 STRUCT = re.compile(r"(?i)(^|/)(config|settings|orchestration|wiring|schema)(/|$)")
 USAGE = "usage: plan|check|postcheck REPO [CONFIRM|REMOTE]"
