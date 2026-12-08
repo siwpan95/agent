@@ -99,8 +99,8 @@ groups:
     how: { script: allin_cli.py }
     note: 事实源 + 文档枢纽 + 执行器
     capabilities:
-      - { id: tools,args: ["tools","--help"],what: "工具调度：发版/凭据/venv 巡检/auto-flow",fingerprint: sha256:7395c55a10b2cb6bea72ecad2229e014ba68d42b0247aaee9c46b3852d69ceeb }
-      - { id: docs,args: ["docs","--help"],what: "文档构建/索引/portfolio",fingerprint: sha256:7395c55a10b2cb6bea72ecad2229e014ba68d42b0247aaee9c46b3852d69ceeb }
-      - { id: platform,args: ["platform","--help"],what: "门户与注册表",fingerprint: sha256:7395c55a10b2cb6bea72ecad2229e014ba68d42b0247aaee9c46b3852d69ceeb }
-      - { id: preset,args: ["preset","--help"],what: "治理 preset 组合包",fingerprint: sha256:7395c55a10b2cb6bea72ecad2229e014ba68d42b0247aaee9c46b3852d69ceeb }
-      - { id: status,args: ["status","--help"],what: "三面贯通只读状态",fingerprint: sha256:7395c55a10b2cb6bea72ecad2229e014ba68d42b0247aaee9c46b3852d69ceeb }
+      - { id: tools,args: ["tools","--help"],what: "工具调度：发版/凭据/venv 巡检/auto-flow",fingerprint: sha256:62334c83932644afa5fcffbc410d4000084e198ef2c1f0c9a15223a1f6e2bf3a }
+      - { id: docs,args: ["docs","--help"],what: "文档构建/索引/portfolio",fingerprint: sha256:62334c83932644afa5fcffbc410d4000084e198ef2c1f0c9a15223a1f6e2bf3a }
+      - { id: platform,args: ["platform","--help"],what: "门户与注册表",fingerprint: sha256:62334c83932644afa5fcffbc410d4000084e198ef2c1f0c9a15223a1f6e2bf3a }
+      - { id: preset,args: ["preset","--help"],what: "治理 preset 组合包",fingerprint: sha256:62334c83932644afa5fcffbc410d4000084e198ef2c1f0c9a15223a1f6e2bf3a }
+      - { id: status,args: ["status","--help"],what: "三面贯通只读状态",fingerprint: sha256:62334c83932644afa5fcffbc410d4000084e198ef2c1f0c9a15223a1f6e2bf3a }

@@ -41,8 +41,12 @@ def sha(p):
 
 
 def wb_root():
-    """本机 WorkBuddy 插件根：~/.workbuddy/plugins/marketplaces/experts。"""
-    return Path.home() / ".workbuddy" / "plugins" / "marketplaces" / "experts"
+    """本机 WorkBuddy 专家目录根：~/.workbuddy/plugins/marketplaces/my-experts。
+
+    2026-12-08 修正：WorkBuddy 只检测 my-experts/plugins 下的专家包；
+    旧值 experts/ 是 CodeBuddy 遗留路径，装进去字节全等也不会出现在专家中心。
+    """
+    return Path.home() / ".workbuddy" / "plugins" / "marketplaces" / "my-experts"
 
 
 def check_src():
