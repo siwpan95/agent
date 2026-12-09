@@ -16,7 +16,17 @@ from ..roots import REPOS
 from . import ExpertiseError
 
 SKILL_REL = Path("expert") / "skill" / "SKILL.md"
-CARD_REL = Path("expert") / "four-repo-control" / "agents" / "four-repo-control.md"
+#: Team 型主理人包名与主理人标识。
+#: 依据 platform 的 team-spec 与官方 team 包实测（code-review-team）：
+#:   - `agentName` 形如 `{team}-team-lead`，且与 settings.json 的 agent、主理人 md 的 name 三处一致；
+#:   - 主理人 md 文件名必须带专家团前缀，不能叫通用的 team-lead.md。
+#: 2026-12-09 由 `four-repo-control` 改为 `four-repo-control-team-lead`（升 Team 型）。
+#: ⚠ 已安装的旧包需重装一次（包名/agentName 变更）。
+LEAD_PACKAGE = "four-repo-control"
+#: personas 里的主理人 id（内核路由用，与平台 agent 名可以不同）
+LEAD_PERSONA = "four-repo-control"
+LEAD_AGENT = "four-repo-control-team-lead"
+CARD_REL = Path("expert") / LEAD_PACKAGE / "agents" / f"{LEAD_AGENT}.md"
 MARKER_BEGIN = "<!-- EXPERTISE:BEGIN"
 MARKER_END = "<!-- EXPERTISE:END -->"
 
@@ -282,6 +292,11 @@ def render_persona_card(data: dict, persona: dict) -> str:
         f"displayName:",
         f"  zh: \"{persona.get('display_zh', pid)}\"",
         f"  en: \"{persona.get('display_en', pid)}\"",
+        # profession 是 agent-md-spec 的必填字段（团队成员的职业头衔）；
+        # 此前只写 displayName，平台校验虽未报错，但成员在团队里没有身份头衔。
+        f"profession:",
+        f"  zh: \"{persona.get('profession_zh') or persona.get('display_zh', pid)}\"",
+        f"  en: \"{persona.get('profession_en') or persona.get('display_en', pid)}\"",
         f"maxTurns: {persona.get('max_turns', 40)}",
         "---",
         "",
@@ -298,6 +313,10 @@ def render_persona_card(data: dict, persona: dict) -> str:
         f"- **定位**：{persona.get('focus', '')}",
         f"- **可见命令**（{len(scope)} 条）：{', '.join(f'`{c}`' for c in scope)}",
         f"- **默认开场**：{persona.get('default_prompt', '')}",
+        # team-spec 明文要求：「分析完成后必须通过 SendMessage 将结果回传给主理人」，
+        # 且 Prompt 中须明确写出。不写这句，成员会直接对用户答，等于绕过主控汇编。
+        f"- **回传**：完成后**必须**用 SendMessage 把结论回传给主理人 `four-repo-control`；"
+        f"不直接对用户作答，不代替主控做编队与授权决定。",
         "",
         MARKER_BEGIN + " · 本段由 expertise.yml 渲染，禁止手改",
         "",
@@ -441,9 +460,24 @@ def render_all(data: dict | None = None) -> list[str]:
         card.write_text("\n".join(expected.splitlines()) + nl, encoding="utf-8", newline="")
         written.append(str(CARD_REL))
 
+    # 团队包内成员卡（2026-12-09）：把非主理人 persona 的**同一份**渲染结果也写到
+    # 主包 agents/ 下，让 four-repo-control 成为 Team 型（settings.json + 多成员）。
+    # 与独立门面包内容完全一致（同源渲染），所以不是"两份真相"，只是同一投影的两种投放位置。
+    team_agents = REPOS / "agent" / "expert" / LEAD_PACKAGE / "agents"
+    for persona in d.get("personas", []):
+        pid = persona.get("id")
+        if pid == LEAD_PERSONA:
+            continue
+        path = team_agents / f"{pid}.md"
+        content = render_persona_card(d, persona)
+        if _existing(path) != content:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8", newline="\n")
+            written.append(str(path.relative_to(REPOS / "agent")))
+
     # 门面包（除首包 four-repo-control 外——它的主卡是手写平台段 + 投影段混合体）
     for persona in d.get("personas", []):
-        if persona.get("id") == "four-repo-control":
+        if persona.get("id") == LEAD_PERSONA:
             continue
         for rel, content in render_persona_package(d, persona).items():
             path = REPOS / "agent" / rel
