@@ -13,3 +13,7 @@ expert/**/*.png binary
 
 # 本文件自身也钉 LF，免得每次 add 都告警
 .gitattributes text eol=lf
+
+# git 钩子必须 LF 结尾：CRLF 会让 git 报 /bin/sh^M: bad interpreter 并静默不执行。
+.githooks/* text eol=lf
+ops/setup_hooks.sh text eol=lf
