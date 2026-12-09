@@ -115,9 +115,32 @@ def tag_for(repo: Path, version: str) -> str | None:
     return None
 
 
-def commits_after_tag(repo: Path, tag: str) -> list[str]:
-    out = sh(["git", "log", "--oneline", f"{tag}..HEAD"], repo)
-    return [ln for ln in out.splitlines() if ln.strip()]
+def commits_after_tag(repo: Path, tag: str, pkg_dirs: list[str]) -> list[str]:
+    """tag 之后**改了打包范围内文件**的提交。
+
+    为什么不能只数提交数：改文档、改 ops/ 脚本、改 capabilities.yml 都不进 wheel，
+    天天都会有提交。**误报一次的门禁会被关掉**（govrule 自己的原话），
+    所以只认真正影响包内容的路径：packages 声明目录下的文件 + pyproject.toml。
+    """
+    if not pkg_dirs:
+        out = sh(["git", "log", "--oneline", f"{tag}..HEAD"], repo)
+        return [ln for ln in out.splitlines() if ln.strip()]
+
+    # 逐提交看它改了什么；只保留触及包目录或 pyproject 的
+    log = sh(["git", "log", "--format=%h%x09%s%x09", "--name-only", f"{tag}..HEAD"], repo)
+    hits: list[str] = []
+    for block in log.split("\n\n"):
+        lines = [ln for ln in block.splitlines() if ln.strip()]
+        if not lines:
+            continue
+        head = lines[0]
+        files = lines[1:]
+        relative = [f for f in files
+                    if f == "pyproject.toml"
+                    or any(f.startswith(d.replace(".", "/") + "/") for d in pkg_dirs)]
+        if relative:
+            hits.append(head[:100])
+    return hits
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -150,19 +173,19 @@ def main(argv: list[str] | None = None) -> int:
         if remote and ver and remote != ver:
             row["issues"].append(f"版本不一致：本地 {ver} / PyPI {remote}")
 
+        pkgs = declared_packages(repo)
         tag = tag_for(repo, ver)
         row["tag"] = tag
         if ver and not tag:
             row["issues"].append(f"缺 tag v{ver}（PyPI 上有该版本但本地无标记）")
         if tag:
-            later = commits_after_tag(repo, tag)
+            later = commits_after_tag(repo, tag, pkgs)
             row["commits_after_tag"] = len(later)
             if later:
                 row["issues"].append(
                     f"tag {tag} 之后还有 {len(later)} 个提交（若有包源码改动则需再发版）："
                     + later[0][:60])
 
-        pkgs = declared_packages(repo)
         if pkgs:
             root_pkg = pkgs[0]
             actual = actual_packages(repo, root_pkg)
