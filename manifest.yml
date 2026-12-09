@@ -1,6 +1,6 @@
 schema: agent-manifest/v1
 id: agent
-version: 1.4.2
+version: 1.4.3
 owner: siwpan
 role: control-plane / total-entry
 owns:
