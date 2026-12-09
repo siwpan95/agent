@@ -530,4 +530,15 @@ def check_projection(data: dict | None = None) -> list[str]:
                 problems.append(f"门面包缺失：{rel}（跑 agent expertise check --write）")
             elif actual_body.replace("\r\n", "\n") != expected_body:
                 problems.append(f"门面包漂移：{rel}（persona={pid}，跑 --write）")
+
+        # 团队包内的成员卡：与独立包**同源渲染**，所以也必须逐字节一致。
+        # 2026-12-09 补：此前只对账独立包，团队包里的成员卡手改不会被发现 ——
+        # 而团队包才是团队运行时真正加载的那份，被改坏了后果更直接。
+        team_rel = Path("expert") / LEAD_PACKAGE / "agents" / f"{pid}.md"
+        team_expected = render_persona_card(d, persona)
+        team_actual = _existing(REPOS / "agent" / team_rel)
+        if team_actual is None:
+            problems.append(f"团队成员卡缺失：{team_rel}（跑 --write）")
+        elif team_actual.replace("\r\n", "\n") != team_expected:
+            problems.append(f"团队成员卡漂移：{team_rel}（persona={pid}，跑 --write）")
     return problems
