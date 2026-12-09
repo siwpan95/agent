@@ -9,10 +9,10 @@
     "agent": 2
   },
   "as_of": {
-    "govrule": "476f45e",
+    "govrule": "50b3e5b",
     "allin": "b492ca2",
     "allin-governance": "cd8c52b",
-    "agent": "099bd34"
+    "agent": "bf5d3bf"
   },
   "records": [
     {
@@ -1071,7 +1071,7 @@
       "id": "govrule:docs/三仓对齐.md",
       "title": "三仓对齐",
       "path": "docs/三仓对齐.md",
-      "date": "2026-12-02",
+      "date": "2026-12-09",
       "summary": "# 三仓对齐",
       "kind": "policy",
       "status": "active",
