@@ -80,6 +80,19 @@ def render_card_segment(data: dict) -> str:
     lines += [
         "```",
         "",
+    ]
+    # 四值交接语言（2026-12-09 全哥口径：覆盖整个体系，不只 govrule 自己的输出）。
+    # 不渲染进主卡 = agent 实际回传不会带首行，等于只写在真身里没人用。
+    if oc.get("verdict_line"):
+        lines += ["**" + str(oc["verdict_line"]) + "**", ""]
+        values = oc.get("verdict_values") or {}
+        if values:
+            lines += ["| 值 | 含义 |", "|---|---|"]
+            lines += [f"| `{key}` | {val} |" for key, val in values.items()]
+            lines += [""]
+        if oc.get("verdict_rule"):
+            lines += [str(oc["verdict_rule"]), ""]
+    lines += [
         oc.get("five_items", ""),
         "",
         "禁用表述：" + "、".join(oc.get("banned_phrases", [])) + "。" + oc.get("rule", ""),

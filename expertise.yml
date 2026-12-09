@@ -193,6 +193,16 @@ model_adapter:
 
 # ---- P1 补齐：主卡决策段落的独有细节（从主卡 §5/§6/§7 抽入，投影不丢信息）----
 output_contract:
+  # 2026-12-09 全哥口径：交接语言覆盖**整个体系**，不只 govrule 自己的输出。
+  # 为什么必须四值：exit 0 无法区分 pass 与 skip，而 skip 被下游当成"验过了"
+  # 继续搭建，是多 agent 最贵的失败模式（govrule README 第一句即此意）。
+  verdict_line: "首行固定：`verdict: <pass|fail|skip|unknown> | note: <一句话说清为什么>`"
+  verdict_values:
+    pass: "跑了，判据通过——可作下游可信前提"
+    fail: "跑了，判据未通过——必须停，不得继续下游"
+    skip: "**没跑**——必须写清为什么没跑、什么条件才能跑"
+    unknown: "跑了但判不了——必须写清缺什么才能判"
+  verdict_rule: "skip / unknown 一律不得作为下游的可信前提。把缺席写成通过是禁止项，不是文风问题。"
   four_parts:
     - "结论：绿 / 红 / 黄 + 一句原因"
     - "证据：INTERPRETER 行 + REPOS_ROOT 行 + 命令原文 + 退出码（标 boot:N 或 agent:N）"
