@@ -74,27 +74,27 @@ groups:
     how: { module: agent }
     note: 总入口：需求发起、装配、编排
     capabilities:
-      - { id: check,args: ["check","--help"],what: "四仓例行判据（逐个跑 govrule，任一 fail 即 exit 1）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: entry,args: ["entry","--help"],what: "选路到被治理仓",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: verify,args: ["verify","--help"],what: "核对契约（委派 govrule 判）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: wiring,args: ["wiring","--help"],what: "接线自检：分层断言 + 方向",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: audit,args: ["audit","--help"],what: "验签 / 停摆 / CA 复审 / legacy 钥",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: brief,args: ["brief","--help"],what: "一段式上下文（事实 + 知识 + 链条 + 契约）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: facts,args: ["facts","--help"],what: "三处事实源的联邦读（转发 allin，不搬运）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: kb,args: ["kb","--help"],what: "跨仓知识库 build/check/search/stats",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: ai,args: ["ai","--help"],what: "接 AI：调 peasy-ai 的 OpenAI 兼容端点（一次对话，零副作用）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: tool,args: ["tool","--help"],what: "工具执行通道：list/call/approve（转发 peasy，agent 侧守 gate）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: status,args: ["status","--help"],what: "链条视图 order→run→flow→receipt",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: doctor,args: ["doctor","--help"],what: "各仓 venv 体检（委派 governance）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: capabilities,args: ["capabilities","--help"],what: "能力目录：清单 + 逐条探活",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: ledger,args: ["ledger","--help"],what: "本机月账：status 看差 / tick 按日追加（幂等）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: flow,args: ["flow","--help"],what: "allin 全流程巡检（转发 auto_flow，绝不 push）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: hosts,args: ["hosts","--help"],what: "四仓在 gitee/GitHub/PyPI 的位置 + 拓扑缺口",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: guide,args: ["guide","--help"],what: "新人指南：build/check/run（docs/guide）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: rollout,args: ["rollout","--help"],what: "掌权比例状态机（判定/状态/锁全内嵌）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: task,args: ["task","--help"],what: "任务编排器：事件账本 + 租约围栏 + 未知结果阻断",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: cdp,args: ["cdp","--help"],what: "allin-console CDP 控制通道（写操作需四件套授权）",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
-      - { id: expertise,args: ["expertise","--help"],what: "决策内核（SPEC-300）：去平台化的路由/定级/判读/拦截/投影",fingerprint: sha256:402797074fa8e9d658f44e65f7680f8be98e1f8f57efef980ccf8bc78597710c }
+      - { id: check,args: ["check","--help"],what: "四仓例行判据（逐个跑 govrule，任一 fail 即 exit 1）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: entry,args: ["entry","--help"],what: "选路到被治理仓",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: verify,args: ["verify","--help"],what: "核对契约（委派 govrule 判）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: wiring,args: ["wiring","--help"],what: "接线自检：分层断言 + 方向",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: audit,args: ["audit","--help"],what: "验签 / 停摆 / CA 复审 / legacy 钥",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: brief,args: ["brief","--help"],what: "一段式上下文（事实 + 知识 + 链条 + 契约）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: facts,args: ["facts","--help"],what: "三处事实源的联邦读（转发 allin，不搬运）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: kb,args: ["kb","--help"],what: "跨仓知识库 build/check/search/stats",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: ai,args: ["ai","--help"],what: "接 AI：调 peasy-ai 的 OpenAI 兼容端点（一次对话，零副作用）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: tool,args: ["tool","--help"],what: "工具执行通道：list/call/approve（转发 peasy，agent 侧守 gate）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: status,args: ["status","--help"],what: "链条视图 order→run→flow→receipt",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: doctor,args: ["doctor","--help"],what: "各仓 venv 体检（委派 governance）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: capabilities,args: ["capabilities","--help"],what: "能力目录：清单 + 逐条探活",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: ledger,args: ["ledger","--help"],what: "本机月账：status 看差 / tick 按日追加（幂等）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: flow,args: ["flow","--help"],what: "allin 全流程巡检（转发 auto_flow，绝不 push）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: hosts,args: ["hosts","--help"],what: "四仓在 gitee/GitHub/PyPI 的位置 + 拓扑缺口",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: guide,args: ["guide","--help"],what: "新人指南：build/check/run（docs/guide）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: rollout,args: ["rollout","--help"],what: "掌权比例状态机（判定/状态/锁全内嵌）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: task,args: ["task","--help"],what: "任务编排器：事件账本 + 租约围栏 + 未知结果阻断",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: cdp,args: ["cdp","--help"],what: "allin-console CDP 控制通道（写操作需四件套授权）",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
+      - { id: expertise,args: ["expertise","--help"],what: "决策内核（SPEC-300）：去平台化的路由/定级/判读/拦截/投影",fingerprint: sha256:378e0d6f032d0357070f32fcc5c2bf640b26f184890e6b6452305a650c62d74c }
   - id: allin
     repo: allin
     how: { script: allin_cli.py }

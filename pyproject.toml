@@ -4,14 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "siwpan-agent"
-version = "1.4.0"
+version = "1.4.1"
 description = "四仓分工的总控入口：选路与契约校验，不持有事实、不做判据"
 requires-python = ">=3.11"
 license = {text = "MIT No Attribution"}
 dependencies = []
 
 [tool.setuptools]
-packages = ["agent", "agent.bridges", "agent.contracts"]
+# 2026-12-09 修复（发版事故）：1.4.0 的 wheel 漏了 agent.expertise ——
+# 从 PyPI 装出来跑 `agent expertise check` 直接 ImportError: cannot import name 'expertise'。
+# 本列表必须覆盖仓内**所有**含 __init__.py 的目录；tests/test_packaging.py 会拦漏项。
+packages = ["agent", "agent.bridges", "agent.contracts", "agent.expertise"]
 
 [project.scripts]
 agent = "agent.__main__:main"
