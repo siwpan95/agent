@@ -126,20 +126,23 @@ def commits_after_tag(repo: Path, tag: str, pkg_dirs: list[str]) -> list[str]:
         out = sh(["git", "log", "--oneline", f"{tag}..HEAD"], repo)
         return [ln for ln in out.splitlines() if ln.strip()]
 
-    # 逐提交看它改了什么；只保留触及包目录或 pyproject 的
-    log = sh(["git", "log", "--format=%h%x09%s%x09", "--name-only", f"{tag}..HEAD"], repo)
+    # 逐提交查询改了哪些文件。
+    #
+    # 为什么不用一次性的 `--format=... --name-only`：那个输出里 header 行带 `\t\n`
+    # 再接一个空行，按 "\n\n" 切块时**文件名会被切到下一块**，于是 files 恒为空、
+    # 全仓永远不报「改了包源码没发版」（2026-12-09 实测漏报 govrule/kb.py 那次）。
+    # 判据漏报比不报更糟，所以改成逐个提交查，提交数不多，代价可接受。
+    commits = [c for c in sh(["git", "log", "--format=%h", f"{tag}..HEAD"], repo).splitlines()
+               if c.strip()]
     hits: list[str] = []
-    for block in log.split("\n\n"):
-        lines = [ln for ln in block.splitlines() if ln.strip()]
-        if not lines:
-            continue
-        head = lines[0]
-        files = lines[1:]
+    for c in commits:
+        subject = sh(["git", "log", "-1", "--format=%s", c], repo)
+        files = sh(["git", "show", "--name-only", "--pretty=format:", c], repo).splitlines()
         relative = [f for f in files
                     if f == "pyproject.toml"
                     or any(f.startswith(d.replace(".", "/") + "/") for d in pkg_dirs)]
         if relative:
-            hits.append(head[:100])
+            hits.append(f"{c} {subject[:70]} ({len(relative)} 个包内文件)")
     return hits
 
 
