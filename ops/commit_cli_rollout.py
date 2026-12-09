@@ -7,10 +7,11 @@
 """
 from __future__ import annotations
 
+import os
 import subprocess
 from pathlib import Path
 
-REPOS = Path("D:/projects/repos")
+REPOS = Path(os.environ.get("AGENT_REPOS_ROOT", Path(__file__).resolve().parents[2]))
 REPOS_LIST = [
     ("ai-dacao-archive", "master"),
     ("ai-dacao-dnd", "master"),

@@ -10,7 +10,7 @@
 * **fail-loud**：模型路径不存在/运行时缺失/推理异常 → 明确报错退出，不退化为假响应。
 * **只绑 loopback**：默认 127.0.0.1，不对外暴露。
 
-用法（用带 torch/transformers 的解释器跑，例如 E:/Python314/python.exe）：
+用法（用带 torch/transformers 的解释器跑，例如已 `pip install torch transformers` 的 python）：
     python tools/model_serve.py --model <HF 模型目录> --port 8765
     python tools/model_serve.py --model <HF 模型目录> --port 8765 --max-new-tokens 64
 
@@ -56,7 +56,7 @@ class ModelBackend:
             except ImportError as exc:
                 raise RuntimeError(
                     f"缺少运行时 {exc.name!r}；请用带 torch+transformers 的解释器跑本脚本"
-                    "（本机 E:/Python314/python.exe 可用）") from None
+                    "（可用 `python -m pip install torch transformers` 准备运行时）") from None
             if not os.path.isdir(self.model_path):
                 raise RuntimeError(f"模型目录不存在：{self.model_path}")
             kwargs = {"local_files_only": True}

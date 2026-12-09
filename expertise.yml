@@ -175,9 +175,9 @@ model_adapter:
   providers:
     - {id: self_dev,  label: "自研小水管", model: "sft-system-v2", source: "peasy-ai / ai-dacao", status: pending_training}
     - {id: local_probe, label: "本地现成小模型", model: "Qwen2.5-0.5B", source: "modelscope cache", status: available_probe,
-       path: "C:/Users/13122/.cache/modelscope/models/qwen--Qwen2.5-0.5B/snapshots/master",
+       path: "${MODELSCOPE_CACHE}/models/qwen--Qwen2.5-0.5B/snapshots/master",
        format: "HF safetensors (BF16, 988MB)", base_model: true,
-       runtime: "tools/model_serve.py + E:/Python314/python.exe (torch/transformers)",
+       runtime: "tools/model_serve.py + ${AGENT_MODEL_PYTHON} (torch/transformers)",
        note: "基模型非 Instruct，指令遵循弱；仅用于接口通路实测，不作决策体"}
     - {id: external,  label: "真家伙", model: "${AGENT_AI_MODEL}", source: "OpenAI-compatible endpoint", status: available}
   selection_env: AGENT_AI_MODEL

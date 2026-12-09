@@ -6,11 +6,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-REPOS = Path("D:/projects/repos")
+REPOS = Path(os.environ.get("AGENT_REPOS_ROOT", Path(__file__).resolve().parents[2]))
 AGENT = REPOS / "agent"
 PY_AGENT = AGENT / ".venv" / "Scripts" / "python.exe"
 PY_ALLIN = REPOS / "allin" / ".venv" / "Scripts" / "python.exe"
