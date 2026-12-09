@@ -9,10 +9,10 @@
     "agent": 2
   },
   "as_of": {
-    "govrule": "8b3f8ad",
+    "govrule": "71f401b",
     "allin": "806061f",
     "allin-governance": "f0772c7",
-    "agent": "6e31cf0"
+    "agent": "0a053b7"
   },
   "records": [
     {
@@ -3238,7 +3238,7 @@
       "title": "变更记录",
       "path": "CHANGELOG.md",
       "digest": "a4a88521f5183976",
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "summary": "- g21-doc-audit：结论型文档 E1–E7（证据锚点、必备章节、严重度排序、无源结论、数量口径、疑点混入），只判 `doc-role: conclusion` 文档。",
       "kind": "decision",
       "status": "active",
@@ -3252,7 +3252,7 @@
       "title": "P0 报告 · 公共核提仓 dry-run",
       "path": "P0-report.md",
       "digest": "409f678bf591dfb9",
-      "date": "2026-12-06",
+      "date": "2026-12-09",
       "summary": "> 生成于 2026-11-25，`@SIWPAN`。本报告是只读盘点的产物，未改动 allin 仓任何文件。",
       "kind": "decision",
       "status": "active",
@@ -3266,7 +3266,7 @@
       "title": "发布流程（PUBLISHING）",
       "path": "PUBLISHING.md",
       "digest": "b7c7223fbf1784fd",
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "summary": "> 建仓、推送、发版三件事的统一入口与本仓自己的发版纪律。",
       "kind": "decision",
       "status": "active",
@@ -3280,7 +3280,7 @@
       "title": "allin-governance",
       "path": "README.md",
       "digest": "1bd0e292403d7bb4",
-      "date": "2026-12-08",
+      "date": "2026-12-09",
       "summary": "工作区治理中枢的公共核：可执行门禁 + 文档枢纽契约 + 仓库体检 + 机器事实采集。",
       "kind": "decision",
       "status": "active",
@@ -3308,7 +3308,7 @@
       "title": "信任根登记表（验证者侧）",
       "path": "trust/README.md",
       "digest": "b581387684468d3d",
-      "date": "2026-12-05",
+      "date": "2026-12-09",
       "summary": "这里放公钥（一个指纹一个文件），供任何验证方核对签名：",
       "kind": "decision",
       "status": "active",
