@@ -96,6 +96,7 @@ def build(govrule_repo: Path, repos_root: Path, out_dir: Path, *,
     out = out_dir / "kb.json"
     tmp = out.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + chr(10),
+                    newline="\n",
                    encoding="utf-8")
     os.replace(tmp, out)
     return payload

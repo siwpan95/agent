@@ -17,3 +17,11 @@ expert/**/*.png binary
 # git 钩子必须 LF 结尾：CRLF 会让 git 报 /bin/sh^M: bad interpreter 并静默不执行。
 .githooks/* text eol=lf
 ops/setup_hooks.sh text eol=lf
+
+# 全局：入库与检出都用 LF（2026-12-09）
+#
+# 为什么必须有这一行：tnt 的 token 承诺「从 source 解引用得到的字节与摘要逐字节一致」。
+# core.autocrlf=false 只能保证「不主动转换」，不能把历史上已带 CRLF 的 blob 变回 LF；
+# 加这一行 + git add --renormalize 才是让入库侧也统一到 LF 的完整动作。
+# 更具体的规则（expert/** 等）优先级更高，不受影响。
+* text=auto eol=lf
