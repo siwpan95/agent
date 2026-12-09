@@ -203,6 +203,14 @@ output_contract:
     skip: "**没跑**——必须写清为什么没跑、什么条件才能跑"
     unknown: "跑了但判不了——必须写清缺什么才能判"
   verdict_rule: "skip / unknown 一律不得作为下游的可信前提。把缺席写成通过是禁止项，不是文风问题。"
+  # 2026-12-09 补：跨成员/跨仓的引用一律走 tnt（内容寻址），不贴正文。
+  # tnt = token，见 SPEC-003 §3 与仓根 tnt-registry.yml：id = <仓>:<路径>#<digest前12>，
+  # digest 从字节算（禁手填），source 钉到 <仓>@<commit>:<路径>，复算用 govrule token verify。
+  # 为什么不是"贴摘要"：摘要是自由文本、不可复算；token 带 source@commit 才能独立重算。
+  evidence_ref: "跨成员/跨仓引用一律给 tnt token（id + digest + source@commit），复算 `govrule token verify`；正文留在源仓 git，清单只存引用。"
+  # in-toto 的核心教训（2026-12-09 调研）：声明解析 / 摘要匹配 / 签名验证是三个独立的失败步骤。
+  # 「摘要对得上」只证明内容没变，不证明判断正确。二者不得互相替代。
+  evidence_limit: "摘要一致只证明**内容没变**，不证明**判断正确**：verdict 与 evidence 是两个独立结论，禁止用「证据对得上」代替「结论对得上」。"
   four_parts:
     - "结论：绿 / 红 / 黄 + 一句原因"
     - "证据：INTERPRETER 行 + REPOS_ROOT 行 + 命令原文 + 退出码（标 boot:N 或 agent:N）"

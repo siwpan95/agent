@@ -92,6 +92,11 @@ def render_card_segment(data: dict) -> str:
             lines += [""]
         if oc.get("verdict_rule"):
             lines += [str(oc["verdict_rule"]), ""]
+    # 证据口径：tnt token（内容寻址）+ in-toto 边界（摘要≠判断）。
+    if oc.get("evidence_ref"):
+        lines += [f"**证据引用**：{oc['evidence_ref']}", ""]
+    if oc.get("evidence_limit"):
+        lines += [f"**证据边界**：{oc['evidence_limit']}", ""]
     lines += [
         oc.get("five_items", ""),
         "",
