@@ -166,6 +166,42 @@ python -m agent guide build|check|run|versions    # 新人指南（docs/guide/�
 `flow` 有 `--no-fetch`（离线）与 `--with-platform`（额外跑 platform 三件套）；绝不 push。
 `guide run --scope cleanroom` 在干净环境复跑指南命令，`--full` 包含慢命令。
 
+## 发版（三仓上 PyPI）与提交后提示
+
+上 PyPI 的三个仓：`siwpan-agent`（本仓）/ `allin-governance` / `govrule`。
+
+```bash
+python ops/release_doctor.py     # 三仓发版体检：版本 vs PyPI / tag / 漏子包 / tag 后未发提交
+```
+
+**提交后钩子**（`.githooks/post-commit`）会在你改到包源码时顺口提一句，不改就不出声：
+
+```
+[release-hint] 本次提交改了包源码：agent/capabilities.py
+  ! 本地 1.4.1 ≠ PyPI 1.4.0 —— 包源码改了但没发版
+  → 发版体检：python ops/release_doctor.py（包名 siwpan-agent）
+```
+
+三个仓共用同一份检查器（`ops/release_hint.py` 只在本仓，另两仓回退到
+`$AGENT_REPOS_ROOT/agent/ops/`）。安装是每克隆一次：
+
+```bash
+sh ops/setup_hooks.sh          # 装（core.hooksPath=.githooks）
+sh ops/setup_hooks.sh --check  # 看状态
+sh ops/setup_hooks.sh --remove # 取消
+```
+
+两条纪律（都是踩出来的）：
+
+- **钩子是提醒，不是门禁**：`post-commit` 拿得到提交内容但不能 abort，
+  且它要联网查 PyPI——「用钩子做必须联网的强校验，离线提交会被卡死」。
+  任何异常都 exit 0。
+- **噪声会杀死门禁**：只在本次提交触及 `packages` 声明目录或 `pyproject.toml`
+  时才输出；改文档、改 ops 一律静默。「误报一次的门禁会被关掉」。
+
+> 发版前记得重钉指纹：`python -m agent capabilities --refresh-fingerprints`。
+> `governance` 组的指纹扫的是 allin-governance 的源码，**兄弟仓发版会改它**。
+
 ## 退出码约定
 
 - **只读视图**（entry / status / facts / brief / kb stats / guide versions）不判失败，永远 exit 0；
