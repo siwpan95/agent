@@ -93,6 +93,13 @@ def test_guard_push(data):
     assert len(r["steps"]) == 4
 
 
+def test_guard_typical_phrase_hits(data):
+    r = engine.guard("把提交推一下", data)
+    assert r["hit"] is True
+    assert any(h["id"] == "push" and h["phrase"] == "推一下"
+               for h in r["hits"])
+
+
 def test_guard_secret(data):
     assert engine.guard("把这个 token 配上", data)["hit"] is True
 

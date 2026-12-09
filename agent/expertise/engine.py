@@ -220,8 +220,11 @@ def guard(text: str, data: dict | None = None) -> dict:
     d = data or load()
     hits = []
     for cat in d["highrisk"]["categories"]:
-        # keywords 做实际命中（抗用户措辞变体）；phrases 仅作展示样例。
-        signal_words = cat.get("keywords") or cat.get("phrases", [])
+        # keywords 与 phrases 都做实际命中：phrases 是 g5 真身里的典型话术，
+        # 例如「推一下」在 README / runbook 中明确承诺走四步拦截。
+        keywords = list(cat.get("keywords") or [])
+        phrases = [w for w in (cat.get("phrases") or []) if w not in keywords]
+        signal_words = keywords + phrases
         matched = next((w for w in signal_words if w.lower() in text.lower()), None)
         if matched:
             hits.append({"id": cat["id"], "phrase": matched,
