@@ -455,9 +455,16 @@ def render_all(data: dict | None = None) -> list[str]:
     card = REPOS / "agent" / CARD_REL
     actual = _existing(card)
     _seg, expected = _card_expected(d, actual)
-    if actual is not None and actual.replace("\r\n", "\n") != expected:
-        nl = "\r\n" if "\r\n" in actual else "\n"
-        card.write_text("\n".join(expected.splitlines()) + nl, encoding="utf-8", newline="")
+    # 换行必须固定 LF（2026-12-09）：
+    #   原实现是 `nl = "\r\n" if "\r\n" in actual else "\n"`——**跟着现状走**，
+    #   于是 CRLF 的文件永远修不成 LF。而 tnt 的 token 承诺「从 source 解引用得到的
+    #   字节与摘要逐字节一致」，工作区 CRLF / git 内 LF 会让 digest 对不上。
+    #   同时把「现状含 CRLF」也算作需要重写：否则内容相同就跳过，换行永远不被修正。
+    needs_write = actual is not None and (
+        actual.replace("\r\n", "\n") != expected or "\r\n" in actual)
+    if needs_write:
+        card.write_text("\n".join(expected.splitlines()) + "\n",
+                        encoding="utf-8", newline="\n")
         written.append(str(CARD_REL))
 
     # 团队包内成员卡（2026-12-09）：把非主理人 persona 的**同一份**渲染结果也写到
