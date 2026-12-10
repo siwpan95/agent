@@ -1,0 +1,9 @@
+{
+  "agent": "four-repo-control-team-lead",
+  "display_name": "tnt-allin 平台管理者",
+  "permissions": {
+    "default": "all",
+    "invocation": "requires-authorization",
+    "audit": "grant/deny 写入 evidence/tnt-flow.jsonl"
+  }
+}

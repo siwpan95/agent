@@ -126,3 +126,18 @@ cd /g/repos/allin-governance && PYTHONPATH=src python -m allin_governance --help
 - 不用 `--no-verify` 绕过门禁；
 - 恢复推进时严格按 `agent 需求 → allin 生产 → governance 能力 → govrule 消费` 顺序；
 - 本文件由 agent 仓持有（契约 `owns: 交接`）；变更只改这一处。
+
+## 需他机同步（2026-12-10，tnt 扎根 token 收口）
+
+| 仓 | 同步动作 | 校验 |
+|---|---|---|
+| **tnt-lang** | `git pull`；`pip install -e .`（0.22.0 含 machinebind） | `python -m tntlang machine id` 打印本机 MID |
+| **SOP** | `git pull`；`export TNT_LANG_HOME=<tnt-lang>` | `tools/tnt_machine_cipher.py id` 能打印 MID |
+| **allin-governance** | `git pull`；`pip install -e . --no-build-isolation` | `g15 blocking=0`（契约已改：md 是 历史 的别名） |
+| **allin** | `git pull`；跑 `tools/gate/make_doc_aliases.ps1` | `docs/历史` 为真身、`docs/md` 为 junction |
+| **agent** | `git pull` | `tnt-registry.yml` 112 条（含 2 条月账封存） |
+
+注意：
+- 各机只封存自己那份月账（铁律 6），跨机合并需人工裁决；密文可上传，明文明年起不入库。
+- 专家包已改名 **tnt-allin 平台管理者**：默认全权限，但调用需显式授权，grant/deny 入账本。
+- 若他机 `core.symlinks=false`，别名 junction 由 `make_doc_aliases.ps1` 重建，不要提交别名目录。

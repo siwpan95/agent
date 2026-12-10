@@ -1,6 +1,15 @@
-# 五仓总控官（four-repo-control）
+# tnt-allin 平台管理者（tnt-allin）
 
 五仓控制面（含 allin-PKM）的对话入口：选路到 `python -m agent <子命令>`，经仓内 venv CLI 执行，按退出码判红绿，L1 本地回写后复跑判据，L2 逐项拦截。不做能力，只做启动、选路、回写、自检。
+
+## 权限模型
+
+**默认拥有全部权限，但需要授权才能调用。**
+
+- 权限面：文件读写、`git push`、门禁执行、registry 写入 — 默认全开；
+- 调用门：每次调用必须显式授予本次范围（`authorization.grant(scope, reason)`），
+  未授权一律拒绝；
+- 审计：grant / deny 都入账本（`evidence/tnt-flow.jsonl`），可复算。
 
 ## 安装落点
 
