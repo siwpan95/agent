@@ -524,3 +524,117 @@ tokens:
     domain: asset
     source: "allin-PKM@7239631bfde0f79e5244e3e5fe43e2459fcfc71d:catalog/repos.md"
     status: active
+
+# ── 2026-12-10 追加（tnt 收编后回填：govrule 证据 token + 四仓代表 token）──
+  - id: ".:evidence/verdicts/2026-12-10/action.gate.txt#4b027f987ec5"
+    digest: "sha256:4b027f987ec5d90da69bf06b0718f0ed0935b582a6b4e5b248a20e92c22847d9"
+    size: 61
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/action.gate.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/agent.entrypoint.txt#478029d4ad45"
+    digest: "sha256:478029d4ad45cefe0e9b4ebcb06114cddbac801899f9965993d7775c5974887d"
+    size: 66
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/agent.entrypoint.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/agent.registry-boundary.txt#386bf9cd4372"
+    digest: "sha256:386bf9cd4372aaf59175c73e071781476ff9148e4f8be1523846693f883b9f2b"
+    size: 73
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/agent.registry-boundary.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g01.dead-root.txt#fd0b2aa6d986"
+    digest: "sha256:fd0b2aa6d986b19d5f89d76145c0f5600883a6dee93ed3a3ff7ca1ff21935559"
+    size: 111
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g01.dead-root.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g03.credentials.txt#8708b6e73608"
+    digest: "sha256:8708b6e73608ee547f1a90a0e8c6415c985a9422140598423cffc885141f2046"
+    size: 114
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g03.credentials.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g05.big-file.txt#daaf883b0d19"
+    digest: "sha256:daaf883b0d193e79a6e3cccbff68113f02dead820c359c7296f65d78e031c65f"
+    size: 66
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g05.big-file.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g13.docs-ext.txt#3d36d129543b"
+    digest: "sha256:3d36d129543bbbe095351ac80c66e21ab879996d354852572e2ce572acd53cde"
+    size: 66
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g13.docs-ext.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g15.index-bijection.txt#e3543a1d6be9"
+    digest: "sha256:e3543a1d6be9e3591f980a8b501dc8728eeabee03b902ad1c8b03fb155e7652c"
+    size: 78
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g15.index-bijection.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g19.command-targets.txt#e983c64be2a2"
+    digest: "sha256:e983c64be2a2af1d6a8fee2a87acea0c669e8ab1e29cab9b466e2f396e5179c7"
+    size: 70
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g19.command-targets.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/g19.links-resolve.txt#1a5f1eb88101"
+    digest: "sha256:1a5f1eb8810154381b1405334ae38c4ccc7143f28d165f884b88cf38effb1bde"
+    size: 70
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/g19.links-resolve.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/pkm.entry-boundary.txt#d718dfc5d86f"
+    digest: "sha256:d718dfc5d86f803f41d68cac57125b53978af6308e823fb58b2852f5e241c066"
+    size: 68
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/pkm.entry-boundary.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/py.syntax.txt#c3c4be2b1597"
+    digest: "sha256:c3c4be2b15977348219c806b6c871c93bfccf4ededae06bd0079744529eae9aa"
+    size: 64
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/py.syntax.txt"
+    status: active
+  - id: ".:evidence/verdicts/2026-12-10/registry.observed.txt#ad7c925eb925"
+    digest: "sha256:ad7c925eb925eaf97e20bf31ce433fb012a5e677905b57b4fabf2b5a5737f694"
+    size: 67
+    kind: verdict
+    domain: repo
+    source: ".@7ec012e8cb9c8f69c29e0bb59e9e8fedca0781fb:evidence/verdicts/2026-12-10/registry.observed.txt"
+    status: active
+  - id: "allin:README.md#d05802ff7ef4"
+    digest: "sha256:d05802ff7ef40783b78ec69de35687cf9c5a5d8e0155860976ac857ebf79b27d"
+    size: 20602
+    kind: datum
+    domain: docs
+    source: "allin@806061f91c0ea87dacf13be8fb93f4441d3965e6:README.md"
+    status: active
+  - id: "allin-governance:README.md#a8bc8b095848"
+    digest: "sha256:a8bc8b0958483696953d9bd9421c1a455c88a7e04ca455589731c20c7cc6cce3"
+    size: 4700
+    kind: datum
+    domain: docs
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:README.md"
+    status: active
+  - id: "allin-PKM:README.md#a1593d87a752"
+    digest: "sha256:a1593d87a75234d28f9803682c913b8a71868d31c8eee8c3fd01e30ddc8da2e4"
+    size: 7843
+    kind: datum
+    domain: docs
+    source: "allin-PKM@917e87ca09624ccf526c73d25b05505a21b77bfb:README.md"
+    status: active
