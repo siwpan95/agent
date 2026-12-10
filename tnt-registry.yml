@@ -638,3 +638,117 @@ tokens:
     domain: docs
     source: "allin-PKM@917e87ca09624ccf526c73d25b05505a21b77bfb:README.md"
     status: active
+
+# ── 2026-12-10 追加（allin-PKM federation tokens：四仓 kb contract 面）──
+  - id: "3dworld:pkm.entry.yml#200c5f40ad89"
+    digest: "sha256:200c5f40ad8902f085136a253a897ac1b42fe5643583b9e23f372168a3fe2896"
+    size: 391
+    kind: contract
+    domain: control
+    source: "3dworld@13c6af170af03f4c458b7ee2e4fc788cb46ba1e3:pkm.entry.yml"
+    status: active
+  - id: "agent:pkm.entry.yml#d90f6296ee79"
+    digest: "sha256:d90f6296ee796144a2d38f0975aa95e708d85889b4898e3a469b97c1eb769f1a"
+    size: 1180
+    kind: contract
+    domain: control
+    source: "agent@8391944ac4538ca5367019ddaa3547bfe88ba27f:pkm.entry.yml"
+    status: active
+  - id: "ai-dacao:pkm.entry.yml#8512b0691c62"
+    digest: "sha256:8512b0691c62f337b46ccf6ac855677479595e5e67896dbe0e98930de84d8d48"
+    size: 567
+    kind: contract
+    domain: control
+    source: "ai-dacao@17068a35ee2302db84c31dfc856c528eae5ffcbd:pkm.entry.yml"
+    status: active
+  - id: "allin-PKM:pkm.entry.yml#a4383970e0b7"
+    digest: "sha256:a4383970e0b7f4fa8f7d7ba9ca49444a98f4572497205ca70aeab6d13b708ce5"
+    size: 1488
+    kind: contract
+    domain: control
+    source: "allin-PKM:pkm.entry.yml"
+    status: active
+  - id: "allin-governance:pkm.entry.yml#9da2f0ad80eb"
+    digest: "sha256:9da2f0ad80eb12a54d03d4a25e971c314f30301cd4ab6db4eda8d2b1b0c77058"
+    size: 654
+    kind: contract
+    domain: control
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:pkm.entry.yml"
+    status: active
+  - id: "allin:pkm.entry.yml#4a1839fe69f8"
+    digest: "sha256:4a1839fe69f8eddeb2eedc13ab89666203458428cfa5afe22d1201e462d1bf36"
+    size: 1441
+    kind: contract
+    domain: control
+    source: "allin@806061f91c0ea87dacf13be8fb93f4441d3965e6:pkm.entry.yml"
+    status: active
+  - id: "an-engine:pkm.entry.yml#3f04eb6b3842"
+    digest: "sha256:3f04eb6b3842390ac1075c5e47b2802adfcf9d6c1a0c384348f74669978c9874"
+    size: 357
+    kind: contract
+    domain: control
+    source: "an-engine@375ee1a5ffd211f7ef76775d3b3e546302b19e7e:pkm.entry.yml"
+    status: active
+  - id: "bloodmusic:pkm.entry.yml#22f404cc4455"
+    digest: "sha256:22f404cc4455c24f8cc52ad8bdf158c5bdbac676b32708857f318beeda374d06"
+    size: 364
+    kind: contract
+    domain: control
+    source: "bloodmusic@d7e1e97c5b2bfa09be6a06b9756afbfc82313ae5:pkm.entry.yml"
+    status: active
+  - id: "cordis-py:pkm.entry.yml#7cfab827d717"
+    digest: "sha256:7cfab827d7171030e42ea7eba2f8f2042c7f2ad65ad2f3c871fdc904793ef57b"
+    size: 1162
+    kind: contract
+    domain: control
+    source: "cordis-py@2532ce7871cd630beb55da64eec0e610687d13cd:pkm.entry.yml"
+    status: active
+  - id: "four-repo-env:pkm.entry.yml#d27069edd5d3"
+    digest: "sha256:d27069edd5d384d6ea5eda757a3bd14b0acd6465b3b76d8bc774aca4e0fbd04e"
+    size: 372
+    kind: contract
+    domain: control
+    source: "four-repo-env@a104578e7e8905abcc51364e7378a592b9d663bc:pkm.entry.yml"
+    status: active
+  - id: "govrule:pkm.entry.yml#eacfadbbde4a"
+    digest: "sha256:eacfadbbde4a39c88f747d6ca261cb19ddab2b7cea0145b4e44c871c91d96be3"
+    size: 744
+    kind: contract
+    domain: control
+    source: "govrule@71f401b17a76158b11fae315078c4a0cdea28022:pkm.entry.yml"
+    status: active
+  - id: "llm-dialogue-history:pkm.entry.yml#b2eba5a05e6b"
+    digest: "sha256:b2eba5a05e6bebee1dd32d306465d1ba377242df545aa7a7c116301b7381f80c"
+    size: 1186
+    kind: contract
+    domain: control
+    source: "llm-dialogue-history@319178355ad0dbd1ec9e2a72a1519bf423d9b3c4:pkm.entry.yml"
+    status: active
+  - id: "moba_battle_platform:pkm.entry.yml#d67519215403"
+    digest: "sha256:d67519215403bffa94e4fb1478795e374ee5ce10da6f8cf82ba0f15864e2a5b7"
+    size: 387
+    kind: contract
+    domain: control
+    source: "moba_battle_platform@6df516e478211fcc0acb9cc9913f9d63799405f2:pkm.entry.yml"
+    status: active
+  - id: "musickit:pkm.entry.yml#12378e10b225"
+    digest: "sha256:12378e10b22550b8f702d52fdee7f9097e72fcf02709e27a8261c3c6e58d354b"
+    size: 372
+    kind: contract
+    domain: control
+    source: "musickit@b3b6a43675dd4d125a151fd411424699e769833d:pkm.entry.yml"
+    status: active
+  - id: "particlefx:pkm.entry.yml#047a42d94b8b"
+    digest: "sha256:047a42d94b8b74c245d612f6afc18d1977b7e89241bf010d8c3a5d885deb0520"
+    size: 350
+    kind: contract
+    domain: control
+    source: "particlefx@88cc8fa0f2fc58520a892587959088cbce021f4f:pkm.entry.yml"
+    status: active
+  - id: "roleplayer:pkm.entry.yml#94a77075922a"
+    digest: "sha256:94a77075922a73c1052d7b979d8e7531c05fde2b38fa0a2a3494e2f212ee514f"
+    size: 353
+    kind: contract
+    domain: control
+    source: "roleplayer@b4725730c09cd515edc3a3a9942cad1ab45a41f6:pkm.entry.yml"
+    status: active
