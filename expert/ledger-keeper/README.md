@@ -26,3 +26,8 @@ python -m agent entry --matrix            # 五仓统一入口
 - 本卡的决策段是**渲染产物**，手改会被 `agent expertise check` 判红。
 - 改判据只改 `expertise.yml`，再 `--write`，本包随之更新。
 - 门面共享同一内核，不复制任何判据；门面之间授权级一致。
+
+## 机器绑定（月账/凭据）
+
+月账入库前必须封存：见 [`MACHINE-BINDING.md`](MACHINE-BINDING.md)。
+要给别人解 → 口令（sop_crypto）；只在本机看 → 机器绑定（tntlang machine）。
