@@ -235,6 +235,10 @@ def main(argv: list[str] | None = None) -> int:
     _pin_utf8_stdio()
     ap = _build_parser()
     args = ap.parse_args(_normalize_expertise_args(argv if argv is not None else sys.argv[1:]))
+    # 调用门：默认全权限，但需要授权（AGENT_GRANT / AGENT_GRANT_FILE），grant/deny 入账本
+    from .authorization import require as _require_authorization
+    _require_authorization(getattr(args, "cmd", None),
+                           argv if argv is not None else sys.argv[1:])
 
     if not args.cmd:
         from .home import main as home_main
