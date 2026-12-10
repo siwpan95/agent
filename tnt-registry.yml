@@ -752,3 +752,33 @@ tokens:
     domain: control
     source: "roleplayer@b4725730c09cd515edc3a3a9942cad1ab45a41f6:pkm.entry.yml"
     status: active
+
+# ── 2026-12-10 追加（allin-governance 契约文本 token 化，PKM 同款路径）──
+  - id: "allin-governance:agent.contract.yml#8b9c6389eaeb"
+    digest: "sha256:8b9c6389eaeb599c497bf0875593245764cf7ebb50bba2905ded2783acf6f180"
+    size: 430
+    kind: contract
+    domain: control
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:agent.contract.yml"
+    status: active
+  - id: "allin-governance:VERSION#e59f33a31675"
+    digest: "sha256:e59f33a31675c4523d151c4ffa9fad8cc1f2df9a97a110dd3e3170f24df39b86"
+    size: 5
+    kind: datum
+    domain: release
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:VERSION"
+    status: active
+  - id: "allin-governance:P0-report.md#3c047198454d"
+    digest: "sha256:3c047198454d6b0fa549658bd1f7bb53c32685cfe91fb0c4978b810efa639eb1"
+    size: 3001
+    kind: evidence
+    domain: docs
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:P0-report.md"
+    status: active
+  - id: "allin-governance:CHANGELOG.md#600fff421f26"
+    digest: "sha256:600fff421f2659f767de95b966df4fcd340e094fbe1c8d5585054eded4c93109"
+    size: 56075
+    kind: datum
+    domain: docs
+    source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:CHANGELOG.md"
+    status: active
