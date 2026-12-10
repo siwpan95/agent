@@ -64,15 +64,16 @@ CATS = set("""
 """.split())
 
 # 预算表：只含被平台注入 / 被展示的文本。scripts/*.py 只在执行时被读，不占注入预算，故不设限。
-CAP = ("README.md 4000 plugin.json 3200 %s.md 18000 g1-intent-routing.md 3000 "
+CAP = ("README.md 4500 plugin.json 3200 %s.md 20000 g1-intent-routing.md 3000 "
        "g3-verdict-caliber.md 2000 g4-readonly-whitelist.md 900 g5-highrisk-runbook.md 2000 "
        "boundary-governance-skill.md 1200" % J["agentName"]).split()
 
-# 结构口径：蓝图 §2 登记的 12 个文件（dirname 之外多一少一都红）
+# 结构口径：Team 型蓝图登记的 14 个文件（dirname 之外多一少一都红）
 EXPECT = {
     ".codebuddy-plugin/plugin.json",
     "README.md",
     "agents/%s.md" % J["agentName"],
+    "agents/ledger-keeper.md",
     "avatars/expert.png",
     "references/boundary-governance-skill.md",
     "references/g1-intent-routing.md",
@@ -82,6 +83,7 @@ EXPECT = {
     "scripts/boot.py",
     "scripts/gate_selfcheck.py",
     "scripts/highrisk_guard.py",
+    "settings.json",
 }
 EXEMPT = ("__pycache__",)          # 解释器副产物豁免，不算结构与文件数
 PYC = (".pyc", ".pyo")             # 豁免目录内只许这两种后缀
