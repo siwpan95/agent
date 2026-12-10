@@ -782,3 +782,14 @@ tokens:
     domain: docs
     source: "allin-governance@3afea4ff143ccda981dc0e8d7df59187863631f2:CHANGELOG.md"
     status: active
+
+# ── 2026-12-10 追加（机器绑定封存清单：只含 mid_commit，不含明文 MID）──
+  - id: "sop:output/tokens.jsonl.tntm#eddb6babc7ed"
+    digest: "sha256:eddb6babc7edfca84674f14cb99db8479feb1350a24ecb48a3d056fdbe15427a"
+    size: 6826
+    kind: datum
+    domain: asset
+    source: "sop@d1c5729a3a25a7149107f51ff1830d13d147f9e7:output/tokens.jsonl.tntm"
+    mid_commit: "cbde5014087fe85852839e0cad859778"
+    sealed: "2026-12-10T15:00:46"
+    status: active
