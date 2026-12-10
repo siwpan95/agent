@@ -1,5 +1,6 @@
 # 总入口契约：本仓是头，不实现能力，只装配与调度
 schema: agent-entry-contract/v1
+expertise_package: tnt-allin
 repo: agent
 role: 总入口（需求发起、装配、门禁编排；知识库是大脑）
 entrypoint: python -m agent status
