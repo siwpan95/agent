@@ -793,3 +793,23 @@ tokens:
     mid_commit: "cbde5014087fe85852839e0cad859778"
     sealed: "2026-12-10T15:00:46"
     status: active
+
+# ── 2026-12-10 追加（SIWPAN 本机月账封存：mid_commit+digest，无明文 MID）──
+  - id: "allin:docs/事实源/机器/SIWPAN/月账/2026-11.md.tntm#d76688c524d1"
+    digest: "sha256:d76688c524d147b94a422a8f5da778598e4cafca1bed7d58d423447d4695e8f7"
+    size: 90885
+    kind: datum
+    domain: docs
+    source: "allin@806061f91c0ea87dacf13be8fb93f4441d3965e6:docs/事实源/机器/SIWPAN/月账/2026-11.md.tntm"
+    mid_commit: "028f9d8596a7b56b3c187faabd6ee537"
+    sealed: "2026-12-10T15:23:45"
+    status: active
+  - id: "allin:docs/事实源/机器/SIWPAN/月账/2026-12.md.tntm#bb7b38b37482"
+    digest: "sha256:bb7b38b374827bb6b67f8afc30286d2f77afbd79dfab31a05423628e844f55af"
+    size: 18825
+    kind: datum
+    domain: docs
+    source: "allin@806061f91c0ea87dacf13be8fb93f4441d3965e6:docs/事实源/机器/SIWPAN/月账/2026-12.md.tntm"
+    mid_commit: "b711d7c0794b50944e533acf516bebdf"
+    sealed: "2026-12-10T15:24:03"
+    status: active
